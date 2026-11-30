@@ -6,6 +6,8 @@ import {
   isCardio,
   muscleLabel,
   parseSteps,
+  subMuscleLabel,
+  subMuscleList,
   type BodyView,
 } from '@liftcamp/shared';
 import type { BottomSheetScrollViewMethods } from '@gorhom/bottom-sheet';
@@ -131,6 +133,7 @@ export const ExerciseInfoSheet = forwardRef<
     const muscles = loaded
       ? [
           ...(loaded.primary_muscle ? [muscleLabel(loaded.primary_muscle)] : []),
+          ...subMuscleList(loaded.sub_muscles).map(subMuscleLabel),
           ...canonMuscleList(loaded.secondary_muscles).map(muscleLabel),
         ].filter((m, i, all) => m && all.indexOf(m) === i)
       : [];

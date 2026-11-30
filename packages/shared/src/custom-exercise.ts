@@ -1,4 +1,5 @@
 import type { CanonicalMuscle } from "./muscle-vocab";
+import { subMuscleList, subMuscleParent, type SubMuscle } from "./sub-muscles";
 
 /**
  * Custom exercises: a user's own rows in `exercises`, marked by `owner_id`.
@@ -37,15 +38,21 @@ export type CustomExerciseDraft = {
   name: string;
   primaryMuscle: CanonicalMuscle | null;
   secondaryMuscles: CanonicalMuscle[];
+  /** Optional focus within the main muscle (sub-muscles.ts). Only the main muscle's own count, at most 2. */
+  subMuscles: SubMuscle[];
   equipment: string | null;
   trackType: TrackType;
   unilateral: boolean;
 };
 
+/** The most sub-muscles one exercise carries. */
+export const MAX_SUB_MUSCLES = 2;
+
 export const EMPTY_DRAFT: CustomExerciseDraft = {
   name: "",
   primaryMuscle: null,
   secondaryMuscles: [],
+  subMuscles: [],
   equipment: null,
   trackType: "weighted",
   unilateral: false,
@@ -61,6 +68,7 @@ export type CustomExerciseRow = {
   name: string;
   primary_muscle: string;
   secondary_muscles: string | null;
+  sub_muscles: SubMuscle[];
   equipment: string | null;
   weight_type: "standard" | "bodyweight";
   set_type: "cardio" | null;
@@ -98,6 +106,7 @@ export function draftToRow(d: CustomExerciseDraft, ids: { id: string; ownerId: s
     name: tidyCustomName(d.name),
     primary_muscle: d.primaryMuscle,
     secondary_muscles: secondaries.length > 0 ? secondaries.join("|") : null,
+    sub_muscles: draftSubMuscles(d),
     equipment: d.equipment,
     weight_type: d.trackType === "bodyweight" ? "bodyweight" : "standard",
     set_type: d.trackType === "timed" ? "cardio" : null,
@@ -106,11 +115,19 @@ export function draftToRow(d: CustomExerciseDraft, ids: { id: string; ownerId: s
   };
 }
 
+/** The draft's sub-muscles that belong to its main muscle, capped at MAX_SUB_MUSCLES. */
+function draftSubMuscles(d: CustomExerciseDraft): SubMuscle[] {
+  return subMuscleList(d.subMuscles)
+    .filter((k) => subMuscleParent(k) === d.primaryMuscle)
+    .slice(0, MAX_SUB_MUSCLES);
+}
+
 /** The draft an existing row edits from. */
 export function rowToDraft(row: {
   name: string;
   primary_muscle: string | null;
   secondary_muscles: string | null;
+  sub_muscles?: readonly string[] | null;
   equipment: string | null;
   weight_type?: string | null;
   set_type?: string | null;
@@ -123,6 +140,7 @@ export function rowToDraft(row: {
       .split("|")
       .map((s) => s.trim())
       .filter((s): s is CanonicalMuscle => s.length > 0),
+    subMuscles: subMuscleList(row.sub_muscles),
     equipment: row.equipment,
     trackType: trackTypeOf(row),
     unilateral: row.is_unilateral,

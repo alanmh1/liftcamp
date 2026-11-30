@@ -23,6 +23,7 @@ const draft: CustomExerciseDraft = {
   name: "  Wide   grip row ",
   primaryMuscle: "upper back",
   secondaryMuscles: ["lats", "upper back", "biceps"],
+  subMuscles: [],
   equipment: "cable",
   trackType: "weighted",
   unilateral: false,
@@ -70,6 +71,7 @@ describe("rowToDraft", () => {
       name: "Wide grip row",
       primaryMuscle: "upper back",
       secondaryMuscles: ["lats", "biceps"],
+      subMuscles: [],
       equipment: "cable",
       trackType: "weighted",
       unilateral: false,
@@ -81,6 +83,40 @@ describe("rowToDraft", () => {
     expect(trackTypeOf({ weight_type: "standard", set_type: "cardio" })).toBe("timed");
     expect(trackTypeOf({ weight_type: "standard", set_type: null })).toBe("weighted");
     expect(trackTypeOf({})).toBe("weighted");
+  });
+});
+
+describe("sub-muscles", () => {
+  const triceps: CustomExerciseDraft = { ...draft, primaryMuscle: "triceps", subMuscles: ["triceps-long-head"] };
+
+  it("round-trips through draftToRow and rowToDraft", () => {
+    const row = draftToRow(triceps, ids);
+    expect(row.sub_muscles).toEqual(["triceps-long-head"]);
+    expect(rowToDraft(row).subMuscles).toEqual(["triceps-long-head"]);
+  });
+
+  it("writes an empty array when none are picked", () => {
+    expect(draftToRow(draft, ids).sub_muscles).toEqual([]);
+  });
+
+  it("drops a sub-muscle that belongs to another muscle", () => {
+    const row = draftToRow({ ...triceps, subMuscles: ["rear-delts", "triceps-lateral-head"] }, ids);
+    expect(row.sub_muscles).toEqual(["triceps-lateral-head"]);
+  });
+
+  it("caps at 2", () => {
+    const row = draftToRow(
+      { ...draft, primaryMuscle: "shoulders", subMuscles: ["front-delts", "side-delts", "rear-delts"] },
+      ids,
+    );
+    expect(row.sub_muscles).toEqual(["front-delts", "side-delts"]);
+  });
+
+  it("reads unknown values and a missing column as nothing", () => {
+    const row = draftToRow(triceps, ids);
+    expect(rowToDraft({ ...row, sub_muscles: ["junk", "triceps-long-head"] }).subMuscles).toEqual(["triceps-long-head"]);
+    expect(rowToDraft({ ...row, sub_muscles: undefined }).subMuscles).toEqual([]);
+    expect(rowToDraft({ ...row, sub_muscles: null }).subMuscles).toEqual([]);
   });
 });
 

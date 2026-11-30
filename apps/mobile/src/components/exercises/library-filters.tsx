@@ -7,6 +7,8 @@ import {
   muscleLabel,
   normalizeSearch,
   sortEquipment,
+  subMuscleShortLabel,
+  subMusclesFor,
 } from '@liftcamp/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, Pressable, ScrollView, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
@@ -28,6 +30,11 @@ const LEVELS: PickOption<string>[] = [
 
 export type Filters = {
   muscle: string | null;
+  /**
+   * One of the muscle's sub-muscles (sub-muscles.ts in shared), or null.
+   * Only set while `muscle` is, and cleared whenever `muscle` changes.
+   */
+  subMuscle: string | null;
   /** Any of these, or no filter when empty. */
   equipment: string[];
   level: string | null;
@@ -38,6 +45,7 @@ export type Filters = {
 
 export const NO_FILTERS: Filters = {
   muscle: null,
+  subMuscle: null,
   equipment: [],
   level: null,
   yours: false,
@@ -96,7 +104,12 @@ export function useLibrarySearch(lastDone: Map<string, string>, active = true) {
     if (!results) return null;
     let out = results.filter(
       (e) =>
-        (!filters.muscle || e.primary_muscle === filters.muscle) &&
+        // A sub-muscle tag stands in for the muscle check, so a cross-muscle
+        // tag still matches: Chest, then Upper chest, finds Landmine Press,
+        // whose primary muscle is shoulders.
+        (filters.subMuscle
+          ? (e.sub_muscles?.includes(filters.subMuscle) ?? false)
+          : !filters.muscle || e.primary_muscle === filters.muscle) &&
         matchesEquipment(e.equipment, filters.equipment) &&
         (!filters.level || e.level === filters.level) &&
         (!filters.yours || lastDone.has(e.id)) &&
@@ -111,7 +124,7 @@ export function useLibrarySearch(lastDone: Map<string, string>, active = true) {
   }, [results, filters, lastDone]);
 
   const anyFilter = Boolean(
-    filters.muscle || filters.equipment.length > 0 || filters.level || filters.yours || filters.custom,
+    filters.muscle || filters.subMuscle || filters.equipment.length > 0 || filters.level || filters.yours || filters.custom,
   );
   /** Neither a search term nor a filter: the list is the whole library. */
   const unfiltered = !normalizeSearch(term) && !anyFilter;
@@ -122,6 +135,7 @@ export function useLibrarySearch(lastDone: Map<string, string>, active = true) {
       : filters.custom &&
           !normalizeSearch(term) &&
           !filters.muscle &&
+          !filters.subMuscle &&
           filters.equipment.length === 0 &&
           !filters.level &&
           !filters.yours
@@ -196,6 +210,8 @@ export function FilterChips({
     [],
   );
 
+  const subMuscles = subMusclesFor(filters.muscle);
+
   function present(ref: React.RefObject<SheetRef | null>) {
     Keyboard.dismiss();
     ref.current?.present();
@@ -213,7 +229,7 @@ export function FilterChips({
           label="Muscle"
           value={filters.muscle ? muscleLabel(filters.muscle) : null}
           onPress={() => present(muscleRef)}
-          onClear={() => setFilters((f) => ({ ...f, muscle: null }))}
+          onClear={() => setFilters((f) => ({ ...f, muscle: null, subMuscle: null }))}
         />
         <Chip
           label="Equipment"
@@ -243,12 +259,36 @@ export function FilterChips({
         ) : null}
       </ScrollView>
 
+      {/* The muscle's sub-muscles, single select, under the main row. No
+          heading: the active Muscle chip above is the context. */}
+      {subMuscles.length > 0 ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          style={[styles.row, styles.subRow]}
+          contentContainerStyle={[styles.chips, contentContainerStyle]}>
+          {subMuscles.map((key) => {
+            const label = subMuscleShortLabel(key);
+            return (
+              <Chip
+                key={key}
+                label={label}
+                value={filters.subMuscle === key ? label : null}
+                onPress={() => setFilters((f) => ({ ...f, subMuscle: key }))}
+                onClear={() => setFilters((f) => ({ ...f, subMuscle: null }))}
+              />
+            );
+          })}
+        </ScrollView>
+      ) : null}
+
       <PickSheet
         ref={muscleRef}
         title="Muscle"
         options={muscleOptions}
         value={filters.muscle}
-        onPick={(muscle) => setFilters((f) => ({ ...f, muscle }))}
+        onPick={(muscle) => setFilters((f) => ({ ...f, muscle, subMuscle: null }))}
       />
       <PickManySheet
         ref={equipmentRef}
@@ -292,7 +332,7 @@ function Chip({
     <Pressable
       onPress={active ? onClear : onPress}
       accessibilityRole="button"
-      accessibilityLabel={active ? `${label} ${value}, clear` : label}
+      accessibilityLabel={active ? (value === label ? `${label}, clear` : `${label} ${value}, clear`) : label}
       style={({ pressed }) => [
         styles.chip,
         active ? { backgroundColor: c.accentSoft } : { borderColor: c.border, borderWidth: 1 },
@@ -309,6 +349,7 @@ function Chip({
 const styles = StyleSheet.create({
   // A horizontal ScrollView in a column stretches to fill it otherwise.
   row: { flexGrow: 0 },
+  subRow: { marginTop: spacing.sm },
   chips: { flexDirection: 'row', gap: spacing.sm },
   chip: {
     flexDirection: 'row',

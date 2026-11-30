@@ -8,12 +8,16 @@ import {
   EMPTY_DRAFT,
   findDuplicateExercise,
   formatEquipmentLabel,
+  MAX_SUB_MUSCLES,
   muscleLabel,
   rowToDraft,
   sortEquipment,
+  subMuscleShortLabel,
+  subMusclesFor,
   TRACK_TYPES,
   type CanonicalMuscle,
   type CustomExerciseDraft,
+  type SubMuscle,
   type TrackType,
 } from '@liftcamp/shared';
 import { forwardRef, useEffect, useMemo, useRef, useState } from 'react';
@@ -41,8 +45,9 @@ import { palettes, radius, spacing, type } from '@/theme/tokens';
  * a new one, with `initialName` from a search that found nothing; set, it
  * is that exercise's draft with a Delete row at the bottom.
  *
- * Name, the main muscle, any others, equipment, how it is logged and
- * whether it is one side at a time. The server checks the same rules
+ * Name, the main muscle, an optional focus within it (up to 2 of its
+ * sub-muscles, for muscles that have them), any others, equipment, how it
+ * is logged and whether it is one side at a time. The server checks the same rules
  * (docs/custom-exercises.sql) and its refusal shows as the hint line, so
  * the cap and the flag can never be got around from here.
  *
@@ -170,10 +175,20 @@ export const CustomExerciseSheet = forwardRef<
     }));
   }
 
-  // The three choices open pick sheets over this one, the same lists the
+  // A third pick is ignored while 2 are selected; untick one first.
+  function toggleSubMuscle(k: SubMuscle) {
+    setDraft((d) => {
+      if (d.subMuscles.includes(k)) return { ...d, subMuscles: d.subMuscles.filter((x) => x !== k) };
+      if (d.subMuscles.length >= MAX_SUB_MUSCLES) return d;
+      return { ...d, subMuscles: [...d.subMuscles, k] };
+    });
+  }
+
+  // The choices open pick sheets over this one, the same lists the
   // library's filter chips use, so the form stays one screen tall.
   const primaryRef = useRef<SheetRef>(null);
   const secondaryRef = useRef<SheetRef>(null);
+  const focusRef = useRef<SheetRef>(null);
   const equipmentRef = useRef<SheetRef>(null);
   const muscleOptions = useMemo<PickOption<string>[]>(
     () => CANONICAL_MUSCLES.map((m) => ({ key: m, label: muscleLabel(m) })),
@@ -195,6 +210,11 @@ export const CustomExerciseSheet = forwardRef<
     ],
     [c.text2],
   );
+  const focusOptions = useMemo<PickOption<string>[]>(
+    () => subMusclesFor(draft.primaryMuscle).map((k) => ({ key: k, label: subMuscleShortLabel(k) })),
+    [draft.primaryMuscle],
+  );
+  const focusLabel = draft.subMuscles.length > 0 ? draft.subMuscles.map(subMuscleShortLabel).join(', ') : null;
   const secondaryLabel =
     draft.secondaryMuscles.length > 0 ? draft.secondaryMuscles.map(muscleLabel).join(', ') : null;
 
@@ -246,6 +266,9 @@ export const CustomExerciseSheet = forwardRef<
             value={draft.primaryMuscle ? muscleLabel(draft.primaryMuscle) : null}
             onPress={() => primaryRef.current?.present()}
           />
+          {focusOptions.length > 0 ? (
+            <ListRow label="Focus" value={focusLabel} onPress={() => focusRef.current?.present()} />
+          ) : null}
           <ListRow label="Also works" value={secondaryLabel} onPress={() => secondaryRef.current?.present()} />
           <ListRow
             label="Equipment"
@@ -313,9 +336,19 @@ export const CustomExerciseSheet = forwardRef<
           setDraft((d) => ({
             ...d,
             primaryMuscle: m as CanonicalMuscle,
+            // The focus belongs to the main muscle, so a new one starts blank.
+            subMuscles: m === d.primaryMuscle ? d.subMuscles : [],
             secondaryMuscles: d.secondaryMuscles.filter((x) => x !== m),
           }))
         }
+      />
+      <PickManySheet
+        ref={focusRef}
+        stackBehavior="push"
+        title="Focus"
+        options={focusOptions}
+        values={draft.subMuscles}
+        onToggle={(k) => toggleSubMuscle(k as SubMuscle)}
       />
       <PickManySheet
         ref={secondaryRef}

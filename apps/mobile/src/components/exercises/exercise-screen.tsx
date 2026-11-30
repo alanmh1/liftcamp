@@ -23,6 +23,8 @@ import {
   rangeFor,
   roundForDisplay,
   showsExerciseChart,
+  subMuscleLabel,
+  subMuscleList,
   tidyWeight,
   usesBar,
   type CardioRecords,
@@ -355,6 +357,7 @@ export function ExerciseScreen({ overWorkout = false }: { overWorkout?: boolean 
   const custom = isCustomExercise(exercise);
   const muscles = [
     ...(exercise.primary_muscle ? [muscleLabel(exercise.primary_muscle)] : []),
+    ...subMuscleList(exercise.sub_muscles).map(subMuscleLabel),
     ...canonMuscleList(exercise.secondary_muscles).map(muscleLabel),
   ].filter((m, i, all) => m && all.indexOf(m) === i);
   const highlights = bodyHighlights(exercise.primary_muscle, exercise.secondary_muscles);

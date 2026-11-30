@@ -119,6 +119,13 @@ export type ExerciseInfo = {
    * was read has none.
    */
   has_incline?: boolean;
+  /**
+   * The parts of the primary muscle it emphasizes, most first, at most 2
+   * (sub-muscles.ts in shared; subMuscleList reads it). Usually empty.
+   * Optional, since a phone's copy saved before the column was read has
+   * none.
+   */
+  sub_muscles?: string[] | null;
   description: string | null;
   /**
    * Media, in the order the UI falls back through them. The GIFs are the
@@ -207,7 +214,7 @@ export type ActiveWorkout = {
 export { isBodyOnly, placeholderAt, placeholdersFor, progressionFor } from '@/data/placeholders';
 
 export const EXERCISE_FIELDS =
-  'id, name, weight_type, is_unilateral, mechanic, level, equipment, primary_muscle, secondary_muscles, set_type, has_incline, description, gif_url_sm, gif_url, image_url, owner_id, archived_at';
+  'id, name, weight_type, is_unilateral, mechanic, level, equipment, primary_muscle, secondary_muscles, set_type, has_incline, sub_muscles, description, gif_url_sm, gif_url, image_url, owner_id, archived_at';
 
 /**
  * EXERCISE_FIELDS without `description`, for joins that ride along with
@@ -216,7 +223,7 @@ export const EXERCISE_FIELDS =
  * the workout screen reads them once it has signal.
  */
 export const START_EXERCISE_FIELDS =
-  'id, name, weight_type, is_unilateral, mechanic, level, equipment, primary_muscle, secondary_muscles, set_type, has_incline, gif_url_sm, gif_url, image_url, owner_id, archived_at';
+  'id, name, weight_type, is_unilateral, mechanic, level, equipment, primary_muscle, secondary_muscles, set_type, has_incline, sub_muscles, gif_url_sm, gif_url, image_url, owner_id, archived_at';
 
 /** One exercise by id, for an info sheet opened with only the id in hand. */
 export async function getExercise(id: string): Promise<ExerciseInfo | null> {

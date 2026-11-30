@@ -12,6 +12,7 @@ export * from "./one-rep-max-model";
 export * from "./pr";
 export * from "./pr-rules";
 export * from "./muscle-vocab";
+export * from "./sub-muscles";
 export * from "./suggestions";
 export * from "./supabase";
 export * from "./generate-workout";

@@ -357,6 +357,7 @@ export type Database = {
           secondary_muscles: string | null
           set_type: string | null
           slug: string
+          sub_muscles: string[]
           updated_at: string
           weight_type: string
         }
@@ -387,6 +388,7 @@ export type Database = {
           secondary_muscles?: string | null
           set_type?: string | null
           slug: string
+          sub_muscles?: string[]
           updated_at?: string
           weight_type?: string
         }
@@ -417,6 +419,7 @@ export type Database = {
           secondary_muscles?: string | null
           set_type?: string | null
           slug?: string
+          sub_muscles?: string[]
           updated_at?: string
           weight_type?: string
         }

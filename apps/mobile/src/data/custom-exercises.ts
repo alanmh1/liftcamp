@@ -76,6 +76,7 @@ export async function updateCustomExercise(
     name: row.name,
     primary_muscle: row.primary_muscle,
     secondary_muscles: row.secondary_muscles,
+    sub_muscles: row.sub_muscles,
     equipment: row.equipment,
     is_unilateral: row.is_unilateral,
     mechanic: row.mechanic,
