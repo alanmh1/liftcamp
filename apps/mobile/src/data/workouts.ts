@@ -1,10 +1,10 @@
 import {
   applyPendingOps,
   asSetType,
+  baselineFrom,
   bySetPosition,
   coldStartSuggestion,
   countedSets,
-  effectiveLoad,
   exercisePrSetIds,
   finishStats,
   firstCompletedPriorSession,
@@ -12,7 +12,6 @@ import {
   normalizePriorSets,
   normalizeSearch,
   notesToSave,
-  oneRepMaxNumeric,
   startSetCount,
   storedWeightOf,
   toUserUnit,
@@ -26,6 +25,8 @@ import {
   type Progression,
   type InsertRow,
   type OverlayWorkout,
+  type PrBaseline,
+  type PrRuleSet,
   type StoredWeight,
   type SuggestionWrite,
   type WeightUnit,
@@ -154,10 +155,10 @@ export type WorkoutExercise = {
    * request as `prior`. Missing on a phone copy saved before it existed.
    */
   history?: HistorySession[];
-  /** Best estimated 1RM before this workout. Null when never logged. */
-  priorBestOrm: number | null;
+  /** The PR baseline from before this workout (pr-rules in shared). Null when never logged. */
+  prBaseline: PrBaseline | null;
   /**
-   * False while `priorBestOrm` has come from no read that answered: a start
+   * False while `prBaseline` has come from no read that answered: a start
    * or an added exercise with no signal, until the server read lands. The
    * finish then leaves the workout's PRs unknown for the people who follow
    * the user (finishStats in shared). Missing on copies saved before it
@@ -393,16 +394,16 @@ async function readBodyweight(userId: string): Promise<{ value: number | null } 
 
 export type PriorHistory = {
   /**
-   * Best estimated 1RM across every completed set of this exercise before
-   * now. A set in the current workout beating this is a PR.
+   * The PR baseline (pr-rules in shared) over every completed working set
+   * of this exercise before now. Null when never logged.
    */
-  priorBestOrm: number | null;
+  prBaseline: PrBaseline | null;
   /**
    * Finished workouts with at least one completed set of the exercise, the
    * same thing the exercise screen counts as a session.
    */
   finishedSessions: number;
-  /** False when the read failed, so a null `priorBestOrm` means unknown rather than never logged. */
+  /** False when the read failed, so a null `prBaseline` means unknown rather than never logged. */
   known: boolean;
 };
 
@@ -431,20 +432,19 @@ export async function getPriorHistory(
     .neq('workout_id', excludeWorkoutId);
   const { data, error } = await (before ? base.lt('workouts.created_at', before) : base).limit(500);
 
-  if (error || !data) return { priorBestOrm: null, finishedSessions: 0, known: false };
+  if (error || !data) return { prBaseline: null, finishedSessions: 0, known: false };
 
-  let best: number | null = null;
+  const counted: PrRuleSet[] = [];
   const finished = new Set<string>();
   for (const we of data) {
     const workout = we.workouts as unknown as { finished_at: string | null } | null;
     for (const s of countedSets(we.sets)) {
       if (workout?.finished_at) finished.add(we.workout_id);
-      const load = effectiveLoad(toUserUnit(s, unit), exercise, bodyweight);
-      const orm = oneRepMaxNumeric(load, s.reps);
-      if (orm != null && (best == null || orm > best)) best = orm;
+      counted.push(toUserUnit(s, unit));
     }
   }
-  return { priorBestOrm: best, finishedSessions: finished.size, known: true };
+  const prBaseline = counted.length > 0 ? baselineFrom(counted, exercise, bodyweight) : null;
+  return { prBaseline, finishedSessions: finished.size, known: true };
 }
 
 /**
@@ -536,7 +536,7 @@ export async function loadWorkout(
           }),
         prior,
         history: sessions,
-        priorBestOrm: history.priorBestOrm,
+        prBaseline: history.prBaseline,
         baselineKnown: history.known,
         finishedSessions: history.finishedSessions,
         target: targets.get(we.exercise_id) ?? null,
@@ -945,7 +945,7 @@ export async function startWorkout(
       sets: seeded.sets,
       prior: seeded.prior,
       history: seeded.history,
-      priorBestOrm: null,
+      prBaseline: null,
       // Filled in by the workout screen's server read.
       baselineKnown: false,
       finishedSessions: 0,
@@ -999,7 +999,7 @@ export async function addExercise(
     sets: seeded.sets,
     prior: seeded.prior,
     history: seeded.history,
-    priorBestOrm: history.priorBestOrm,
+    prBaseline: history.prBaseline,
     baselineKnown: history.known,
     finishedSessions: history.finishedSessions,
     target: seeded.target,
@@ -1376,5 +1376,5 @@ export async function setRestPref(
  * two cannot disagree.
  */
 export function workoutPrSetIds(we: WorkoutExercise, bodyweight: number | null): Set<string> {
-  return exercisePrSetIds(we.sets, we.exercise, we.priorBestOrm, bodyweight);
+  return exercisePrSetIds(we.sets, we.exercise, we.prBaseline, bodyweight);
 }

@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+import type { PrBaseline } from "./pr-rules";
 import { startSetCount, withPriorRead, withReplacedExercise, withServerDetails } from "./start-plan";
+
+/** A stand-in PR baseline, told apart by its best estimate. */
+const bl = (bestEstimate: number): PrBaseline => ({ heaviest: null, bestEstimate, repsAtWeight: new Map() });
 
 describe("startSetCount", () => {
   it("takes the routine's target first", () => {
@@ -24,7 +28,7 @@ describe("withServerDetails", () => {
     exercise: { id: exerciseId, name: exerciseId },
     prior: [] as unknown[],
     history: [] as unknown[],
-    priorBestOrm: null as number | null,
+    prBaseline: null as PrBaseline | null,
     finishedSessions: 0,
     target: null as unknown,
     sets: [{ id: `${id}-s1`, reps: null as number | null }],
@@ -39,21 +43,21 @@ describe("withServerDetails", () => {
     const server = {
       bodyweight: 180,
       exercises: [
-        exercise("a", "x1", { prior: [{ reps: 5 }], priorBestOrm: 100, finishedSessions: 3 }),
-        exercise("b", "x2", { prior: [{ reps: 6 }], priorBestOrm: 50, sets: [] }),
+        exercise("a", "x1", { prior: [{ reps: 5 }], prBaseline: bl(100), finishedSessions: 3 }),
+        exercise("b", "x2", { prior: [{ reps: 6 }], prBaseline: bl(50), sets: [] }),
       ],
     };
     const merged = withServerDetails(local, server);
     expect(merged.bodyweight).toBe(180);
     expect(merged.exercises.map((we) => we.id)).toEqual(["b", "a"]);
-    expect(merged.exercises[0]).toMatchObject({ priorBestOrm: 50, sets: [{ id: "b-s1", reps: 8 }] });
-    expect(merged.exercises[1]).toMatchObject({ priorBestOrm: 100, finishedSessions: 3, prior: [{ reps: 5 }] });
+    expect(merged.exercises[0]).toMatchObject({ prBaseline: bl(50), sets: [{ id: "b-s1", reps: 8 }] });
+    expect(merged.exercises[1]).toMatchObject({ prBaseline: bl(100), finishedSessions: 3, prior: [{ reps: 5 }] });
   });
 
   it("takes the server's word on whether the PR baseline is known", () => {
     const local = { bodyweight: null, exercises: [exercise("a", "x1", { baselineKnown: false })] };
-    const server = { bodyweight: null, exercises: [exercise("a", "x1", { baselineKnown: true, priorBestOrm: 90 })] };
-    expect(withServerDetails(local, server).exercises[0]).toMatchObject({ baselineKnown: true, priorBestOrm: 90 });
+    const server = { bodyweight: null, exercises: [exercise("a", "x1", { baselineKnown: true, prBaseline: bl(90) })] };
+    expect(withServerDetails(local, server).exercises[0]).toMatchObject({ baselineKnown: true, prBaseline: bl(90) });
   });
 
   it("takes the server's history, and keeps the phone's for a swapped exercise", () => {
@@ -75,8 +79,8 @@ describe("withServerDetails", () => {
 
   it("does not take the details of an exercise the phone swapped out", () => {
     const local = { bodyweight: null, exercises: [exercise("a", "x2")] };
-    const server = { bodyweight: null, exercises: [exercise("a", "x1", { priorBestOrm: 100 })] };
-    expect(withServerDetails(local, server).exercises[0]).toMatchObject({ exercise: { id: "x2" }, priorBestOrm: null });
+    const server = { bodyweight: null, exercises: [exercise("a", "x1", { prBaseline: bl(100) })] };
+    expect(withServerDetails(local, server).exercises[0]).toMatchObject({ exercise: { id: "x2" }, prBaseline: null });
   });
 
   it("keeps the phone's routine target and takes the server's when the phone has none", () => {
@@ -96,7 +100,7 @@ describe("Replace on a card", () => {
     exercise: { id: exerciseId },
     prior: [{ reps: 8 }] as unknown[],
     history: [{ workoutId: "old" }] as unknown[],
-    priorBestOrm: 120 as number | null,
+    prBaseline: bl(120) as PrBaseline | null,
     baselineKnown: true as boolean | undefined,
     finishedSessions: 7,
     sets: [{ id: `${id}-s1`, reps: 5 }],
@@ -107,22 +111,22 @@ describe("Replace on a card", () => {
     expect(replaced.exercise.id).toBe("x2");
     expect(replaced.prior).toEqual([]);
     expect(replaced.history).toEqual([]);
-    expect(replaced.priorBestOrm).toBeNull();
+    expect(replaced.prBaseline).toBeNull();
     expect(replaced.baselineKnown).toBe(false);
     expect(replaced.finishedSessions).toBe(0);
     expect(replaced.sets).toEqual([{ id: "a-s1", reps: 5 }]);
   });
 
   it("puts the new exercise's read on its card and no other", () => {
-    const read = { prior: [{ reps: 12 }], history: [{ workoutId: "new" }], priorBestOrm: 80, finishedSessions: 2 };
+    const read = { prior: [{ reps: 12 }], history: [{ workoutId: "new" }], prBaseline: bl(80), finishedSessions: 2 };
     const [a, b] = withPriorRead([withReplacedExercise(card("a", "x1"), { id: "x2" }), card("b", "x3")], "a", "x2", read);
     expect(a).toMatchObject(read);
     expect(a.sets).toEqual([{ id: "a-s1", reps: 5 }]);
-    expect(b).toMatchObject({ prior: [{ reps: 8 }], priorBestOrm: 120, finishedSessions: 7 });
+    expect(b).toMatchObject({ prior: [{ reps: 8 }], prBaseline: bl(120), finishedSessions: 7 });
   });
 
   it("marks the baseline known only when its read answered", () => {
-    const read = { prior: [], history: [], priorBestOrm: null, finishedSessions: 0 };
+    const read = { prior: [], history: [], prBaseline: null, finishedSessions: 0 };
     const [ok] = withPriorRead([withReplacedExercise(card("a", "x1"), { id: "x2" })], "a", "x2", { ...read, known: true });
     expect(ok.baselineKnown).toBe(true);
     const [failed] = withPriorRead([withReplacedExercise(card("a", "x1"), { id: "x2" })], "a", "x2", { ...read, known: false });
@@ -131,8 +135,8 @@ describe("Replace on a card", () => {
 
   it("drops a read when the card was replaced again before it landed", () => {
     const again = withReplacedExercise(card("a", "x1"), { id: "x3" });
-    const [a] = withPriorRead([again], "a", "x2", { prior: [{ reps: 12 }], history: [], priorBestOrm: 80, finishedSessions: 2 });
+    const [a] = withPriorRead([again], "a", "x2", { prior: [{ reps: 12 }], history: [], prBaseline: bl(80), finishedSessions: 2 });
     expect(a.exercise.id).toBe("x3");
-    expect(a).toMatchObject({ prior: [], priorBestOrm: null, finishedSessions: 0 });
+    expect(a).toMatchObject({ prior: [], prBaseline: null, finishedSessions: 0 });
   });
 });

@@ -4,6 +4,7 @@ import {
   prChip,
   prChipLabel,
   prCountLabel,
+  prKindLabel,
   setFiguresLabel,
   summaryPrs,
   workoutCopyText,
@@ -100,18 +101,73 @@ describe("summaryPrs", () => {
     expect(result.map((p) => p.exerciseId)).toEqual(["big", "tieA", "tieB", "small"]);
   });
 
+  it("gives a reps PR its chip, its kinds and the old best at that weight", () => {
+    // Justin, 30 Nov: 170 x 10 after 170 x 8 and 130 x 23.
+    const old = set(170, 8);
+    const [pr] = prs([row("bench", [set(170, 10)])], [past("bench", [old, set(130, 23)])]);
+    expect(pr.kinds).toEqual(["reps", "e1rm"]);
+    expect(pr.chip).toEqual({ kind: "reps", amount: 2 });
+    expect(pr.previous.setId).toBe(old.id);
+    // Reps gain 10/8 - 1 = 25% beats the e1rm gain of about 5%.
+    expect(pr.gain).toBeCloseTo(0.25);
+  });
+
+  it("gives an e1rm-only PR no chip, and the old best estimate as previous", () => {
+    const oldBest = set(100, 5);
+    const [pr] = prs([row("bench", [set(90, 10)])], [past("bench", [set(110, 1), oldBest])]);
+    expect(pr.kinds).toEqual(["e1rm"]);
+    expect(pr.chip).toBeNull();
+    // 110 x 1 is the heaviest, but 100 x 5 (116.7) held the best estimate.
+    expect(pr.previous.setId).toBe(oldBest.id);
+    expect(pr.gain).toBeCloseTo(120 / (100 * (1 + 5 / 30)) - 1);
+  });
+
+  it("gives no PR for a lighter set past 12 reps", () => {
+    expect(prs([row("bench", [set(130, 23)])], [past("bench", [set(170, 8)])])).toEqual([]);
+  });
+
+  it("shows the set with the most kinds, then the heavier, then more reps", () => {
+    const both = set(105, 5); // weight and e1rm
+    const result = prs([row("bench", [set(110, 1), both, set(105, 4)])], [past("bench", [set(100, 5)])]);
+    expect(result[0].best.setId).toBe(both.id);
+    expect(result[0].kinds).toEqual(["weight", "e1rm"]);
+    expect(result[0].chip).toEqual({ kind: "weight", amount: 5 });
+
+    const heavier = set(110, 3);
+    const tie = prs([row("bench", [set(105, 6), heavier])], [past("bench", [set(100, 5)])]);
+    expect(tie[0].best.setId).toBe(heavier.id);
+  });
+
+  it("names the kind on the row", () => {
+    const best = { weight: null, weightValue: 170, load: 170, recordWeight: 170, reps: 10, setId: "x", estimatedMax: 226.7 };
+    expect(prKindLabel({ kinds: ["weight", "e1rm"], best }, "standard", "lbs")).toBe("Heaviest yet");
+    expect(prKindLabel({ kinds: ["reps", "e1rm"], best }, "standard", "lbs")).toBe("Most reps at 170 lbs");
+    expect(prKindLabel({ kinds: ["e1rm"], best }, "standard", "lbs")).toBe("Best estimated max");
+    const pullUp = { ...best, weightValue: 0, recordWeight: 0 };
+    expect(prKindLabel({ kinds: ["reps"], best: pullUp }, "bodyweight", "kg")).toBe("Most reps at bodyweight");
+    const weighted = { ...best, weightValue: 10, recordWeight: 10 };
+    expect(prKindLabel({ kinds: ["reps"], best: weighted }, "bodyweight", "kg")).toBe("Most reps at BW + 10 kg");
+  });
+
   it("never PRs cardio", () => {
     const cardio = { weight_type: "standard", set_type: "cardio" };
     expect(prs([row("run", [set(10, 30)], cardio)], [past("run", [set(5, 30)], { exercise: cardio })])).toEqual([]);
   });
 
-  it("scores bodyweight exercises on bodyweight plus the added load", () => {
+  it("scores bodyweight exercises' weight on the added load and the estimate on bodyweight plus it", () => {
     const bw = { weight_type: "bodyweight", set_type: null };
     const [pr] = prs([row("dip", [set(10, 8)], bw)], [past("dip", [set(5, 8)], { exercise: bw })], 80);
     expect(pr.best.load).toBe(90);
+    expect(pr.best.recordWeight).toBe(10);
+    expect(pr.kinds).toEqual(["weight", "e1rm"]);
     expect(pr.chip).toEqual({ kind: "weight", amount: 5 });
-    // With no bodyweight a bodyweight exercise has no load to score.
-    expect(prs([row("dip", [set(10, 8)], bw)], [past("dip", [set(5, 8)], { exercise: bw })], null)).toEqual([]);
+    // With no bodyweight there is no load to estimate on, but the added
+    // load still makes a weight PR.
+    const [noBw] = prs([row("dip", [set(10, 8)], bw)], [past("dip", [set(5, 8)], { exercise: bw })], null);
+    expect(noBw.best.load).toBeNull();
+    expect(noBw.best.estimatedMax).toBeNull();
+    expect(noBw.kinds).toEqual(["weight"]);
+    expect(noBw.chip).toEqual({ kind: "weight", amount: 5 });
   });
 });
 

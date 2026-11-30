@@ -1,3 +1,5 @@
+import type { PrBaseline } from "./pr-rules";
+
 // Starting a workout on the phone with nothing read from the server, and
 // folding the server's read into it once it lands.
 
@@ -19,8 +21,8 @@ export type ServerDetailExercise = {
   prior: unknown[];
   /** The finished sessions progression reads. Missing on copies saved before it existed. */
   history?: unknown[];
-  priorBestOrm: number | null;
-  /** False while `priorBestOrm` has not come from a read that answered. */
+  prBaseline: PrBaseline | null;
+  /** False while `prBaseline` has not come from a read that answered. */
   baselineKnown?: boolean;
   finishedSessions: number;
   target: unknown | null;
@@ -51,7 +53,7 @@ export function withServerDetails<E extends ServerDetailExercise, W extends { ex
         exercise: same ? s.exercise : we.exercise,
         prior: same ? s.prior : we.prior,
         history: same ? s.history : we.history,
-        priorBestOrm: same ? s.priorBestOrm : we.priorBestOrm,
+        prBaseline: same ? s.prBaseline : we.prBaseline,
         baselineKnown: same ? s.baselineKnown : we.baselineKnown,
         finishedSessions: same ? s.finishedSessions : we.finishedSessions,
         target: we.target ?? s.target,
@@ -70,9 +72,9 @@ export function withServerDetails<E extends ServerDetailExercise, W extends { ex
  */
 export function withReplacedExercise<
   X,
-  E extends { exercise: X; prior: unknown[]; history?: unknown[]; priorBestOrm: number | null; finishedSessions: number },
+  E extends { exercise: X; prior: unknown[]; history?: unknown[]; prBaseline: PrBaseline | null; finishedSessions: number },
 >(we: E, exercise: X): E {
-  return { ...we, exercise, prior: [], history: [], priorBestOrm: null, baselineKnown: false, finishedSessions: 0 };
+  return { ...we, exercise, prior: [], history: [], prBaseline: null, baselineKnown: false, finishedSessions: 0 };
 }
 
 /**
@@ -86,7 +88,7 @@ export function withPriorRead<
     exercise: { id: string };
     prior: unknown[];
     history?: unknown[];
-    priorBestOrm: number | null;
+    prBaseline: PrBaseline | null;
     finishedSessions: number;
   },
 >(
@@ -94,7 +96,7 @@ export function withPriorRead<
   workoutExerciseId: string,
   exerciseId: string,
   /** `known` is getPriorHistory's: false when the baseline read failed. */
-  read: Pick<E, "prior" | "history" | "priorBestOrm" | "finishedSessions"> & { known?: boolean },
+  read: Pick<E, "prior" | "history" | "prBaseline" | "finishedSessions"> & { known?: boolean },
 ): E[] {
   return exercises.map((we) =>
     we.id === workoutExerciseId && we.exercise.id === exerciseId
@@ -102,7 +104,7 @@ export function withPriorRead<
           ...we,
           prior: read.prior,
           history: read.history,
-          priorBestOrm: read.priorBestOrm,
+          prBaseline: read.prBaseline,
           baselineKnown: read.known !== false,
           finishedSessions: read.finishedSessions,
         }

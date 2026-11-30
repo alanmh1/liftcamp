@@ -8,8 +8,8 @@
 // stores the result, so a friend sees the numbers the owner's summary
 // showed and never the bodyweight behind them.
 
-import { oneRepMaxNumeric } from "./one-rep-max";
-import { effectiveLoad, setVolume } from "./set-weight";
+import { applySet, cloneBaseline, emptyBaseline, judgeSet, type PrBaseline } from "./pr-rules";
+import { setVolume } from "./set-weight";
 import type { WeightUnit } from "./units";
 import { countedSets } from "./working-sets";
 
@@ -26,10 +26,10 @@ export type FinishExercise = {
   /** The workout_exercises row id. */
   id: string;
   exercise: { id?: string | null; weight_type?: string | null; is_unilateral?: boolean | null; equipment?: string | null };
-  /** Best estimated 1RM before this workout; null when never logged. */
-  priorBestOrm: number | null;
+  /** The PR baseline from before this workout (pr-rules.ts); null when never logged. */
+  prBaseline: PrBaseline | null;
   /**
-   * False when no read that sets `priorBestOrm` has answered: a start or an
+   * False when no read that sets `prBaseline` has answered: a start or an
    * added exercise with no signal, before the workout screen's server read
    * lands. A null there is then not "never logged". Missing means known
    * (a phone copy saved before the field existed).
@@ -40,27 +40,23 @@ export type FinishExercise = {
 
 /**
  * The completed working sets of one exercise that are PRs, in one pass: a
- * set has to beat the prior best and every earlier counted set in this
- * workout. Warm-ups never count.
- * Without the running best, every set of a first-ever session would count.
- * The workout screen's ribbons and PR haptic ask the same question.
+ * set is judged (pr-rules.ts) against the prior baseline with every
+ * earlier counted set in this workout folded in, so it has to beat both.
+ * Warm-ups never count. Without the running baseline, every set of a
+ * first-ever session would count. The workout screen's ribbons and PR
+ * haptic ask the same question. `baseline` is not changed.
  */
 export function exercisePrSetIds(
   sets: readonly FinishSet[],
-  exercise: { weight_type?: string | null } | null | undefined,
-  priorBestOrm: number | null,
+  exercise: { weight_type?: string | null; set_type?: string | null } | null | undefined,
+  baseline: PrBaseline | null,
   bodyweight: number | null,
 ): Set<string> {
   const prIds = new Set<string>();
-  let best = priorBestOrm;
+  const running = baseline ? cloneBaseline(baseline) : emptyBaseline();
   for (const s of countedSets(sets)) {
-    const load = effectiveLoad({ weight: null, weight_value: s.weight_value }, exercise, bodyweight);
-    const orm = oneRepMaxNumeric(load, s.reps);
-    if (orm == null) continue;
-    if (best == null || orm > best) {
-      prIds.add(s.id);
-      best = orm;
-    }
+    if (judgeSet(running, s, exercise, bodyweight).length > 0) prIds.add(s.id);
+    applySet(running, s, exercise, bodyweight);
   }
   return prIds;
 }
@@ -105,7 +101,7 @@ export function finishStats(input: {
   let prCount = 0;
   const prExercises: string[] = [];
   for (const we of counted) {
-    const ids = exercisePrSetIds(we.sets, we.exercise, we.priorBestOrm, input.bodyweight);
+    const ids = exercisePrSetIds(we.sets, we.exercise, we.prBaseline, input.bodyweight);
     prCount += ids.size;
     if (ids.size > 0) prExercises.push(we.id);
   }

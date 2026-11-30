@@ -57,6 +57,8 @@ export type CardPr = {
   best: string;
   /** "35 kg × 10", the previous best. */
   was: string;
+  /** The kind of PR: "Heaviest yet", "Most reps at 170 lbs", "Best estimated max". */
+  kind: string;
   /** "+2.5 kg", "+2 reps", or null for no chip. */
   chip: string | null;
 };
@@ -238,6 +240,9 @@ function Prs(parts: Parts) {
               <Text style={[styles.regular, { fontSize: u(34), color: p.muted }]} numberOfLines={1}>
                 <Text style={[styles.bold, { fontSize: u(34), color: p.gold }]}>{pr.best}</Text>
                 {`  ·  was ${pr.was}`}
+              </Text>
+              <Text style={[styles.regular, { fontSize: u(28), color: p.muted }]} numberOfLines={1}>
+                {pr.kind}
               </Text>
             </View>
             {pr.chip ? (

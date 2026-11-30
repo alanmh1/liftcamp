@@ -9,9 +9,9 @@ import {
   formatSetTarget,
   hasIncline,
   isCardio,
-  oneRepMaxNumeric,
   priorSetForRow,
   progressionChip,
+  recordEstimate,
   setBadges,
   tidyDistance,
   tidyIncline,
@@ -96,17 +96,26 @@ const THUMB = 40;
 const ONE_DUMBBELL_HINT_SESSIONS = 3;
 
 /**
- * The completed working set with the highest estimated 1RM. Ties go to the
- * heavier set, so a 5×135 beats a 10×100 even though Epley rates them close.
+ * The completed working set with the highest estimated max
+ * (`recordEstimate`, so sets of more than 12 reps give none). Ties go to
+ * the heavier set, so a 5×135 beats a 10×100 even though Epley rates them
+ * close. With no set of 12 reps or fewer, the heaviest set, then the one
+ * with more reps.
  */
-function bestSet(
-  we: WorkoutExercise,
-  bodyweight: number | null,
-): { set: WorkoutSet; orm: number } | null {
+function bestSet(we: WorkoutExercise, bodyweight: number | null): WorkoutSet | null {
   let best: { set: WorkoutSet; orm: number } | null = null;
+  let heaviest: { set: WorkoutSet; load: number } | null = null;
   for (const s of countedSets(we.sets)) {
     const load = effectiveLoad({ weight: null, weight_value: s.weight_value }, we.exercise, bodyweight);
-    const orm = oneRepMaxNumeric(load, s.reps);
+    if (load == null) continue;
+    if (
+      !heaviest ||
+      load > heaviest.load ||
+      (load === heaviest.load && (s.reps ?? 0) > (heaviest.set.reps ?? 0))
+    ) {
+      heaviest = { set: s, load };
+    }
+    const orm = recordEstimate(load, s.reps);
     if (orm == null) continue;
     if (
       !best ||
@@ -116,7 +125,7 @@ function bestSet(
       best = { set: s, orm };
     }
   }
-  return best;
+  return best?.set ?? heaviest?.set ?? null;
 }
 
 /**
@@ -135,8 +144,8 @@ function bestSetLabel(we: WorkoutExercise, bodyweight: number | null, unit: stri
   if (isCardio(we.exercise)) return longestCardioLabel(we, unit);
   const b = bestSet(we, bodyweight);
   if (!b) return '';
-  const w = b.set.weight_value == null ? '' : `${tidyWeight(b.set.weight_value, asWeightUnit(unit))}${unit}`;
-  const r = b.set.reps == null ? '' : String(b.set.reps);
+  const w = b.weight_value == null ? '' : `${tidyWeight(b.weight_value, asWeightUnit(unit))}${unit}`;
+  const r = b.reps == null ? '' : String(b.reps);
   if (w && r) return `${w} × ${r}`;
   return w || r;
 }

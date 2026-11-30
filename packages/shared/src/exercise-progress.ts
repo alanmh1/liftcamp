@@ -1,11 +1,11 @@
-import { oneRepMaxNumeric } from "./one-rep-max";
+import { recordEstimate } from "./pr-rules";
 import { effectiveLoad, setVolume, type SetForDisplay } from "./set-weight";
 import { isWarmupSet } from "./working-sets";
 
 /**
  * Per-exercise progress: what one session amounted to, and the records
  * across sessions. Every number comes through the same functions the rest
- * of the app uses (`effectiveLoad`, `oneRepMaxNumeric`, `setVolume`), so a
+ * of the app uses (`effectiveLoad`, `recordEstimate`, `setVolume`), so a
  * value here matches the workout summary, the history detail and the PR
  * ribbons.
  */
@@ -46,7 +46,11 @@ export function isRepBased(
 export type BestSet = { load: number; reps: number; estimatedMax: number };
 
 export type SessionSummary = {
-  /** Highest estimated one-rep max across the session's sets. */
+  /**
+   * Highest estimated one-rep max across the session's sets, through
+   * `recordEstimate`: sets of more than 12 reps give none, so a session
+   * with only those has no estimated max.
+   */
   estimatedMax: number | null;
   /** The set that produced `estimatedMax`. */
   bestSet: BestSet | null;
@@ -87,7 +91,7 @@ export function summarizeSession(
     }
     if (load != null && (heaviest == null || load > heaviest)) heaviest = load;
     volume += setVolume(s, exercise, bodyweight);
-    const orm = oneRepMaxNumeric(load, s.reps);
+    const orm = recordEstimate(load, s.reps);
     if (orm != null && load != null && (estimatedMax == null || orm > estimatedMax)) {
       estimatedMax = orm;
       bestSet = { load, reps, estimatedMax: orm };

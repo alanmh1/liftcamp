@@ -623,6 +623,9 @@ export function ExerciseScreen({ overWorkout = false }: { overWorkout?: boolean 
           The most you could likely lift for one rep, worked out from your best set. It uses your
           weight and reps together, so a set of 10 can beat a heavier set of 3.
         </Text>
+        <Text style={[type.meta, styles.sheetBody, styles.sheetCentered, { color: c.text }]}>
+          Based on sets of 12 reps or fewer. Past that, the estimate isn't reliable enough to call a max.
+        </Text>
         {best ? (
           <Text style={[type.restTime, styles.sheetBest, styles.sheetCentered, { color: c.text2 }]}>
             {tidyWeight(best.bestSet.load, weightUnit)} {unit} × {best.bestSet.reps} → {formatLoad(best.value)}

@@ -1,4 +1,5 @@
 import { oneRepMaxNumeric } from "./one-rep-max";
+import { RECORD_MAX_REPS } from "./pr-rules";
 import { convertWeight, type WeightUnit } from "./units";
 
 /**
@@ -241,12 +242,13 @@ export function roundLoadUp(value: number, unit: WeightUnit): number {
  * The max a set stands for, in kg. A single is the weight itself (Epley
  * would add 3.3% to it); 2 to 12 reps go through Epley. Anything else, or a
  * weight that is not above zero, gives null: past 12 reps the estimate is
- * too loose to place anyone on a level.
+ * too loose to place anyone on a level. The limit is `RECORD_MAX_REPS`, the
+ * one PRs use (pr-rules.ts), so the two cannot drift apart.
  */
 export function estimatedMaxKg(weightKg: number, reps: number): number | null {
   if (!Number.isFinite(weightKg) || weightKg <= 0 || !Number.isInteger(reps)) return null;
   if (reps === 1) return weightKg;
-  if (reps < 2 || reps > 12) return null;
+  if (reps < 2 || reps > RECORD_MAX_REPS) return null;
   return oneRepMaxNumeric(weightKg, reps);
 }
 

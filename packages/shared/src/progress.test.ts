@@ -476,11 +476,11 @@ describe("trends", () => {
   ];
   const index = buildProgressIndex(rows, null, "lb");
   const range = { start: "2026-08-20", end: "2026-11-17" };
-  const E1 = 1 + 1 / 30;
+  /** A single's estimated max is its own weight (recordEstimate). */
+  const E1 = 1;
 
   it("steps the running max, seeded from before the range", () => {
     const t = estimatedMaxTrend(index, SQUAT, range)!;
-    // A single scores weight × (1 + 1/30) through oneRepMaxNumeric.
     expect(t.points.map((p) => Math.round(p.value / E1))).toEqual([100, 110, 110, 120]);
     expect(t.start / E1).toBeCloseTo(100);
     expect(t.end / E1).toBeCloseTo(120);

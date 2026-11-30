@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { APP_STORAGE_PREFIX, type WeightUnit, type WriteOp } from '@liftcamp/shared';
+import { APP_STORAGE_PREFIX, restoreBaseline, type WeightUnit, type WriteOp } from '@liftcamp/shared';
 
 import type { ActiveWorkout } from '@/data/workouts';
 
@@ -28,10 +28,34 @@ function key(workoutId: string): string {
   return `${DEVICE_WORKOUT_PREFIX}${workoutId}`;
 }
 
+/** JSON turns a Map into `{}`; the PR baseline's `repsAtWeight` is kept as its entries. */
+function mapsAsEntries(_key: string, value: unknown): unknown {
+  return value instanceof Map ? [...value] : value;
+}
+
+/**
+ * A copy as the screen reads it: each PR baseline back to a Map. A copy
+ * saved before pr-types holds `priorBestOrm` (a running Epley best the new
+ * rules cannot use) and no `prBaseline`. A null there was "never logged"
+ * and stays an empty baseline; a number becomes unknown until the server
+ * read lands, so a finish with no signal leaves the PRs unknown.
+ */
+function revive(workout: ActiveWorkout): ActiveWorkout {
+  return {
+    ...workout,
+    exercises: (workout.exercises ?? []).map((we) => {
+      const stored = we as { prBaseline?: unknown; priorBestOrm?: number | null };
+      if (stored.prBaseline !== undefined) return { ...we, prBaseline: restoreBaseline(stored.prBaseline) };
+      const old = stored.priorBestOrm;
+      return { ...we, prBaseline: null, baselineKnown: old == null ? we.baselineKnown : false };
+    }),
+  };
+}
+
 export async function saveDeviceWorkout(userId: string, unit: WeightUnit, workout: ActiveWorkout): Promise<void> {
   const copy: DeviceWorkout = { userId, unit, savedAt: Date.now(), workout };
   try {
-    await AsyncStorage.setItem(key(workout.id), JSON.stringify(copy));
+    await AsyncStorage.setItem(key(workout.id), JSON.stringify(copy, mapsAsEntries));
   } catch {
     // The queue still has every write; only the instant reopen is lost.
   }
@@ -52,7 +76,7 @@ export async function readDeviceWorkout(
     if (!raw) return null;
     const copy = JSON.parse(raw) as DeviceWorkout;
     if (copy.userId !== userId || copy.unit !== unit || copy.workout?.id !== workoutId) return null;
-    return copy.workout;
+    return revive(copy.workout);
   } catch {
     return null;
   }
@@ -104,7 +128,7 @@ export async function listDeviceWorkouts(userId: string, unit: WeightUnit): Prom
       if (!raw) continue;
       try {
         const copy = JSON.parse(raw) as DeviceWorkout;
-        if (copy.userId === userId && copy.unit === unit && copy.workout?.id) out.push(copy);
+        if (copy.userId === userId && copy.unit === unit && copy.workout?.id) out.push({ ...copy, workout: revive(copy.workout) });
       } catch {
         // One unreadable copy does not hide the others.
       }

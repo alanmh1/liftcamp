@@ -10,6 +10,7 @@ export * from "./working-sets";
 export * from "./one-rep-max";
 export * from "./one-rep-max-model";
 export * from "./pr";
+export * from "./pr-rules";
 export * from "./muscle-vocab";
 export * from "./suggestions";
 export * from "./supabase";

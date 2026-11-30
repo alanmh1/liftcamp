@@ -1,6 +1,4 @@
-import { oneRepMaxNumeric } from "./one-rep-max";
-import { effectiveLoad } from "./set-weight";
-import { isWarmupSet } from "./working-sets";
+import { applySet, emptyBaseline, judgeSet } from "./pr-rules";
 
 type SetLike = {
   id: string;
@@ -26,29 +24,26 @@ export function setsInLoggedOrder<T extends { position: number; created_at?: str
   return [...sets].sort((a, b) => a.position - b.position).map((s) => ({ ...s, created_at: first }));
 }
 
+/**
+ * The sets that were PRs when logged, by the rules in pr-rules.ts: each
+ * set is judged against every earlier set, in `created_at` order, then
+ * folded in. A set earning any kind (weight, reps, e1rm) is a PR, so a
+ * first-ever session marks its climbing sets.
+ */
 export function computePrSetIds(
   sets: SetLike[],
-  exercise?: { weight_type?: string | null } | null,
+  exercise?: { weight_type?: string | null; set_type?: string | null } | null,
   bodyweight?: number | null,
 ): Set<string> {
   const sorted = [...sets].sort((a, b) =>
     (a.created_at ?? "").localeCompare(b.created_at ?? ""),
   );
-  let max = -Infinity;
+  const baseline = emptyBaseline();
   const prs = new Set<string>();
   for (const s of sorted) {
-    if (isWarmupSet(s)) continue;
-    const w = effectiveLoad(
-      { weight: s.weight, weight_value: s.weight_value ?? null },
-      exercise ?? null,
-      bodyweight ?? null,
-    );
-    const orm = oneRepMaxNumeric(w, s.reps);
-    if (orm == null) continue;
-    if (orm > max) {
-      prs.add(s.id);
-      max = orm;
-    }
+    const set = { weight: s.weight, weight_value: s.weight_value ?? null, reps: s.reps, set_type: s.set_type };
+    if (judgeSet(baseline, set, exercise, bodyweight).length > 0) prs.add(s.id);
+    applySet(baseline, set, exercise, bodyweight);
   }
   return prs;
 }

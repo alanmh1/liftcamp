@@ -621,11 +621,11 @@ const FAKE_EXERCISES = [
 
 /** Made-up PR rows in the summary's order, biggest jump first. */
 const FAKE_PRS: CardPr[] = [
-  { exercise: FAKE_EXERCISES[3], best: '30 kg × 9', was: '27.5 kg × 10', chip: '+2.5 kg' },
-  { exercise: FAKE_EXERCISES[1], best: '37.5 kg × 10', was: '37.5 kg × 8', chip: '+2 reps' },
-  { exercise: FAKE_EXERCISES[0], best: '100 kg × 3', was: '95 kg × 5', chip: '+5 kg' },
-  { exercise: FAKE_EXERCISES[4], best: '10 kg × 15', was: '12 kg × 10', chip: null },
-  { exercise: FAKE_EXERCISES[2], best: '70 kg × 8', was: '67.5 kg × 8', chip: '+2.5 kg' },
+  { exercise: FAKE_EXERCISES[3], best: '30 kg × 9', was: '27.5 kg × 10', kind: 'Heaviest yet', chip: '+2.5 kg' },
+  { exercise: FAKE_EXERCISES[1], best: '37.5 kg × 10', was: '37.5 kg × 8', kind: 'Most reps at 37.5 kg', chip: '+2 reps' },
+  { exercise: FAKE_EXERCISES[0], best: '100 kg × 3', was: '95 kg × 5', kind: 'Heaviest yet', chip: '+5 kg' },
+  { exercise: FAKE_EXERCISES[4], best: '10 kg × 12', was: '12 kg × 4', kind: 'Best estimated max', chip: null },
+  { exercise: FAKE_EXERCISES[2], best: '70 kg × 8', was: '67.5 kg × 8', kind: 'Heaviest yet', chip: '+2.5 kg' },
 ];
 
 /**

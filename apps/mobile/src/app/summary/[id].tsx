@@ -11,6 +11,7 @@ import {
   pickComparisonLine,
   pickVolumeComparison,
   prChipLabel,
+  prKindLabel,
   prCountLabel,
   routineFromWorkout,
   setFiguresLabel,
@@ -522,6 +523,7 @@ function WorkoutSummaryContent() {
             exercise,
             best: figures(pr.best),
             was: figures(pr.previous),
+            kind: prKindLabel(pr, exercise.weight_type, unit),
             chip: pr.chip ? prChipLabel(pr.chip, unit) : null,
           },
         ];
