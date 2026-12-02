@@ -1,5 +1,5 @@
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
-import { ArrowRight, ArrowUpRight, ChevronDown } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { metadataUrl } from "@/lib/metadata-base";
 import { OG_HEIGHT, OG_WIDTH, routineOgPath } from "@/lib/og-images";
 import { Fragment, useEffect, useState } from "react";
@@ -420,34 +420,22 @@ function RoutineDetailPage() {
             </>
           )}
 
-          {/* Questions people actually type, answered in plain sentences. The
-              same list is emitted as FAQPage above, so an answer engine and a
-              reader see the same text. */}
+          {/* Questions people actually type, answered in plain sentences.
+              Every answer renders open, to match the FAQPage block above: an
+              answer engine and a reader see the same text. */}
           <section className="mt-12" id="faq">
             <h2 className="border-b border-border pb-4 text-[28px] font-bold leading-tight tracking-[-0.02em] text-foreground">
               {routine.program} questions, answered
             </h2>
-            {/* Collapsed by default: four open answers is a wall of text on a
-                phone. The text still ships in the HTML, and the FAQPage block
-                above carries the same questions and answers verbatim. */}
-            <div className="mt-6 grid grid-cols-1 gap-3">
-              {copy.faqs.map((f, i) => (
-                <details
+            <div className="mt-6 grid grid-cols-1 gap-3 md:grid-cols-2">
+              {copy.faqs.map((f) => (
+                <div
                   key={f.q}
-                  open={i === 0}
-                  className="group h-fit rounded-lg border border-border bg-background px-5 py-4 shadow-sm shadow-foreground/5 transition-colors open:border-primary/30 [&_summary::-webkit-details-marker]:hidden"
+                  className="rounded-lg border border-border bg-background px-5 py-4 shadow-sm shadow-foreground/5"
                 >
-                  <summary className="flex cursor-pointer list-none items-start justify-between gap-3">
-                    <h3 className="text-base font-semibold leading-snug text-foreground group-hover:text-primary">
-                      {f.q}
-                    </h3>
-                    <ChevronDown
-                      aria-hidden
-                      className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 group-open:text-primary"
-                    />
-                  </summary>
+                  <h3 className="text-base font-semibold leading-snug text-foreground">{f.q}</h3>
                   <p className="mt-3 text-[15px] leading-relaxed text-foreground/75">{f.a}</p>
-                </details>
+                </div>
               ))}
             </div>
 

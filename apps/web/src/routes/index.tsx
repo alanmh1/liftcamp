@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { appStoreUrl } from "@liftcamp/shared";
 import { OG_IMAGE_URL } from "@/lib/metadata-base";
 import { ORGANIZATION_ID } from "@/lib/brand";
+import { HOME_FAQ } from "@/lib/home-faq";
 import { Landing } from "@/components/Landing";
 import { getExerciseCount, getPublicRoutines } from "@/lib/public-catalog.functions";
 import { getAppStoreRating } from "@/lib/app-store-rating.functions";
@@ -90,6 +91,19 @@ export const Route = createFileRoute("/")({
                   },
                 }
               : {}),
+          }),
+        },
+        {
+          // The same list FaqSection renders, every answer open.
+          type: "application/ld+json",
+          children: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            mainEntity: HOME_FAQ.map((f) => ({
+              "@type": "Question",
+              name: f.q,
+              acceptedAnswer: { "@type": "Answer", text: f.a },
+            })),
           }),
         },
       ],

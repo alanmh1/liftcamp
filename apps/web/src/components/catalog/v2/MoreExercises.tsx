@@ -4,9 +4,11 @@ import { ExerciseCard, type CardExercise } from "./ExerciseCard";
 /** A card in the "More X exercises" row: the fields the library card reads. */
 export type RelatedExercise = CardExercise;
 
-/** `slug` is the page the "See all" link goes to: the sub-muscle page when the
- *  exercise's primary muscle has one, else the region hub. `h1` is that page's
- *  H1 ("Lat Exercises"), lowercased into the heading and the link. */
+/** Shown on exercise detail pages only. `slug` is the page the "See all" link
+ *  goes to: the sub-muscle page when the exercise's primary muscle has one,
+ *  else the region hub. `h1` is that page's H1 ("Lat Exercises"), lowercased
+ *  into the link. The heading names the muscle: "Other exercises that work
+ *  your lats". */
 export function MoreExercises({
   items,
   slug,
@@ -16,7 +18,8 @@ export function MoreExercises({
   items: RelatedExercise[];
   slug: string;
   h1: string;
-  /** Chip label for a card whose row has no canonical muscle. */
+  /** The sub-muscle label or region name ("Lats", "Chest"). The heading's
+   *  muscle, and the chip label for a card whose row has no canonical muscle. */
   fallbackMuscle: string;
 }) {
   if (items.length === 0) return null;
@@ -33,7 +36,7 @@ export function MoreExercises({
             id="more-heading"
             className="font-heading text-3xl font-extrabold tracking-tight text-foreground md:text-4xl"
           >
-            More {noun}
+            Other exercises that work your {fallbackMuscle.toLowerCase()}
           </h2>
           <Link
             to="/exercises/$slug"

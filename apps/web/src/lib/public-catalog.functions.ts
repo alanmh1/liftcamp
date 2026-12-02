@@ -34,7 +34,7 @@ function publicClient() {
 // catalog fields they render, even though every column on `exercises` is
 // world-safe today.
 const EXERCISE_COLUMNS =
-  "id, slug, name, primary_muscle, all_primary_muscles, secondary_muscles, equipment, mechanic, force, level, category, description, image_url, image_url_2, gif_url, gif_url_sm, is_unilateral, created_at, updated_at";
+  "id, slug, name, primary_muscle, all_primary_muscles, secondary_muscles, equipment, mechanic, force, level, category, description, image_url, image_url_2, gif_url, gif_url_sm, is_unilateral, sub_muscles, created_at, updated_at";
 
 export type PublicExercise = {
   id: string;
@@ -54,6 +54,8 @@ export type PublicExercise = {
   gif_url: string | null;
   gif_url_sm: string | null;
   is_unilateral: boolean;
+  /** Sub-muscle keys (shared sub-muscles.ts), most emphasized first. Usually empty. */
+  sub_muscles: string[] | null;
   created_at: string;
   updated_at: string;
 };
@@ -322,6 +324,11 @@ export type BeginnerNotes = {
   substitution_heading: string;
   substitution_md: string;
   substitutes: BeginnerSubstitute[];
+  /** "What muscles does the pull-up work?", hand-set per exercise. Null
+   *  until authored; the page shows the muscles section only with both. */
+  muscles_question: string | null;
+  /** One or two plain sentences answering muscles_question. */
+  muscles_md: string | null;
 };
 
 export const getBeginnerNotes = createServerFn({ method: "GET" })
@@ -331,7 +338,7 @@ export const getBeginnerNotes = createServerFn({ method: "GET" })
     const { data: note, error } = await supabase
       .from("beginner_notes")
       .select(
-        "updated_at, block_heading, starting_weight_md, form_breakdown_md, substitution_heading, substitution_md, substitute_exercise_ids",
+        "updated_at, block_heading, starting_weight_md, form_breakdown_md, substitution_heading, substitution_md, substitute_exercise_ids, muscles_question, muscles_md",
       )
       .eq("exercise_id", data.exerciseId)
       .maybeSingle();
@@ -362,6 +369,8 @@ export const getBeginnerNotes = createServerFn({ method: "GET" })
       substitution_heading: note.substitution_heading,
       substitution_md: note.substitution_md,
       substitutes,
+      muscles_question: note.muscles_question,
+      muscles_md: note.muscles_md,
     };
   });
 

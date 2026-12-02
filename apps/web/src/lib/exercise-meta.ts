@@ -76,6 +76,17 @@ export function exerciseFaq(name: string, notes: BeginnerNotes): { q: string; a:
   ];
 }
 
+/** The exercise page's FAQPage entries: the muscles question first when both
+ *  muscle columns are authored (the same strings MusclesWorked renders), then
+ *  the two beginner-block questions. */
+export function exercisePageFaq(name: string, notes: BeginnerNotes): { q: string; a: string }[] {
+  const muscles =
+    notes.muscles_question && notes.muscles_md
+      ? [{ q: notes.muscles_question, a: flatten(notes.muscles_md) }]
+      : [];
+  return [...muscles, ...exerciseFaq(name, notes)];
+}
+
 /** Paragraph breaks collapse to spaces: JSON-LD answers are one string, and
  *  the reader sees the original paragraphs in the block itself. */
 function flatten(md: string): string {

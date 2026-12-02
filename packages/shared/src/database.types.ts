@@ -133,6 +133,8 @@ export type Database = {
           created_at: string
           exercise_id: string
           form_breakdown_md: string
+          muscles_md: string | null
+          muscles_question: string | null
           starting_weight_md: string
           substitute_exercise_ids: string[]
           substitution_heading: string
@@ -144,6 +146,8 @@ export type Database = {
           created_at?: string
           exercise_id: string
           form_breakdown_md: string
+          muscles_md?: string | null
+          muscles_question?: string | null
           starting_weight_md: string
           substitute_exercise_ids?: string[]
           substitution_heading: string
@@ -155,6 +159,8 @@ export type Database = {
           created_at?: string
           exercise_id?: string
           form_breakdown_md?: string
+          muscles_md?: string | null
+          muscles_question?: string | null
           starting_weight_md?: string
           substitute_exercise_ids?: string[]
           substitution_heading?: string

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { exerciseTitle, howToStepName } from "./exercise-meta";
+import { exercisePageFaq, exerciseTitle, howToStepName } from "./exercise-meta";
+import type { BeginnerNotes } from "./public-catalog.functions";
 
 describe("howToStepName", () => {
   it("takes the clause before the first comma or period", () => {
@@ -56,5 +57,40 @@ describe("exerciseTitle", () => {
 
   it("keeps the old template on pages without notes", () => {
     expect(exerciseTitle("Leg Press", false)).toBe("Leg Press: How to and Muscles Worked");
+  });
+});
+
+describe("exercisePageFaq", () => {
+  const notes: BeginnerNotes = {
+    updated_at: "2026-12-01T00:00:00Z",
+    block_heading: null,
+    starting_weight_md: "Start with the empty bar.",
+    form_breakdown_md: "Elbows flare.",
+    substitution_heading: "If the bar is taken",
+    substitution_md: "Use dumbbells.",
+    substitutes: [],
+    muscles_question: null,
+    muscles_md: null,
+  };
+
+  it("puts the muscle question first when both columns are set", () => {
+    const faq = exercisePageFaq("Pull-Up", {
+      ...notes,
+      muscles_question: "What muscles does the pull-up work?",
+      muscles_md: "Mostly your lats,\n\nwith biceps helping.",
+    });
+    expect(faq).toHaveLength(3);
+    expect(faq[0]).toEqual({
+      q: "What muscles does the pull-up work?",
+      a: "Mostly your lats, with biceps helping.",
+    });
+    expect(faq[1]!.q).toBe("What weight should I start with on the pull-up?");
+  });
+
+  it("has the two beginner questions when either column is null", () => {
+    expect(exercisePageFaq("Pull-Up", notes)).toHaveLength(2);
+    expect(
+      exercisePageFaq("Pull-Up", { ...notes, muscles_question: "What muscles does the pull-up work?" }),
+    ).toHaveLength(2);
   });
 });

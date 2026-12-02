@@ -2,7 +2,7 @@ import { createFileRoute, notFound, redirect, Link } from "@tanstack/react-route
 import { canonMuscleList, muscleLabel, parseSteps, splitStepParts } from "@liftcamp/shared";
 import { Lightbulb } from "lucide-react";
 import { formatEquipmentLabel } from "@liftcamp/shared";
-import { beginnerNotesDescription, exerciseFaq, exerciseTitle, howToStepName } from "@/lib/exercise-meta";
+import { beginnerNotesDescription, exercisePageFaq, exerciseTitle, howToStepName } from "@/lib/exercise-meta";
 import { strengthPageForExercise } from "@/lib/strength-pages";
 import { formatDay, latestDay } from "@/lib/dates";
 import { metadataUrl } from "@/lib/metadata-base";
@@ -71,6 +71,7 @@ import { ExerciseAnimation } from "@/components/ExerciseAnimation";
 import { DetailHeader } from "@/components/catalog/v2/DetailHeader";
 import { EXERCISE_ART_HEIGHT, EXERCISE_ART_WIDTH, exerciseArtUrl } from "@/lib/exercise-art";
 import { NewToThisCard } from "@/components/catalog/v2/NewToThisCard";
+import { MusclesWorked } from "@/components/catalog/v2/MusclesWorked";
 import { TrackInAppCard } from "@/components/catalog/v2/TrackInAppCard";
 import { MoreExercises, type RelatedExercise } from "@/components/catalog/v2/MoreExercises";
 import { ExerciseRoutinesGuides } from "@/components/catalog/v2/ExerciseRoutinesGuides";
@@ -390,10 +391,11 @@ export const Route = createFileRoute("/exercises_/$slug")({
     }
 
     // Only the rows with authored notes. The questions here are the same
-    // strings rendered as headings in NewToThisCard, so the markup matches
-    // what a reader sees.
+    // strings rendered as headings in MusclesWorked (first, once both muscle
+    // columns are authored) and NewToThisCard, so the markup matches what a
+    // reader sees.
     if (loaderData.notes) {
-      const faq = exerciseFaq(ex.name, loaderData.notes);
+      const faq = exercisePageFaq(ex.name, loaderData.notes);
       scripts.push({
         type: "application/ld+json",
         children: JSON.stringify({
@@ -689,6 +691,8 @@ function ExerciseDetail({
             />
           }
         />
+
+        <MusclesWorked notes={notes} exercise={ex} />
 
         {notes && (
           <>
