@@ -914,6 +914,271 @@
           "a": "For most beginners, yes. You practice each lift more often, and missing a day costs you less. Splits like upper lower start to pay off once sessions get long."
         }
       ]
+    },
+    "planet-fitness-workout-plan": {
+      "keyword": "planet fitness workout plan",
+      "title": "Planet Fitness Workout Plan for Beginners (Free 3-Day)",
+      "heading": "Planet Fitness Workout Plan for Beginners",
+      "displayName": "Planet Fitness Workout Plan",
+      "disclaimer": "LiftCamp is not affiliated with or endorsed by Planet Fitness. Equipment varies by location.",
+      "titleSuffix": "(Free 3-Day)",
+      "answer": "This Planet Fitness workout plan sticks to the Smith machine, dumbbells, cables and pin-loaded machines that most clubs have. You alternate two full body workouts three days a week, about 50 minutes each. It's built for your first three months of lifting.",
+      "metaDescription": "A free 3-day Planet Fitness workout plan for beginners. Smith machine, dumbbells and machines only, with sets, reps, swaps and how to add weight.",
+      "sections": [
+        {
+          "id": "who-its-for",
+          "heading": "Who this plan is for",
+          "body": [
+            "New lifters with a Planet Fitness membership who want a plan to follow instead of wandering from machine to machine. If you've never run a routine before, start here.",
+            "Most locations have no squat racks or free barbells, so the heavy leg work happens on the Smith machine and the leg press. Everything else uses dumbbells, a cable station and machines.",
+            "If you'd rather skip the Smith machine for your first few weeks, Machines Only runs entirely on machines and cables."
+          ],
+          "links": [
+            {
+              "label": "Machines Only",
+              "href": "/routines/machines-only-workout"
+            },
+            {
+              "label": "Full Body 3-Day",
+              "href": "/routines/full-body-3-day"
+            }
+          ]
+        },
+        {
+          "id": "equipment",
+          "heading": "What you'll use",
+          "body": [
+            "Twelve exercises across the two workouts, all on equipment a typical club has on the floor."
+          ],
+          "table": {
+            "columns": [
+              "Exercise",
+              "Equipment"
+            ],
+            "rows": [
+              [
+                "Smith machine squat",
+                "Smith machine"
+              ],
+              [
+                "Smith machine Romanian deadlift",
+                "Smith machine"
+              ],
+              [
+                "Leg press",
+                "Leg press machine"
+              ],
+              [
+                "Seated hamstring curl",
+                "Seated leg curl machine"
+              ],
+              [
+                "Dumbbell bench press",
+                "Dumbbells and a flat bench"
+              ],
+              [
+                "Dumbbell shoulder press",
+                "Dumbbells and an upright bench"
+              ],
+              [
+                "Side lateral raise",
+                "Dumbbells"
+              ],
+              [
+                "Dumbbell bicep curl",
+                "Dumbbells"
+              ],
+              [
+                "Wide-grip lat pulldown",
+                "Lat pulldown machine"
+              ],
+              [
+                "Seated cable row",
+                "Seated row or cable station"
+              ],
+              [
+                "Triceps pushdown",
+                "Cable station"
+              ],
+              [
+                "Ab crunch machine",
+                "Ab crunch machine"
+              ]
+            ]
+          },
+          "after": [
+            "If your club is missing one of these, use the swap table further down."
+          ]
+        },
+        {
+          "id": "schedule",
+          "heading": "Weekly schedule",
+          "body": [
+            "Alternate Full Body A and Full Body B with at least one rest day between sessions. Monday, Wednesday and Friday is the usual layout."
+          ],
+          "table": {
+            "columns": [
+              "Week",
+              "Monday",
+              "Wednesday",
+              "Friday"
+            ],
+            "rows": [
+              [
+                "Week 1",
+                "Full Body A",
+                "Full Body B",
+                "Full Body A"
+              ],
+              [
+                "Week 2",
+                "Full Body B",
+                "Full Body A",
+                "Full Body B"
+              ]
+            ]
+          },
+          "after": [
+            "Miss a day? Do the next workout in order, whatever day it is."
+          ]
+        },
+        {
+          "id": "sets-and-reps",
+          "heading": "Sets, reps and rest",
+          "body": [
+            "Every exercise is 3 sets. The squat, Romanian deadlift, leg press, presses, pulldown and row are 8 to 10 reps. The leg curl, pushdown and curl are 10 to 12, and lateral raises and the ab crunch are 12 to 15.",
+            "Rest about 2 minutes after the Smith machine lifts and the leg press, and 60 to 90 seconds after everything else. Each workout is 18 sets and takes 45 to 55 minutes.",
+            "Warm up with five minutes on a bike or treadmill, then one or two light sets of your first exercise before the working sets."
+          ]
+        },
+        {
+          "id": "smith-machine",
+          "heading": "Using the Smith machine",
+          "body": [
+            "The bar runs on fixed rails, so you don't have to balance it. That makes it a reasonable place to learn the squat and the Romanian deadlift while you build strength.",
+            "Set the safety stops just below the bottom of your rep before you load the bar. To rack it, twist your wrists to hook the bar onto the nearest pegs.",
+            "Many Smith machine bars weigh less than a standard 45 lb barbell, and some are counterbalanced to feel lighter still. Pick one starting value for the bar, log it the same way every time, and your numbers stay comparable week to week."
+          ],
+          "links": [
+            {
+              "label": "How much does a Smith machine bar weigh?",
+              "href": "/guides/smith-machine-bar-weight"
+            }
+          ]
+        },
+        {
+          "id": "progression",
+          "heading": "How to add weight",
+          "body": [
+            "Use double progression. Start with a weight you can lift for the bottom of the rep range on all 3 sets. When you reach the top of the range on every set, go heavier next session.",
+            "Add 10 lb on the Smith machine squat and the leg press, and 5 to 10 lb on the Romanian deadlift. Dumbbells usually go up in 5 lb steps, which is a big jump on a 15 lb lateral raise, so expect to stay at one weight for a few weeks and build reps first.",
+            "If a lift stalls for three sessions in a row, drop the weight about 10% and build back up."
+          ],
+          "links": [
+            {
+              "label": "Progressive overload explained",
+              "href": "/guides/progressive-overload"
+            }
+          ]
+        },
+        {
+          "id": "swaps",
+          "heading": "Swaps when a machine is taken",
+          "body": [
+            "After-work hours get busy. If a station is taken, swap in an exercise for the same muscles, keep the same sets and reps, and go back to the original next session."
+          ],
+          "table": {
+            "columns": [
+              "Exercise",
+              "Swap"
+            ],
+            "rows": [
+              [
+                "Smith machine squat",
+                "Goblet squat or leg press"
+              ],
+              [
+                "Leg press",
+                "Goblet squat or Smith machine squat"
+              ],
+              [
+                "Dumbbell bench press",
+                "Chest press machine"
+              ],
+              [
+                "Wide-grip lat pulldown",
+                "One-arm dumbbell row"
+              ],
+              [
+                "Seated cable row",
+                "Seated row machine or one-arm dumbbell row"
+              ],
+              [
+                "Dumbbell shoulder press",
+                "Shoulder press machine"
+              ],
+              [
+                "Triceps pushdown",
+                "Overhead dumbbell triceps extension"
+              ],
+              [
+                "Seated hamstring curl",
+                "Lying leg curl machine"
+              ]
+            ]
+          },
+          "links": [
+            {
+              "label": "What to do when the machine is taken",
+              "href": "/guides/what-to-do-when-the-machine-is-taken"
+            },
+            {
+              "label": "Leg press alternatives",
+              "href": "/exercises/leg-press/alternatives"
+            },
+            {
+              "label": "Lat pulldown alternatives",
+              "href": "/exercises/wide-grip-lat-pulldown/alternatives"
+            },
+            {
+              "label": "Seated row alternatives",
+              "href": "/exercises/seated-cable-rows/alternatives"
+            }
+          ]
+        },
+        {
+          "id": "mistakes",
+          "heading": "Common mistakes",
+          "body": [
+            "Going too heavy on the Smith machine. The rails make a heavy bar feel controlled, so it's easy to load more than your legs can handle for 10 clean reps. Start lighter than you think and add weight each week.",
+            "Swapping the plan for the express circuit. The circuit is fine on a day you're short on time, but it doesn't track or add weight week to week the way this plan does.",
+            "Changing exercises every week. Run the same two workouts for 8 to 12 weeks so you can see the weights go up."
+          ]
+        }
+      ],
+      "faqs": [
+        {
+          "q": "Can you build muscle at Planet Fitness?",
+          "a": "Yes. Muscle grows from hard sets and adding weight over time, and the Smith machine, dumbbells and machines at most clubs give you enough to do both for your first year of lifting."
+        },
+        {
+          "q": "Can you squat at Planet Fitness?",
+          "a": "Most clubs have no squat racks, so this plan squats on the Smith machine. Goblet squats with a dumbbell and the leg press also train the same muscles."
+        },
+        {
+          "q": "How long should a Planet Fitness workout take?",
+          "a": "About 45 to 55 minutes for this plan, including a short warm-up. Each workout is 6 exercises of 3 sets."
+        },
+        {
+          "q": "How many days a week should a beginner go?",
+          "a": "Three, with a rest day between sessions. If two days is all your week allows, keep alternating A and B and the plan still works."
+        }
+      ],
+      "guides": [
+        "smith-machine-bar-weight",
+        "gym-etiquette-for-beginners",
+        "picking-your-starting-weight"
+      ]
     }
   }
 }

@@ -39,6 +39,17 @@ export type RoutineCopy = {
   sections?: RoutineSection[];
   /** Guide slugs worth reading alongside this program. */
   guides: string[];
+  /** The full <title>, used verbatim in place of the built one. At most 60
+   *  characters (routine-copy.test.ts). */
+  title?: string;
+  /** H1 text, in place of "{program} Workout Routine". */
+  heading?: string;
+  /** The routine's name on the web, when it differs from the in-app program
+   *  name: the breadcrumb, its JSON-LD and the FAQ heading. The CTAs and day
+   *  cards keep the program name, since that is what the app shows. */
+  displayName?: string;
+  /** A small muted line in the hero, under the days and exercises line. */
+  disclaimer?: string;
 };
 
 type GuideEntry = {
@@ -49,6 +60,10 @@ type GuideEntry = {
   sections: RoutineSection[];
   faqs: RoutineFaq[];
   guides: string[];
+  title?: string;
+  heading?: string;
+  displayName?: string;
+  disclaimer?: string;
 };
 
 /** The guide-length routines, straight from docs/routine-guides.json so the
@@ -63,6 +78,10 @@ const GUIDES: Record<string, RoutineCopy> = Object.fromEntries(
       faqs: g.faqs,
       sections: g.sections,
       guides: g.guides,
+      ...(g.title ? { title: g.title } : {}),
+      ...(g.heading ? { heading: g.heading } : {}),
+      ...(g.displayName ? { displayName: g.displayName } : {}),
+      ...(g.disclaimer ? { disclaimer: g.disclaimer } : {}),
     },
   ]),
 );
