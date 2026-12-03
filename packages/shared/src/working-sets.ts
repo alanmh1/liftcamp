@@ -64,6 +64,30 @@ export function restoredSetPosition(sets: readonly { position: number }[], posit
   return sets.some((s) => s.position === position) ? nextSetPosition(sets) : position;
 }
 
+/**
+ * A card's rows after one of them is given a new set type, in their new
+ * order. The row goes right after the last warm-up among the other rows
+ * (first if there are none), whichever way it changed: a new warm-up joins
+ * the warm-ups at the top, and a warm-up made a working set becomes the
+ * first working set. Every row is renumbered by its place, from the lowest
+ * position on the card; a row whose position stays is returned as given.
+ * Null when the row is not on the card.
+ */
+export function retypedSetOrder<
+  T extends { id: string; position: number; created_at?: string | null; set_type?: string | null },
+>(sets: readonly T[], setId: string, setType: string): T[] | null {
+  const target = sets.find((s) => s.id === setId);
+  if (!target) return null;
+  const start = sets.reduce((min, s) => Math.min(min, s.position), target.position);
+  const rest = sets.filter((s) => s.id !== setId).sort(bySetPosition);
+  let at = 0;
+  rest.forEach((s, i) => {
+    if (isWarmupSet(s)) at = i + 1;
+  });
+  const ordered = [...rest.slice(0, at), { ...target, set_type: setType }, ...rest.slice(at)];
+  return ordered.map((s, i) => (s.position === start + i ? s : { ...s, position: start + i }));
+}
+
 /** The rows that are not warm-ups, done or not: the planned set count. */
 export function workingSetCount(sets: readonly Typed[] | null | undefined): number {
   let n = 0;

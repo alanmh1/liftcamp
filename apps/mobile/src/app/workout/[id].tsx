@@ -18,6 +18,7 @@ import {
   progressionChip,
   progressionSheet,
   restoredSetPosition,
+  retypedSetOrder,
   steppedWeight,
   suggestionToWrite,
   suggestionsForRows,
@@ -721,17 +722,40 @@ function ActiveWorkoutContent() {
   }
 
   /**
-   * The set type sheet's choice. The badges, the Previous column, the
-   * suggestions and the PR marks are all worked out from `set_type`, so this
-   * one write renumbers the rows and moves everything with them. A choice
-   * that changes nothing writes nothing, so a set typed drop or failure is
-   * left alone by "Working set".
+   * The set type sheet's choice. The row also moves to sit right after the
+   * card's other warm-ups (`retypedSetOrder`): a new warm-up joins them at
+   * the top, and a warm-up made a working set becomes the first working set.
+   * The badges, the Previous column, the suggestions and the PR marks are
+   * all worked out from `set_type` and the order of `we.sets`, so they move
+   * with it. The row gets its type and position in one write, and every
+   * other row whose position changed gets its position. A choice that
+   * changes nothing writes nothing, so a set typed drop or failure is left
+   * alone by "Working set".
    */
   function pickSetType(kind: SetKind) {
     setTypeRef.current?.dismiss();
-    const set = workoutRef.current?.exercises.flatMap((we) => we.sets).find((s) => s.id === setTypeId);
-    if (!set || (kind === 'warmup') === isWarmupSet(set)) return;
-    patchSet(set.id, { set_type: kind === 'warmup' ? WARMUP_SET_TYPE : WORKING_SET_TYPE });
+    const w = workoutRef.current;
+    const we = w?.exercises.find((x) => x.sets.some((s) => s.id === setTypeId));
+    const set = we?.sets.find((s) => s.id === setTypeId);
+    if (!w || !we || !set || (kind === 'warmup') === isWarmupSet(set)) return;
+    const setType = kind === 'warmup' ? WARMUP_SET_TYPE : WORKING_SET_TYPE;
+    const ordered = retypedSetOrder(we.sets, set.id, setType);
+    if (!ordered) return;
+    editWorkout((cur) =>
+      cur
+        ? { ...cur, exercises: cur.exercises.map((x) => (x.id === we.id ? { ...x, sets: ordered } : x)) }
+        : cur,
+    );
+    if (!userId) return;
+    const before = new Map(we.sets.map((s) => [s.id, s.position]));
+    for (const s of ordered) {
+      const ref = { workoutId: w.id, workoutExerciseId: we.id, setId: s.id };
+      if (s.id === set.id) {
+        void data.updateSet(userId, ref, { set_type: setType, position: s.position }, weightUnit);
+      } else if (before.get(s.id) !== s.position) {
+        void data.updateSet(userId, ref, { position: s.position }, weightUnit);
+      }
+    }
   }
 
   /**

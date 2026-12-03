@@ -9,6 +9,7 @@ import {
   isWarmupSet,
   nextSetPosition,
   restoredSetPosition,
+  retypedSetOrder,
   setBadges,
   workingSetCount,
 } from "./working-sets";
@@ -106,6 +107,64 @@ describe("restoredSetPosition", () => {
   it("goes to the end when a set added since took it", () => {
     // 0, 1, 2 lost row 2, Add set took 2, then undo.
     expect(restoredSetPosition(rows(0, 1, 2), 2)).toBe(3);
+  });
+});
+
+describe("retypedSetOrder", () => {
+  // Rows as a card holds them: id, position, type. "w" rows are warm-ups.
+  const card = (...rows: [string, number, string | null][]) =>
+    rows.map(([id, position, set_type]) => ({ id, position, set_type }));
+  const shape = (rows: { id: string; position: number; set_type?: string | null }[] | null) =>
+    rows?.map((r) => `${r.id}:${r.position}:${r.set_type ?? "-"}`);
+
+  it("moves a new last set made a warm-up to the top when there are no warm-ups", () => {
+    const rows = card(["a", 0, null], ["b", 1, null], ["new", 2, null]);
+    expect(shape(retypedSetOrder(rows, "new", "warmup"))).toEqual(["new:0:warmup", "a:1:-", "b:2:-"]);
+  });
+
+  it("puts it under the one warm-up already there", () => {
+    const rows = card(["w1", 0, "warmup"], ["a", 1, null], ["b", 2, null], ["new", 3, null]);
+    expect(shape(retypedSetOrder(rows, "new", "warmup"))).toEqual([
+      "w1:0:warmup",
+      "new:1:warmup",
+      "a:2:-",
+      "b:3:-",
+    ]);
+  });
+
+  it("puts it under the last of two warm-ups", () => {
+    const rows = card(["w1", 0, "warmup"], ["w2", 1, "warmup"], ["a", 2, "normal"], ["new", 3, "normal"]);
+    expect(shape(retypedSetOrder(rows, "new", "warmup"))).toEqual([
+      "w1:0:warmup",
+      "w2:1:warmup",
+      "new:2:warmup",
+      "a:3:normal",
+    ]);
+  });
+
+  it("moves a middle working set up under the warm-ups", () => {
+    const rows = card(["w1", 0, "warmup"], ["a", 1, null], ["b", 2, null], ["c", 3, null]);
+    expect(shape(retypedSetOrder(rows, "b", "warmup"))).toEqual(["w1:0:warmup", "b:1:warmup", "a:2:-", "c:3:-"]);
+  });
+
+  it("drops a top warm-up made a working set to just under the other warm-up", () => {
+    const rows = card(["w1", 0, "warmup"], ["w2", 1, "warmup"], ["a", 2, null], ["b", 3, null]);
+    expect(shape(retypedSetOrder(rows, "w1", "normal"))).toEqual(["w2:0:warmup", "w1:1:normal", "a:2:-", "b:3:-"]);
+  });
+
+  it("numbers from the card's lowest position and returns unmoved rows as given", () => {
+    const rows = card(["a", 2, null], ["new", 5, null]);
+    expect(shape(retypedSetOrder(rows, "new", "warmup"))).toEqual(["new:2:warmup", "a:3:-"]);
+    // A working set marked working again keeps its place, and the warm-up
+    // above it is the same object, so the screen writes nothing for it.
+    const kept = card(["w1", 0, "warmup"], ["a", 1, null]);
+    const out = retypedSetOrder(kept, "a", "normal");
+    expect(shape(out)).toEqual(["w1:0:warmup", "a:1:normal"]);
+    expect(out?.[0]).toBe(kept[0]);
+  });
+
+  it("is null for a row not on the card", () => {
+    expect(retypedSetOrder(card(["a", 0, null]), "x", "warmup")).toBeNull();
   });
 });
 
