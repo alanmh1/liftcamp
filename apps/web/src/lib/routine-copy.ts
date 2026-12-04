@@ -638,6 +638,12 @@ export function routineGuideSlugs(): string[] {
 const FALLBACK_GUIDES = ["beginner-full-body-workout", "picking-your-starting-weight"];
 
 /** The authored answer paragraph, or null when the program has no copy. */
+/** The routine's name on the web: the copy's displayName when it has one,
+ *  else the program name. The app always shows the program name. */
+export function routineDisplayName(slug: string, program: string): string {
+  return COPY[slug]?.displayName ?? program;
+}
+
 export function routineAnswer(slug: string): string | null {
   return COPY[slug]?.answer ?? null;
 }

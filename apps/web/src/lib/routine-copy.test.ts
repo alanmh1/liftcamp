@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { publishedGuideSlugs } from "@/content/guides";
-import { routineCopy, routineGuideSlugs } from "./routine-copy";
+import { routineCopy, routineDisplayName, routineGuideSlugs } from "./routine-copy";
 
 const JSON_PATH = path.resolve(import.meta.dirname, "../../../../docs/routine-guides.json");
 const ALTERNATIVES_PATH = path.resolve(
@@ -94,5 +94,15 @@ describe("routine guide copy", () => {
     expect(copyOf("arnold-split").heading).toBeUndefined();
     expect(copyOf("arnold-split").displayName).toBeUndefined();
     expect(copyOf("arnold-split").disclaimer).toBeUndefined();
+  });
+});
+
+describe("routineDisplayName", () => {
+  it("takes the copy's displayName, else the program name", () => {
+    expect(routineDisplayName("planet-fitness-workout-plan", "Smith Machine Full Body")).toBe(
+      "Planet Fitness Workout Plan",
+    );
+    expect(routineDisplayName("arnold-split", "Arnold Split")).toBe("Arnold Split");
+    expect(routineDisplayName("bro-split", "Bro Split")).toBe("Bro Split");
   });
 });

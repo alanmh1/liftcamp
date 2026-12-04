@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { RoutineArtBand } from "@/components/RoutineArtBand";
 import type { PublicRoutineSummary } from "@/lib/public-catalog.functions";
+import { routineDisplayName } from "@/lib/routine-copy";
 
 /** A grid of routine cards, each its illustration on the routine's pastel
  *  over the name, days and exercise count. "Other routines" on a routine page
@@ -25,7 +26,7 @@ export function RoutineCardLinks({
             <RoutineArtBand artKey={o.art} tint={o.tint} className="h-32" />
             <div className="flex flex-1 flex-col p-4">
               <div className="flex items-start justify-between gap-3">
-                <p className="text-lg font-bold leading-snug text-foreground">{o.program}</p>
+                <p className="text-lg font-bold leading-snug text-foreground">{routineDisplayName(o.programSlug, o.program)}</p>
                 <ArrowUpRight
                   aria-hidden
                   className="mt-1 h-4 w-4 shrink-0 text-foreground/50 group-hover:text-primary"

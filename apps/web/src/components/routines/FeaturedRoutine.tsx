@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { RoutineArtBand } from "@/components/RoutineArtBand";
 import type { PublicRoutineSummary } from "@/lib/public-catalog.functions";
+import { routineDisplayName } from "@/lib/routine-copy";
 import { LevelPill, routineCounts } from "./RoutineMeta";
 import { MusclePills } from "./MusclePills";
 
@@ -35,7 +36,7 @@ export function FeaturedRoutine({ routine, tint }: { routine: PublicRoutineSumma
               params={{ slug: routine.programSlug }}
               className="after:absolute after:inset-0 focus-visible:outline-none"
             >
-              {routine.program}
+              {routineDisplayName(routine.programSlug, routine.program)}
             </Link>
           </h2>
           <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-muted-foreground">
