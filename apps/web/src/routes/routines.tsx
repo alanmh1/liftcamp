@@ -10,6 +10,7 @@ import { RoutinesHeader } from "@/components/routines/RoutinesHeader";
 import { DIFFICULTY_ORDER, EQUIPMENT_FILTER_ORDER } from "@/lib/routine-prescription";
 import { getPublicRoutines, type PublicRoutineSummary } from "@/lib/public-catalog.functions";
 import { BEST_FIRST_SLUG, FALLBACK_TINT, routineTints } from "@/lib/routine-tints";
+import { routineDisplayName } from "@/lib/routine-copy";
 
 const SITE = "https://liftcamp.app";
 
@@ -39,12 +40,17 @@ export const Route = createFileRoute("/routines")({
           "@type": "ItemList",
           name: "Free workout routines",
           numberOfItems: loaderData?.length ?? 0,
-          itemListElement: (loaderData ?? []).map((r, i) => ({
-            "@type": "ListItem",
-            position: i + 1,
-            name: `${r.program} workout routine`,
-            url: `${SITE}/routines/${r.programSlug}`,
-          })),
+          itemListElement: (loaderData ?? []).map((r, i) => {
+            // A display name is already the full web name; a program name
+            // gets "workout routine" after it.
+            const display = routineDisplayName(r.programSlug, r.program);
+            return {
+              "@type": "ListItem",
+              position: i + 1,
+              name: display === r.program ? `${r.program} workout routine` : display,
+              url: `${SITE}/routines/${r.programSlug}`,
+            };
+          }),
         }),
       },
     ],

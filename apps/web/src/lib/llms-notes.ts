@@ -16,7 +16,7 @@ export const ROUTINE_NOTES: Readonly<Record<string, string>> = {
   "machines-only-workout":
     "Three days a week on machines and cable stacks, the least technique to learn.",
   "planet-fitness-workout-plan":
-    "Planet Fitness Workout Plan: two full body sessions on the Smith machine, dumbbells and machines, alternated three days a week.",
+    "Two full body sessions on the Smith machine, dumbbells and machines, alternated three days a week.",
   "5x5-strength":
     "Five sets of five on squat, bench, row, overhead press and deadlift, three days a week.",
   "glute-workout-plan": "Three days a week, two built around hip thrusts and hinges.",
