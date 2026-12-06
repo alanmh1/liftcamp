@@ -193,7 +193,12 @@ export function ExerciseDemo({ slug, name, demo }: { slug: string; name: string;
 
   return (
     <div>
-      <div className="relative aspect-video overflow-hidden rounded-xl border border-border bg-[#0E131B] shadow-sm">
+      <div
+        className="relative aspect-video overflow-hidden rounded-xl border border-border shadow-sm"
+        // The render's backdrop plate, behind the poster, the video, the
+        // loading spinner and the transparent 3D canvas alike.
+        style={{ background: "#0E131B url(/3d/bg.png) center / cover no-repeat" }}
+      >
         <video
           ref={videoRef}
           autoPlay={!reduced}
@@ -242,10 +247,7 @@ export function ExerciseDemo({ slug, name, demo }: { slug: string; name: string;
         )}
 
         {mode === "loading" && (
-          <div
-            role="status"
-            className="absolute inset-0 flex items-center justify-center bg-[#0E131B]/60"
-          >
+          <div role="status" className="absolute inset-0 flex items-center justify-center">
             <Loader2 className="h-8 w-8 animate-spin text-white" aria-hidden />
             <span className="sr-only">Loading the 3D view</span>
           </div>
