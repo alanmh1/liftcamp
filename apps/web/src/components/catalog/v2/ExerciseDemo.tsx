@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Loader2, Play } from "lucide-react";
+import { Loader2, Move3d, Play } from "lucide-react";
 import { DEMO_BUILDS, type DemoBuild, type ExerciseDemo as Demo } from "@/lib/exercise-demos";
 import { getExerciseMotion } from "@/lib/public-catalog.functions";
 import type { Stage } from "./exercise-3d-viewer";
@@ -8,6 +8,12 @@ const BUILD_KEY = "lc-3d-build";
 const BUILD_LABEL: Record<DemoBuild, string> = { male: "Male", female: "Female" };
 
 type Mode = "video" | "loading" | "3d";
+// The rotate chip over the 3D view: on, fading out, or gone.
+type Hint = "on" | "fading" | "off";
+
+const HINT_MS = 4000;
+const HINT_TOUCH = "Press and drag to rotate. Pinch to zoom.";
+const HINT_MOUSE = "Click and drag to rotate. Scroll to zoom.";
 type Muscles = { primary: string[]; secondary: string[] };
 
 function readBuild(): DemoBuild | null {
@@ -42,6 +48,10 @@ export function ExerciseDemo({ slug, name, demo }: { slug: string; name: string;
   const [started, setStarted] = useState(false);
   const [mode, setMode] = useState<Mode>("video");
   const [failed, setFailed] = useState(false);
+  // Touch screen, read after mount so the server HTML matches.
+  const [coarse, setCoarse] = useState(false);
+  const [hint, setHint] = useState<Hint>("off");
+  const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
@@ -58,6 +68,7 @@ export function ExerciseDemo({ slug, name, demo }: { slug: string; name: string;
   useEffect(() => {
     const saved = readBuild();
     if (saved) setBuild(saved);
+    setCoarse(window.matchMedia("(pointer: coarse)").matches);
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     const apply = () => {
       setReduced(mq.matches);
@@ -92,6 +103,31 @@ export function ExerciseDemo({ slug, name, demo }: { slug: string; name: string;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [build]);
 
+  useEffect(
+    () => () => {
+      if (hintTimer.current) clearTimeout(hintTimer.current);
+    },
+    [],
+  );
+
+  function clearHintTimer() {
+    if (hintTimer.current) clearTimeout(hintTimer.current);
+    hintTimer.current = null;
+  }
+
+  // Each Rotate in 3D shows the chip again, for 4 s or until the first drag.
+  function showHint() {
+    clearHintTimer();
+    setHint("on");
+    hintTimer.current = setTimeout(dismissHint, HINT_MS);
+  }
+
+  // Reduced motion skips the fade: a fading chip is not rendered at all.
+  function dismissHint() {
+    clearHintTimer();
+    setHint((h) => (h === "on" ? "fading" : h));
+  }
+
   function pickBuild(next: DemoBuild) {
     if (next === build) return;
     setBuild(next);
@@ -109,6 +145,7 @@ export function ExerciseDemo({ slug, name, demo }: { slug: string; name: string;
       videoRef.current?.pause();
       stageRef.current.setPlaying(true);
       setMode("3d");
+      showHint();
       return;
     }
     setMode("loading");
@@ -132,6 +169,7 @@ export function ExerciseDemo({ slug, name, demo }: { slug: string; name: string;
       );
       videoRef.current?.pause();
       setMode("3d");
+      showHint();
     } catch (e) {
       console.error("[ExerciseDemo] 3D view failed", e);
       // A canvas the renderer left behind would sit over the video.
@@ -143,11 +181,15 @@ export function ExerciseDemo({ slug, name, demo }: { slug: string; name: string;
 
   function backToVideo() {
     stageRef.current?.setPlaying(false);
+    clearHintTimer();
+    setHint("off");
     setMode("video");
     if (shouldPlay) videoRef.current?.play().catch(() => {});
   }
 
   const in3d = mode === "3d";
+  const hintText = coarse ? HINT_TOUCH : HINT_MOUSE;
+  const chipShown = in3d && (hint === "on" || (hint === "fading" && !reduced));
 
   return (
     <div>
@@ -171,8 +213,22 @@ export function ExerciseDemo({ slug, name, demo }: { slug: string; name: string;
             display) so the stage always measures a real size. */}
         <div
           ref={hostRef}
+          onPointerDown={in3d ? dismissHint : undefined}
           className={`absolute inset-0 touch-none [&>canvas]:block [&>canvas]:h-full [&>canvas]:w-full ${in3d ? "" : "invisible pointer-events-none"}`}
         />
+
+        {chipShown && (
+          <div
+            aria-hidden
+            onTransitionEnd={() => setHint((h) => (h === "fading" ? "off" : h))}
+            className={`pointer-events-none absolute bottom-ds-md left-1/2 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-1.5 rounded-full bg-[rgba(14,19,27,0.75)] px-3 py-1.5 font-label text-xs text-white transition-opacity duration-500 ${
+              hint === "on" ? "opacity-100" : "opacity-0"
+            }`}
+          >
+            <Move3d className="h-3.5 w-3.5 shrink-0" aria-hidden />
+            <span>{hintText}</span>
+          </div>
+        )}
 
         {reduced && !started && mode === "video" && (
           <button
@@ -236,7 +292,7 @@ export function ExerciseDemo({ slug, name, demo }: { slug: string; name: string;
           </button>
         )}
         <p className="m-0 font-caption text-caption text-muted-foreground">
-          Highlighted muscles are the ones this exercise works.
+          {in3d ? hintText : "Highlighted muscles are the ones this exercise works."}
         </p>
       </div>
 
