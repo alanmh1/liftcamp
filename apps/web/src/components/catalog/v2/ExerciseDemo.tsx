@@ -197,7 +197,7 @@ export function ExerciseDemo({ slug, name, demo }: { slug: string; name: string;
         className="relative aspect-video overflow-hidden rounded-xl border border-border shadow-sm"
         // The render's backdrop plate, behind the poster, the video, the
         // loading spinner and the transparent 3D canvas alike.
-        style={{ background: "#0E131B url(/3d/bg.png) center / cover no-repeat" }}
+        style={{ background: "#2E4266 url(/3d/bg.png) center / cover no-repeat" }}
       >
         <video
           ref={videoRef}

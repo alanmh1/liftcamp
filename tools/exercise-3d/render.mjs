@@ -1,13 +1,18 @@
 // Renders the web hero loops for the 3D exercise demos: one seamless 360-degree orbit per
 // exercise and body, on the LiftCamp dark hero background. Outputs, per exercise and build:
-//   out/<slug>-<male|female>.mp4   silent H.264, 1280x720, 24 fps, whole reps, loops cleanly
-//   out/<slug>-<male|female>.webp  poster, the loop's first frame
+//   out/<slug>-<male|female>-<rev>.mp4   silent H.264, 1280x720, 24 fps, whole reps, loops cleanly
+//   out/<slug>-<male|female>-<rev>.webp  poster, the loop's first frame
 // and out/exercise-demos.json, the manifest the web app reads (which slugs have a demo,
-// loop length, render date).
+// loop length, render date, revision).
+//
+// REV (default v2) is the revision tag in every file name and manifest entry. Bump it when
+// the look changes (a new bg.png, lighting), so the new files never share a URL with
+// cached old ones.
 //
 // Needs: node 20+, `npx playwright install chromium`, ffmpeg with libx264 and libwebp
 // (brew install ffmpeg).
 //
+//   REV=v3 node render.mjs          the same, tagged v3
 //   node render.mjs                  every exercise in gallery.html, both bodies
 //   node render.mjs leg-press pushups   only these slugs (merged into the existing manifest)
 //
@@ -28,6 +33,8 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const GALLERY = join(HERE, 'gallery.html');
 const BG = join(HERE, 'bg.png');
 const OUT = join(HERE, process.env.OUT_DIR || "out");
+const REV = process.env.REV || 'v2';
+if (!/^[a-z0-9]+$/i.test(REV)) throw new Error(`REV must be letters and digits, got "${REV}"`);
 const FPS = 24, W = 1280, H = 720;
 const ZOOM = 1.3;          // camera pulled back from the gallery default so bars and feet stay in frame
 const ELEVATION = 12;      // degrees above the target
@@ -101,7 +108,7 @@ async function renderOne(browser, slug, build) {
       }, [pos, [tx, ty, tz], 1000 / FPS, !!WALK[slug]]);
       await writeFile(join(frames, `f${String(k).padStart(4, '0')}.png`), Buffer.from(url.split(',')[1], 'base64'));
     }
-    const base = join(OUT, `${slug}-${build}`);
+    const base = join(OUT, `${slug}-${build}-${REV}`);
     await run('ffmpeg', ['-y', '-loglevel', 'error', '-loop', '1', '-framerate', String(FPS), '-i', BG,
       '-framerate', String(FPS), '-i', join(frames, 'f%04d.png'),
       '-filter_complex', '[0:v][1:v]overlay=shortest=1,format=yuv420p', '-an',
@@ -131,14 +138,14 @@ async function main() {
   const manifest = existsSync(manifestPath) ? JSON.parse(await readFile(manifestPath, 'utf8')) : {};
   const today = new Date().toISOString().slice(0, 10);
   const jobs = slugs.flatMap((s) => BUILDS.map((b) => [s, b]));
-  console.log(`${slugs.length} exercises, ${jobs.length} renders, ${WORKERS} at a time`);
+  console.log(`${slugs.length} exercises, ${jobs.length} renders, ${WORKERS} at a time, rev ${REV}`);
   let next = 0, done = 0; const t0 = Date.now(); const failed = [];
   await Promise.all(Array.from({ length: WORKERS }, async () => {
     while (next < jobs.length) {
       const [slug, build] = jobs[next++];
       try {
         const res = await renderOne(browser, slug, build);
-        if (build === 'male') manifest[slug] = { seconds: res.seconds, rendered: today };
+        if (build === 'male') manifest[slug] = { seconds: res.seconds, rendered: today, rev: REV };
       } catch (e) { failed.push(`${slug} ${build}: ${e.message}`); }
       done++;
       const eta = ((Date.now() - t0) / done) * (jobs.length - done) / 60000;

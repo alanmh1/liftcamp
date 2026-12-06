@@ -2,10 +2,12 @@
 // tools/exercise-3d (render.mjs). exercise-demos.json is that render's
 // manifest: a slug listed there has a demo, which is the only test, the same
 // pattern as EXERCISE_ART_SLUGS. The clips live in the public Supabase bucket
-// `exercise-demos` as <slug>-<male|female>.mp4 and .webp.
+// `exercise-demos` as <slug>-<male|female>-<rev>.mp4 and .webp.
 //
-// Re-render a slug, upload its files and copy the new manifest here; the
-// `rendered` date goes on every URL as ?v=, so the new files bust caches.
+// The revision tag in the file name is the cache key: a new look renders under
+// a new REV (render.mjs), so new files never share a URL with cached old ones.
+// Upload the files, then copy the new manifest here. An entry without a rev
+// points at the first render's unversioned names.
 import manifest from "./exercise-demos.json";
 
 export type DemoBuild = "male" | "female";
@@ -21,7 +23,7 @@ export type ExerciseDemo = {
   poster: (build: DemoBuild) => string;
 };
 
-type ManifestEntry = { seconds: number; rendered: string };
+type ManifestEntry = { seconds: number; rendered: string; rev?: string };
 const DEMOS = manifest as Record<string, ManifestEntry>;
 
 // Public project URL as the fallback, so a build or test without the env var
@@ -29,8 +31,15 @@ const DEMOS = manifest as Record<string, ManifestEntry>;
 const SUPABASE_URL: string =
   import.meta.env.VITE_SUPABASE_URL || "https://mnsigwjyskxfuszeegtp.supabase.co";
 
-function fileUrl(slug: string, build: DemoBuild, ext: "mp4" | "webp", rendered: string): string {
-  return `${SUPABASE_URL}/storage/v1/object/public/exercise-demos/${slug}-${build}.${ext}?v=${rendered}`;
+/** A clip's public URL: <slug>-<build>-<rev>.<ext>, or <slug>-<build>.<ext> with no rev. */
+export function demoFileUrl(
+  slug: string,
+  build: DemoBuild,
+  ext: "mp4" | "webp",
+  rev?: string,
+): string {
+  const name = rev ? `${slug}-${build}-${rev}` : `${slug}-${build}`;
+  return `${SUPABASE_URL}/storage/v1/object/public/exercise-demos/${name}.${ext}`;
 }
 
 export function exerciseDemo(slug: string): ExerciseDemo | null {
@@ -39,8 +48,8 @@ export function exerciseDemo(slug: string): ExerciseDemo | null {
   return {
     seconds: entry.seconds,
     rendered: entry.rendered,
-    video: (build) => fileUrl(slug, build, "mp4", entry.rendered),
-    poster: (build) => fileUrl(slug, build, "webp", entry.rendered),
+    video: (build) => demoFileUrl(slug, build, "mp4", entry.rev),
+    poster: (build) => demoFileUrl(slug, build, "webp", entry.rev),
   };
 }
 

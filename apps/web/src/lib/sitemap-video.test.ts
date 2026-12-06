@@ -21,8 +21,8 @@ function demo(slug: string, seconds: number): ExerciseDemo {
   return {
     seconds,
     rendered: "2026-12-06",
-    video: (b) => `https://cdn.test/${slug}-${b}.mp4?v=2026-12-06&x=1`,
-    poster: (b) => `https://cdn.test/${slug}-${b}.webp?v=2026-12-06`,
+    video: (b) => `https://cdn.test/${slug}-${b}-v2.mp4?x=1&y=2`,
+    poster: (b) => `https://cdn.test/${slug}-${b}-v2.webp`,
   };
 }
 
@@ -66,10 +66,10 @@ describe("videoSitemapXml", () => {
       "<video:description>A 3D model doing the Barbell Bench Press, rotating all the way around so you can see the form from every side. The highlighted muscles are the ones it works.</video:description>",
     );
     expect(xml).toContain(
-      "<video:thumbnail_loc>https://cdn.test/barbell-bench-press-male.webp?v=2026-12-06</video:thumbnail_loc>",
+      "<video:thumbnail_loc>https://cdn.test/barbell-bench-press-male-v2.webp</video:thumbnail_loc>",
     );
     expect(xml).toContain(
-      "<video:content_loc>https://cdn.test/barbell-bench-press-male.mp4?v=2026-12-06&amp;x=1</video:content_loc>",
+      "<video:content_loc>https://cdn.test/barbell-bench-press-male-v2.mp4?x=1&amp;y=2</video:content_loc>",
     );
     expect(xml).toContain("<video:duration>7</video:duration>");
     expect(xml).toContain("<video:duration>9</video:duration>");
