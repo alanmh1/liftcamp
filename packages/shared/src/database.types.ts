@@ -354,6 +354,7 @@ export type Database = {
           is_unilateral: boolean
           level: string | null
           mechanic: string | null
+          motion: Json | null
           name: string
           owner_id: string | null
           ppl_day: string | null
@@ -366,6 +367,8 @@ export type Database = {
           sub_muscles: string[]
           updated_at: string
           weight_type: string
+          youtube_short_id: string | null
+          youtube_short_published_at: string | null
         }
         Insert: {
           alias_text?: string | null
@@ -385,6 +388,7 @@ export type Database = {
           is_unilateral?: boolean
           level?: string | null
           mechanic?: string | null
+          motion?: Json | null
           name: string
           owner_id?: string | null
           ppl_day?: string | null
@@ -397,6 +401,8 @@ export type Database = {
           sub_muscles?: string[]
           updated_at?: string
           weight_type?: string
+          youtube_short_id?: string | null
+          youtube_short_published_at?: string | null
         }
         Update: {
           alias_text?: string | null
@@ -416,6 +422,7 @@ export type Database = {
           is_unilateral?: boolean
           level?: string | null
           mechanic?: string | null
+          motion?: Json | null
           name?: string
           owner_id?: string | null
           ppl_day?: string | null
@@ -428,6 +435,8 @@ export type Database = {
           sub_muscles?: string[]
           updated_at?: string
           weight_type?: string
+          youtube_short_id?: string | null
+          youtube_short_published_at?: string | null
         }
         Relationships: []
       }
@@ -1396,6 +1405,11 @@ export type Database = {
       // Hand-added from docs/funnel-people.sql. p_source null deletes the row.
       admin_set_source: {
         Args: { p_detail?: string | null; p_source: string | null; p_user_id: string }
+        Returns: undefined
+      }
+      // Hand-added from docs/exercise-3d-web/3d-demos-web.sql. Nulls clear the Short.
+      admin_set_youtube_short: {
+        Args: { p_published_at: string | null; p_slug: string; p_video: string | null }
         Returns: undefined
       }
       admin_traffic: {

@@ -144,6 +144,12 @@ export const CANONICAL_SLUG_OVERRIDES: Readonly<Record<string, string>> = {
   // intermediate). barbell-squat wins because it is the searched phrase.
   // Not merged: the intermediate row may carry logged history.
   "barbell-full-squat": "barbell-squat",
+  // Same lift: the EZ-bar row is the skull crusher, and lying-triceps-press
+  // already ranks for "skull crusher". Both rows got a 3D demo (Dec 2026).
+  "ez-bar-skullcrusher": "lying-triceps-press",
+  // A variation of the same hinge, splitting the "good morning" queries.
+  // good-morning is the searched phrase.
+  "stiff-leg-barbell-good-morning": "good-morning",
 };
 
 /** Question-shaped content for the region pages. Guides answer "how"; these

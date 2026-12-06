@@ -5,6 +5,10 @@
 // (src/lib/llms.ts). Delete an entry to fall back to the data. When the
 // starting weight in a beginner block changes, update or delete its note here.
 
+/** One line under the exercise library intro, about the 3D demos (5 Dec 2026). */
+export const EXERCISE_DEMOS_NOTE =
+  "Exercise pages for 139 lifts show a rotating 3D demo with male and female models, with the muscles each lift works highlighted.";
+
 /** Routine slug to its line. Fallback: the first sentence of program_blurb. */
 export const ROUTINE_NOTES: Readonly<Record<string, string>> = {
   "full-body-3-day":

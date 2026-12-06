@@ -9,8 +9,9 @@ import { PageGlow } from "@/components/PageGlow";
  * left; the movement and the body diagrams on the right. The breadcrumb and
  * the animation are passed in so the route keeps owning their markup.
  *
- * When `art` is set (a Squatch render from lib/exercise-art.ts) it takes the
- * whole right column and the animation and diagrams are not rendered.
+ * Right column precedence: `demo` (the 3D loop, ExerciseDemo), then `art` (a
+ * Squatch render from lib/exercise-art.ts), then the animation and the muscle
+ * diagram. Whichever wins takes the whole column; the others are not rendered.
  */
 export function DetailHeader({
   breadcrumb,
@@ -21,6 +22,7 @@ export function DetailHeader({
   animation,
   muscles,
   art = null,
+  demo = null,
 }: {
   breadcrumb: ReactNode;
   name: string;
@@ -31,6 +33,7 @@ export function DetailHeader({
   animation: ReactNode;
   muscles: DiagramMuscles;
   art?: string | null;
+  demo?: ReactNode;
 }) {
   return (
     <header className="relative overflow-hidden">
@@ -76,7 +79,9 @@ export function DetailHeader({
           )}
         </div>
 
-        {art ? (
+        {demo ? (
+          demo
+        ) : art ? (
           <div className="overflow-hidden rounded-xl border border-border shadow-sm">
             <img
               src={art}

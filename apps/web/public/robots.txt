@@ -5,3 +5,4 @@ Disallow: /routines/build
 Disallow: /free
 
 Sitemap: https://liftcamp.app/sitemap.xml
+Sitemap: https://liftcamp.app/sitemap-video.xml

@@ -1,0 +1,1860 @@
+// LiftCamp motion engine: one renderer, one body, many tiny exercise files.
+// Exercise files hold equipment + a few key poses (hip, torso angle, foot and hand targets).
+// The engine interpolates the keys and solves the limbs with two-bone IK every frame.
+import {
+  WebGLRenderer, Scene, PerspectiveCamera, SphereGeometry, CylinderGeometry, BoxGeometry,
+  ShaderMaterial, MeshBasicMaterial, LatheGeometry, Vector2, Mesh, Matrix4, Vector3, Vector4, Color,
+  CanvasTexture, BackSide, DoubleSide, PlaneGeometry, GridHelper, Group, SRGBColorSpace, Raycaster,
+} from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { createBody, MUSCLE_IDS } from './body.js';
+
+const V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
+const lerp = (a, b, t) => a + (b - a) * t;
+const rad = (d) => (d * Math.PI) / 180;
+const UP = V(0, 1, 0), FWD = V(1, 0, 0);
+
+// ---------- Materials ----------
+function makeMatcap() {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(100, 88, 6, 128, 128, 128);
+  grd.addColorStop(0, '#ffffff'); grd.addColorStop(0.35, '#e6e1da');
+  grd.addColorStop(0.75, '#a9a39b'); grd.addColorStop(1, '#6f6a64');
+  g.fillStyle = grd; g.fillRect(0, 0, 256, 256);
+  const img = g.getImageData(0, 0, 256, 256);
+  for (let i = 0; i < img.data.length; i += 4) {
+    const n = (Math.random() - 0.5) * 10;
+    img.data[i] += n; img.data[i + 1] += n; img.data[i + 2] += n;
+  }
+  g.putImageData(img, 0, 0);
+  const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; return t;
+}
+const vs = `
+varying vec3 vN; varying vec3 vLN; varying float vY;
+void main(){ vN = normalize(normalMatrix*normal); vLN = normal; vY = position.y;
+gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`;
+// Regions: x = side (1 front, -1 back, 0 all), y/z = range along the bone (0 proximal, 1 distal), w = strength.
+const fs = `
+uniform sampler2D uMat; uniform vec3 uColor; uniform float uLen; uniform float uCut;
+uniform vec4 uR0; uniform vec4 uR1; uniform vec4 uR2; uniform vec4 uR3; uniform float uOn; uniform float uPulse;
+uniform vec3 uDark; uniform vec3 uLight;
+varying vec3 vN; varying vec3 vLN; varying float vY;
+float region(vec4 r, float t){
+  if (r.w <= 0.0) return 0.0;
+  float side = r.x == 0.0 ? 1.0 : smoothstep(0.05, 0.45, r.x * normalize(vLN).x);
+  float along = smoothstep(r.y - 0.06, r.y + 0.06, t) * (1.0 - smoothstep(r.z - 0.06, r.z + 0.06, t));
+  return side * along * r.w;
+}
+void main(){
+  float tt = vY / uLen + 0.5;
+  if (tt > uCut) discard;
+  float t = clamp(tt, 0.0, 1.0);
+  float a = max(max(region(uR0, t), region(uR1, t)), max(region(uR2, t), region(uR3, t))) * uOn;
+  vec3 tint = mix(uLight, uDark, smoothstep(0.55, 0.95, a));
+  float w = (a > 0.0 ? 0.92 : 0.0) * (0.55 + 0.45 * uPulse) * smoothstep(0.0, 0.25, a);
+  vec3 alb = mix(uColor, tint, w);
+  vec3 lit = texture2D(uMat, vN.xy * 0.495 + 0.5).rgb;
+  gl_FragColor = vec4(alb * lit * 1.18, 1.0);
+  #include <colorspace_fragment>
+}`;
+const OUT = 0.011;
+const BODY = '#dcd6ce';
+
+// ---------- Muscles: database names -> where they show on the body ----------
+// Each muscle lists body parts and an optional region on that part.
+const MUSCLE_PARTS = {
+  quads: [['thigh', { side: 1, y0: 0.08, y1: 0.92 }], ['quad']],
+  hamstrings: [['thigh', { side: -1, y0: 0.12, y1: 0.88 }], ['ham']],
+  glutes: [['glute']], abductors: [['glute']],
+  'lower back': [['torso', { side: -1, y0: 0.55, y1: 1.0 }]],
+  'upper back': [['torso', { side: -1, y0: 0.2, y1: 0.55 }], ['top', { side: -1, y0: 0.2, y1: 0.55 }]],
+  traps: [['torso', { side: -1, y0: -0.1, y1: 0.22 }], ['top', { side: -1, y0: -0.1, y1: 0.22 }]],
+  lats: [['lat'], ['torso', { side: -1, y0: 0.25, y1: 0.6 }]],
+  chest: [['chest'], ['torso', { side: 1, y0: 0.05, y1: 0.4 }], ['top', { side: 1, y0: 0.05, y1: 0.45 }]],
+  abs: [['torso', { side: 1, y0: 0.45, y1: 1.0 }]],
+  shoulders: [['delt']], biceps: [['bicep']], triceps: [['tricep']],
+  forearms: [['fArm', { side: 0, y0: -0.2, y1: 1.2 }]],
+  calves: [['calf'], ['shin', { side: -1, y0: 0.1, y1: 0.6 }]],
+  neck: [['neck', { side: 0, y0: -0.2, y1: 1.2 }]],
+};
+const WHOLE = { side: 0, y0: -0.5, y1: 1.5 };
+
+// ---------- Builds: body shape lives here, never in exercise files ----------
+export const BUILDS = {
+  male: {
+    scale: 1, shin: 0.43, thigh: 0.45, torso: 0.48, upperArm: 0.29, forearm: 0.26, shoulderZ: 0.19, hipZ: 0.1,
+    thighR: [0.088, 0.056], shinR: [0.054, 0.034], uArmR: [0.05, 0.04], fArmR: [0.043, 0.03], delt: 0.068,
+    torsoR: [0.125, 0.11, 0.035], torsoScale: [0.82, 1, 1.32], pelvisScale: [0.76, 0.9, 1.33],
+    glute: [0.105, [1.12, 0.78, 0.82]], chest: { r: 0.13, s: [0.85, 0.62, 1.0], at: 0.085, depth: 0.045, out: 0.075 },
+    biceps: 0.056, triceps: 0.058, calf: 0.07, quad: 0.078, ham: 0.072,
+    lat: [0.115, [1.5, 0.42, 0.78]], head: 0.1, neck: 0.05, hair: null, top: null,
+  },
+  female: {
+    scale: 0.95, shin: 0.41, thigh: 0.43, torso: 0.44, upperArm: 0.27, forearm: 0.24, shoulderZ: 0.165, hipZ: 0.105,
+    thighR: [0.085, 0.052], shinR: [0.05, 0.031], uArmR: [0.043, 0.034], fArmR: [0.037, 0.026], delt: 0.056,
+    torsoR: [0.112, 0.094, 0.03], torsoScale: [0.82, 1, 1.28], pelvisScale: [0.78, 0.92, 1.4],
+    glute: [0.107, [1.12, 0.8, 0.84]], chest: { r: 0.09, s: [0.82, 0.52, 1.4], at: 0.115, depth: 0.05, out: 0 },
+    biceps: 0.042, triceps: 0.044, calf: 0.06, quad: 0.068, ham: 0.065,
+    lat: null, head: 0.094, neck: 0.043, hair: '#5a3a28', top: '#c2456b',
+  },
+};
+
+// Motion files are authored on this body (the original male). Other bodies remap targets from it.
+const AUTHOR = BUILDS.male;
+// Realistic bodies (MakeHuman CC0 base mesh): proportions measured from the rigged mesh.
+export function meshBuilds(data) {
+  const out = {};
+  const dims = (m, k = 1) => ({
+    thigh: m.thigh * k, shin: m.shin * k, upperArm: m.upperArm * k, forearm: m.forearm * k, hipZ: m.hipZ * k,
+    shoulderZ: m.sh[2] * k, torso: m.sh[1] * k + 0.05, shFwd: m.sh[0] * k, ankleH: m.ankleH, gripR: m.palm * 0.86 * k,
+    torsoW: m.torsoW.map((r) => [r[0] * k, r[1] * k, r[2] * k, r[3] * k]),
+  });
+  const F = data.builds.female.m;
+  for (const [name, d] of Object.entries(data.builds)) {
+    const m = d.m;
+    // The male moves exactly like the female: his solver skeleton is hers, scaled to his leg length, and his
+    // mesh is fitted onto it (limbs and torso stretched slightly where his proportions differ). He keeps his
+    // own shoulder width; hand positions are placed relative to the shoulders, so the arm angles still match hers.
+    const k = name === 'male' ? (m.thigh + m.shin) / (F.thigh + F.shin) : 1;
+    out[name] = { ...BUILDS[name], scale: 1, mesh: d, poleOut: 1, ...(name === 'male' ? { ...dims(F, k), ankleH: m.ankleH, shoulderZ: m.sh[2], gripR: m.palm * 0.86 } : dims(m)), meshDims: dims(m) };
+  }
+  return out;
+}
+
+// ---------- Geometry helpers ----------
+// Tapered limb with rounded ends; local +Y runs proximal -> distal, +X is the limb's front.
+function taperGeo(r1, r2, len, bulge = 0, peak = 0.4, pad = 0) {
+  const pts = [], N = 10, M = 18, R1 = r1 + pad, R2 = r2 + pad;
+  for (let i = 0; i <= N; i++) { const a = -Math.PI / 2 + (i / N) * Math.PI / 2; pts.push(new Vector2(R1 * Math.cos(a), -len / 2 + R1 * Math.sin(a))); }
+  for (let i = 1; i < M; i++) {
+    const t = i / M, b = bulge * Math.exp(-(((t - peak) / 0.28) ** 2));
+    pts.push(new Vector2(lerp(R1, R2, t) + b, -len / 2 + len * t));
+  }
+  for (let i = 0; i <= N; i++) { const a = (i / N) * Math.PI / 2; pts.push(new Vector2(Math.max(R2 * Math.cos(a), 1e-4), len / 2 + R2 * Math.sin(a))); }
+  return new LatheGeometry(pts, 28);
+}
+const HEMI = (r) => new SphereGeometry(r, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2);
+const _x = V(), _y = V(), _z = V(), _mid = V(), _mat = new Matrix4(), _sc = new Matrix4();
+function setFrame(part, center, dirY, front) {
+  _y.copy(dirY).normalize();
+  _x.copy(front).addScaledVector(_y, -front.dot(_y));
+  if (_x.lengthSq() < 1e-8) _x.set(1, 0, 0).addScaledVector(_y, -_y.x);
+  _x.normalize();
+  _z.crossVectors(_x, _y);
+  _mat.makeBasis(_x, _y, _z).setPosition(center).multiply(_sc.makeScale(...part.scale));
+  for (const m of part.meshes) { m.matrix.copy(_mat); m.matrixWorldNeedsUpdate = true; }
+}
+function place(part, a, b, front) { _mid.addVectors(a, b).multiplyScalar(0.5); setFrame(part, _mid, b.clone().sub(a), front); }
+// `soft` eases the last few millimetres of reach (soft lockout): near full extension the bend changes with
+// distance like a square root, so without it a joint can snap from straight to ~10 degrees bent in one frame.
+function twoBone(root, target, l1, l2, pole, soft = 0) {
+  const d = target.clone().sub(root); let dist = d.length();
+  if (soft > 0) { const Ls = l1 + l2 - soft; if (dist > Ls) dist = Ls + soft * (1 - Math.exp(-(dist - Ls) / soft)); }
+  dist = Math.min(Math.max(dist, 1e-4), l1 + l2 - 1e-4); d.normalize();
+  const a = (l1 * l1 + dist * dist - l2 * l2) / (2 * dist);
+  const h = Math.sqrt(Math.max(l1 * l1 - a * a, 0));
+  const p = pole.clone().addScaledVector(d, -pole.dot(d)).normalize();
+  return root.clone().addScaledVector(d, a).addScaledVector(p, h);
+}
+const ARM_SOFT = 0.006, LEG_SOFT = 0.004;   // legs ease into lockout too (a rear knee used to pop straight in one frame)
+const sagFront = (a, b) => { const d = b.clone().sub(a); return V(-d.y, d.x, 0); };
+
+// ---------- Stage ----------
+export function createStage(wrap, opts = {}) {
+  const BODIES = opts.mesh ? meshBuilds(opts.mesh) : BUILDS;
+  const renderer = new WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.outputColorSpace = SRGBColorSpace;
+  wrap.appendChild(renderer.domElement);
+  const scene = new Scene();
+  const camera = new PerspectiveCamera(38, 1, 0.05, 50);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.enablePan = false;
+  controls.minDistance = 1.2; controls.maxDistance = 9;
+  controls.maxPolarAngle = Math.PI * 0.55;
+  controls.autoRotate = !matchMedia('(prefers-reduced-motion: reduce)').matches; controls.autoRotateSpeed = 1.2;
+  renderer.domElement.addEventListener('pointerdown', () => { controls.autoRotate = false; });
+  const dbgJ = [], dbgAxis = [], dbgL = [];
+  window.__dbg = { camera, controls, scene, joints: dbgJ, legs: dbgL, qa: () => (MB ? MB.qa() : null), foot: () => (MB ? MB.footMinY() : null), step: (u) => { solve(u); scene.updateMatrixWorld(true); return MB ? MB.qa() : null; }, mb: () => MB };
+
+  const shared = {
+    uMat: { value: makeMatcap() }, uOn: { value: 1 }, uPulse: { value: 0 },
+    uDark: { value: new Color('#c0262d') }, uLight: { value: new Color('#f3958f') },
+  };
+  const outlineMat = new MeshBasicMaterial({ color: '#23272f', side: BackSide });
+  let muscleOf = () => 0; // name -> strength (1 primary, 0.5 secondary)
+  const regionsFor = (partName) => {
+    const out = [];
+    for (const [m, parts] of Object.entries(MUSCLE_PARTS)) {
+      const amt = muscleOf(m); if (!amt) continue;
+      for (const [p, r] of parts) if (p === partName) out.push({ ...(r || WHOLE), amt });
+    }
+    return out.sort((a, b) => b.amt - a.amt).slice(0, 4);
+  };
+  function clayMat(color, len = 1, regions = [], side) {
+    const R = [0, 1, 2, 3].map((i) => { const r = regions[i]; return r ? new Vector4(r.side, r.y0, r.y1, r.amt) : new Vector4(0, 0, 0, 0); });
+    const m = new ShaderMaterial({
+      vertexShader: vs, fragmentShader: fs,
+      uniforms: { ...shared, uColor: { value: new Color(color) }, uLen: { value: len }, uCut: { value: 9 }, uR0: { value: R[0] }, uR1: { value: R[1] }, uR2: { value: R[2] }, uR3: { value: R[3] } },
+    });
+    if (side) m.side = side;
+    return m;
+  }
+
+  // World holds body + equipment; scaled per build so one exercise file fits every body.
+  const world = new Group(); scene.add(world);
+  const bodyRoot = new Group(); world.add(bodyRoot);
+  const equipRoot = new Group(); world.add(equipRoot); window.__dbg.equip = equipRoot; window.__dbg.world = world;
+  const fixed = (m) => { m.matrixAutoUpdate = false; return m; };
+  function seg(parent, r1, r2, len, o = {}) {
+    const { bulge = 0, peak = 0.4, color = BODY, part, scale = [1, 1, 1], outline = true } = o;
+    const meshes = [fixed(new Mesh(taperGeo(r1, r2, len, bulge, peak), clayMat(color, len + r1 + r2, part ? regionsFor(part) : [])))];
+    if (outline) meshes.unshift(fixed(new Mesh(taperGeo(r1, r2, len, bulge, peak, OUT), outlineMat)));
+    parent.add(...meshes); return { meshes, scale };
+  }
+  function ball(parent, r, o = {}) {
+    const { color = BODY, part, scale = [1, 1, 1], outline = true } = o;
+    const meshes = [fixed(new Mesh(new SphereGeometry(r, 28, 20), clayMat(color, r * 2, part ? regionsFor(part) : [])))];
+    if (outline) meshes.unshift(fixed(new Mesh(new SphereGeometry(r + OUT, 28, 20), outlineMat)));
+    parent.add(...meshes); return { meshes, scale };
+  }
+  function hemi(parent, r, o = {}) {
+    const { color = BODY, part, scale = [1, 1, 1], outline = true } = o;
+    const meshes = [fixed(new Mesh(HEMI(r), clayMat(color, r * 2, part ? regionsFor(part) : [], DoubleSide)))];
+    if (outline) meshes.unshift(fixed(new Mesh(HEMI(r + OUT), outlineMat)));
+    parent.add(...meshes); return { meshes, scale };
+  }
+  const pair = (f) => [f(), f()];
+
+  // ---------- Body ----------
+  let B = BODIES.male, P = null, MB = null;
+  const musU = { uMus: { value: new Array(17).fill(0) } };
+  function buildBody() {
+    bodyRoot.clear();
+    const r = bodyRoot;
+    P = {
+      thighs: pair(() => seg(r, B.thighR[0], B.thighR[1], B.thigh - 0.05, { bulge: 0.01, peak: 0.3, part: 'thigh' })),
+      shins: pair(() => seg(r, B.shinR[0], B.shinR[1], B.shin - 0.05, { bulge: 0.004, peak: 0.25, part: 'shin' })),
+      shoes: pair(() => seg(r, 0.042, 0.036, 0.17, { color: '#4b515d', scale: [0.82, 1, 1.25] })),
+      soles: pair(() => seg(r, 0.034, 0.034, 0.2, { color: '#f3f1ec', scale: [0.42, 1, 1.4] })),
+      ankles: pair(() => ball(r, 0.04, { scale: [1.05, 1, 1.15] })),
+      uArms: pair(() => seg(r, B.uArmR[0], B.uArmR[1], B.upperArm - 0.04, { bulge: 0.003, peak: 0.45, part: 'uArm' })),
+      fArms: pair(() => seg(r, B.fArmR[0], B.fArmR[1], B.forearm - 0.04, { bulge: 0.008, peak: 0.25, part: 'fArm' })),
+      delts: pair(() => ball(r, B.delt, { part: 'delt' })),
+      torso: seg(r, B.torsoR[0], B.torsoR[1], B.torso - 0.2, { bulge: B.torsoR[2], peak: 0.28, scale: B.torsoScale, part: 'torso' }),
+      pelvis: ball(r, 0.12, { scale: B.pelvisScale }),
+      chest: pair(() => hemi(r, B.chest.r * (B.top ? 1.04 : 1), { color: B.top || BODY, scale: B.chest.s, part: 'chest', outline: false })),
+      biceps: pair(() => hemi(r, B.biceps, { scale: [1.9, 1.0, 0.7], part: 'bicep', outline: false })),
+      triceps: pair(() => hemi(r, B.triceps, { scale: [2.1, 0.95, 0.7], part: 'tricep', outline: false })),
+      calves: pair(() => hemi(r, B.calf, { scale: [1.9, 1.0, 0.65], part: 'calf', outline: false })),
+      quads: pair(() => hemi(r, B.quad, { scale: [2.6, 0.85, 0.75], part: 'quad', outline: false })),
+      hams: pair(() => hemi(r, B.ham, { scale: [3.1, 0.8, 0.75], part: 'ham', outline: false })),
+      lats: B.lat ? pair(() => hemi(r, B.lat[0], { scale: B.lat[1], part: 'lat', outline: false })) : null,
+      glutes: pair(() => hemi(r, B.glute[0], { scale: B.glute[1], part: 'glute' })),
+      neck: seg(r, B.neck, B.neck, 0.06, { part: 'neck' }),
+      head: ball(r, B.head, { scale: [1.05, 1.12, 0.92] }),
+      hair: B.hair ? ball(r, B.head + 0.007, { color: B.hair, scale: [1.05, 1.12, 0.92] }) : null,
+      pony: B.hair ? seg(r, 0.036, 0.014, 0.2, { color: B.hair, bulge: 0.016, peak: 0.3 }) : null,
+      tie: B.hair ? seg(r, 0.021, 0.021, 0.012, { color: '#3f8f8a' }) : null,
+      top: null,
+      hands: [makeHand(r, -1), makeHand(r, 1)],
+    };
+    if (B.top) {
+      // Sporty crop top: a slightly larger copy of the torso, cut off below the ribs.
+      const len = B.torso - 0.2, m = clayMat(B.top, len + B.torsoR[0] + B.torsoR[1], regionsFor('top'), DoubleSide);
+      m.uniforms.uCut.value = 0.5;
+      const mesh = fixed(new Mesh(taperGeo(B.torsoR[0], B.torsoR[1], len, B.torsoR[2], 0.28, 0.006), m));
+      r.add(mesh); P.top = { meshes: [mesh], scale: B.torsoScale };
+    }
+    if (B.mesh) {
+      // Realistic body: hide the procedural parts (hands are kept as grip frames) and add the skinned mesh.
+      bodyRoot.traverse((o) => { if (o.isMesh) o.visible = false; });
+      const ids = Array(17).fill(0);
+      for (const [m, list] of Object.entries(MUSCLE_IDS)) { const a = muscleOf(m); if (a) list.forEach((id) => { ids[id] = Math.max(ids[id], a); }); }
+      musU.uMus.value = ids;
+      MB = createBody(opts.mesh, B === BODIES.male ? 'male' : 'female', shared.uMat.value, { ...shared, ...musU });
+      bodyRoot.add(MB.group);
+    } else MB = null;
+  }
+
+  // ---------- Hands ----------
+  // Built around a handle in a local frame: handle along +Z, angles around it (0 = local +X, 90 = +Y).
+  // A grip hand is re-aimed every frame so its wrist points at the elbow.
+  const BAR_R = 0.016, HAND_OUT = 0.005, WRIST_DEG = 256, WRIST_SIGN = -1, NEU_SIGN = -1;
+  const radial = (d, r, z) => V(Math.cos(rad(d)) * r, Math.sin(rad(d)) * r, z);
+  const FINGERS = [
+    { z: -0.027, r: 0.0095, a: [150, 88, 18, -38] }, { z: -0.009, r: 0.0098, a: [150, 84, 12, -46] },
+    { z: 0.009, r: 0.0094, a: [150, 88, 20, -34] }, { z: 0.026, r: 0.0085, a: [150, 98, 40, -6] },
+  ];
+  function makeHand(parent, side) {
+    const g = new Group(); g.matrixAutoUpdate = false; parent.add(g);
+    const piece = (a, b, r1, r2, front, scale = [1, 1, 1]) => {
+      const len = Math.max(a.distanceTo(b), 0.001);
+      const p = { meshes: [new Mesh(taperGeo(r1, r2, len, 0, 0.4, HAND_OUT), outlineMat), new Mesh(taperGeo(r1, r2, len), clayMat(BODY, len + r1 + r2))], scale };
+      p.meshes.forEach((m) => { m.matrixAutoUpdate = false; g.add(m); });
+      place(p, a, b, front);
+    };
+    const inward = -side;
+    piece(radial(WRIST_DEG, B.gripR || 0.072, 0), radial(150, BAR_R + 0.014, 0), 0.027, 0.029, radial(203, 1, 0), [0.5, 1, 1.38]);
+    for (const f of FINGERS) {
+      const pts = f.a.map((d, k) => radial(d, BAR_R + f.r + (k === 0 ? 0.006 : 0.0005), side * f.z));
+      for (let k = 0; k < 3; k++) piece(pts[k], pts[k + 1], f.r, f.r * 0.92, radial((f.a[k] + f.a[k + 1]) / 2, 1, 0));
+    }
+    const t0 = radial(212, BAR_R + 0.026, inward * 0.036), t1 = radial(268, BAR_R + 0.012, inward * 0.034), t2 = radial(325, BAR_R + 0.011, inward * 0.03);
+    piece(t0, t1, 0.0125, 0.0112, radial(240, 1, 0));
+    piece(t1, t2, 0.0112, 0.0098, radial(296, 1, 0));
+    return { g, wristLocal: radial(WRIST_DEG, B.gripR || 0.072, 0) };
+  }
+  const _hm = new Matrix4();
+  // Frame for a hand gripping at `p` around `axis`, with the wrist pointing along `w` (perpendicular to axis).
+  // The hand turns around the handle until its palm line (wrist -> knuckles) continues the forearm,
+  // so the wrist stays straight. `w` points from the wrist back toward the elbow.
+  // Knuckle line radius around the handle: the realistic hand's palm is thicker, so its knuckles sit further out.
+  const KNUCK = () => BAR_R + (B.mesh ? (globalThis.__kn || 0.03) : 0.014);
+  const palmDeg = (r) => { const W = radial(WRIST_DEG, r, 0), K = radial(150, KNUCK(), 0); return (Math.atan2(K.y - W.y, K.x - W.x) * 180) / Math.PI; };
+  function handFrame(hand, p, axis, w, ext = 0) {
+    const PALM_DEG = palmDeg(B.gripR || 0.072);
+    const Z = axis.clone().normalize();
+    let wp = w.clone().addScaledVector(Z, -w.dot(Z)).normalize().negate();
+    // Wrist extension: tip the palm line off the forearm line by `ext` degrees.
+    if (ext) wp = wp.clone().multiplyScalar(Math.cos(rad(ext))).addScaledVector(Z.clone().cross(wp), Math.sin(rad(ext)) * WRIST_SIGN * Math.sign(Z.z || 1)).normalize();
+    const zxw = Z.clone().cross(wp);
+    const a = -rad(PALM_DEG);
+    const X = wp.clone().multiplyScalar(Math.cos(a)).addScaledVector(zxw, Math.sin(a)).normalize();
+    const Y = Z.clone().cross(X);
+    _hm.makeBasis(X, Y, Z).setPosition(p);
+    hand.g.matrix.copy(_hm); hand.g.matrixWorldNeedsUpdate = true;
+    return hand.wristLocal.clone().applyMatrix4(_hm);
+  }
+
+  // ---------- Equipment ----------
+  let EQ = [];
+  const steelC = '#a9b1bb', plateC = '#e86a3e', frameC = '#5a6170', padC = '#2f3440';
+  function box(parent, w, h, d, color) {
+    const g = new Group(); parent.add(g);
+    g.add(new Mesh(new BoxGeometry(w + OUT * 2, h + OUT * 2, d + OUT * 2), outlineMat), new Mesh(new BoxGeometry(w, h, d), clayMat(color)));
+    return g;
+  }
+  function rod(parent, a, b, r, color) {
+    const len = a.distanceTo(b), g = new Group(); parent.add(g);
+    g.add(new Mesh(new CylinderGeometry(r + OUT, r + OUT, len + OUT * 2, 16), outlineMat), new Mesh(new CylinderGeometry(r, r, len, 16), clayMat(color)));
+    g.position.copy(a).add(b).multiplyScalar(0.5);
+    g.quaternion.setFromUnitVectors(UP, b.clone().sub(a).normalize());
+    return g;
+  }
+  function disc(parent, r, thick, z, color) {
+    const g = new Group(); parent.add(g);
+    g.add(new Mesh(new CylinderGeometry(r + OUT, r + OUT, thick + OUT * 2, 40), outlineMat), new Mesh(new CylinderGeometry(r, r, thick, 40), clayMat(color)));
+    g.rotation.x = Math.PI / 2; g.position.z = z; return g;
+  }
+  // A rod whose ends move every frame (cables, ropes, lever arms).
+  function dynRod(parent, r, color) {
+    const g = new Group(); parent.add(g); g.userData.dyn = r;
+    g.add(new Mesh(new CylinderGeometry(r + OUT * 0.6, r + OUT * 0.6, 1, 12), outlineMat), new Mesh(new CylinderGeometry(r, r, 1, 12), clayMat(color)));
+    return (a, b) => {
+      const d = b.clone().sub(a), L = Math.max(d.length(), 1e-4);
+      g.position.copy(a).add(b).multiplyScalar(0.5); g.scale.set(1, L, 1);
+      g.quaternion.setFromUnitVectors(UP, d.divideScalar(L));
+    };
+  }
+  const COL = () => ({ pad: padC, frame: frameC, steel: steelC, plate: plateC, block: '#9aa2ad' });
+  // Selectorized weight stack: a column of plates on two guide rods. The top `k` plates (the selected weight)
+  // ride up and down with the cable; the rest stay on the base. set(lift) moves them, top() is where the cable hooks on.
+  // track(len) feeds the cable length each frame and lifts the plates by how much longer than its shortest it is.
+  function weightStack(parent, x, z, { w = 0.16, d = 0.3, n = 14, k = 5, ratio = 1, y0 = 0.09 } = {}) {
+    const PH = 0.034, GAP = 0.004, H = n * (PH + GAP);
+    for (const dz of [-0.07, 0.07]) rod(parent, V(x, 0.04, z + dz), V(x, y0 + H + 0.75, z + dz), 0.008, steelC);
+    box(parent, w + 0.03, 0.05, d + 0.03, frameC).position.set(x, 0.05, z);
+    for (let j = 0; j < n - k; j++) box(parent, w, PH, d, '#9aa2ad').position.set(x, y0 + j * (PH + GAP) + PH / 2, z);
+    const up = new Group(); parent.add(up);
+    for (let j = n - k; j < n; j++) box(up, w, PH, d, j === n - 1 ? '#c3c9d1' : '#9aa2ad').position.set(x, y0 + j * (PH + GAP) + PH / 2, z);
+    rod(up, V(x, y0 + (n - k) * (PH + GAP), z), V(x, y0 + H + 0.03, z), 0.01, steelC);   // selector stem
+    const topY = y0 + H + 0.03;
+    let lo = Infinity, lift = 0;
+    return {
+      set(l) { lift = Math.min(Math.max(l, 0), 0.6); up.position.y = lift; },
+      top: () => V(x, topY + lift, z),
+      track(len) { if (len < lo) lo = len; this.set((len - lo) * ratio); },
+    };
+  }
+  // Housing for a weight stack's cable: guide rods capped by a top bar with a pulley over the stack; the cable runs
+  // over it, down the side of the stack facing the machine, round a floor pulley and along the floor to under the
+  // moving part, then up to it (so no cable ever ends in the air). Returns route(anchor) for the moving last leg.
+  function stackRoute(g, x, z, top, anchor0) {
+    const C = '#2f3440', side = Math.sign((anchor0 ? anchor0.x : x + 1) - x) || 1, bx = x + side * 0.13;
+    for (const dz of [-0.07, 0.07]) rod(g, V(x, 0.05, z + dz), V(x, top, z + dz), 0.008, steelC);
+    rod(g, V(x, top + 0.03, z - 0.13), V(x, top + 0.03, z + 0.13), 0.025, frameC);
+    for (const px of [x, bx]) { const d = disc(g, 0.045, 0.03, 0, steelC); d.position.set(px, top, z); d.rotation.set(0, 0, 0); }
+    rod(g, V(x, top + 0.045, z), V(bx, top + 0.045, z), 0.005, C);
+    rod(g, V(bx + side * 0.045, top, z), V(bx + side * 0.045, 0.08, z), 0.005, C);
+    const fl = disc(g, 0.04, 0.03, 0, steelC); fl.position.set(bx, 0.08, z); fl.rotation.set(0, 0, 0);
+    rod(g, V(bx, 0.03, z), V(bx, 0.12, z), 0.02, frameC);
+    const a = dynRod(g, 0.005, C), b = dynRod(g, 0.005, C);
+    const route = (p) => { const f = V(p.x, 0.04, p.z); a(V(bx, 0.04, z), f); b(f, p); };
+    if (anchor0) route(anchor0);
+    return route;
+  }
+  function orient(obj, xDir, yDir, pos) {
+    const x = xDir.clone().normalize(), y = yDir.clone().normalize(), z = x.clone().cross(y);
+    obj.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(x, y, z)); obj.position.copy(pos);
+  }
+  const EQUIPMENT = {
+    // Olympic barbell. attach 'back' rides the upper back; otherwise the key's `bar` sets its position.
+    barbell(e) {
+      const g = new Group(); equipRoot.add(g);
+      const HL = e.len || 0.95;
+      if (e.ez) {
+        // EZ curl bar: the middle section zig-zags (angled grips); straight sleeves outside
+        const B_ = e.ezBend || 0.03, P_ = [[0, -HL], [0, -0.3], [B_, -0.22], [0, -0.14], [0, 0.14], [B_, 0.22], [0, 0.3], [0, HL]];
+        for (let i = 0; i < P_.length - 1; i++) rod(g, V(P_[i][0], 0, P_[i][1]), V(P_[i + 1][0], 0, P_[i + 1][1]), 0.016, steelC);
+      } else rod(g, V(0, 0, -HL), V(0, 0, HL), 0.016, steelC);
+      if (!e.plain) for (const s of [-1, 1]) {
+        const PZ = e.plateZ || 0.58;
+        (e.plates || [0.225, 0.2]).forEach((r, i) => disc(g, r, 0.045, s * (PZ + i * 0.055), plateC));
+        disc(g, 0.03, 0.04, s * (PZ - 0.05), steelC);
+      }
+      // A back squat grip sits a set distance outside the torso, so a broader torso takes a wider grip
+      // (scaled from the female body, whose arm position is the reference).
+      let w = e.width || 0.33;
+      if ((e.attach === 'back' || e.attach === 'front') && B.mesh) {
+        // Same hand placement relative to the shoulders as the female body (the reference), scaled to arm reach.
+        const reach = B.upperArm + B.forearm + B.gripR, REF = { sz: 0.1585, reach: 0.24 + 0.217 + 0.095 * 0.86 };
+        w = B.shoulderZ + (w - REF.sz) * reach / REF.reach;
+      }
+      // `pad`: foam sleeve on the middle of the bar (hip thrusts). `smith`: the bar rides in two vertical rails at x.
+      if (e.pad) rod(g, V(0, 0, -0.21), V(0, 0, 0.21), 0.045, padC);
+      let railX = null, railG = null;
+      if (e.smith) {
+        const fr = new Group(); equipRoot.add(fr); railX = e.smith.x; railG = fr;
+        for (const sz of [-1, 1]) { rod(fr, V(railX, 0.02, sz * 0.5), V(railX, e.smith.top, sz * 0.5), 0.025, frameC);
+          rod(fr, V(railX - 0.45, 0.02, sz * 0.5), V(railX + 0.45, 0.02, sz * 0.5), 0.03, frameC); }
+        rod(fr, V(railX, e.smith.top, -0.53), V(railX, e.smith.top, 0.53), 0.03, frameC);
+        // the carriage hooks on each rail
+        for (const sz of [-1, 1]) box(g, 0.07, 0.12, 0.05, frameC).position.set(0, 0, sz * 0.5);
+      }
+      return {
+        update(s) {
+          if (e.attach === 'back') {
+            // Rest the bar on the upper back of whichever body is under it (thicker backs push it out).
+            let off = e.offset ?? 0.06, hb = B.torso - 0.04;
+            if (B.torsoW && B.mesh) {
+              // High-bar position: the bar rests on the upper traps, touching the back. Measured on this body's
+              // own mesh (the male's torso keeps its own depth even though his skeleton is scaled from hers).
+              const D = B.meshDims || B, T = D.torsoW, sy = (B.torso - 0.05) / (D.torso - 0.05);
+              hb = B.torso - 0.04 + 0.035;   // on top of the traps, at the base of the neck
+              const h = hb / sy; let i = 0; while (i < T.length - 2 && h > T[i + 1][0]) i++;
+              const f = Math.min(Math.max((h - T[i][0]) / (T[i + 1][0] - T[i][0]), 0), 1);
+              off = T[i][3] + (T[i + 1][3] - T[i][3]) * f + BAR_R - 0.008;   // the traps round out above the measured depth: settle the bar onto them
+            } else if (B.torsoW) { const h = B.torso - 0.04, T = B.torsoW; let i = 0; while (i < T.length - 2 && h > T[i + 1][0]) i++;
+              const f = Math.min(Math.max((h - T[i][0]) / (T[i + 1][0] - T[i][0]), 0), 1); off = Math.max(off, T[i][3] + (T[i + 1][3] - T[i][3]) * f + 0.03); }
+            g.position.copy(s.H).addScaledVector(s.ax, hb).addScaledVector(s.back, off);
+          } else if (e.attach === 'front') {
+            // front rack: the bar rests across the front delts, against the throat, just above the shoulder joints
+            // per-body adjustment (`male` / `female`: {up, offset} added on top), so the bar clears each neck
+            const pb = (B === BODIES.male ? e.male : e.female) || {};
+            const fy = (B.torso - 0.05) + (e.up ?? 0.03) + (pb.up || 0), ff = (B.shFwd ?? 0.035) + (e.offset ?? 0.085) + BAR_R + (pb.offset || 0);
+            g.position.copy(s.H).addScaledVector(s.ax, fy).addScaledVector(s.front, ff);
+          }
+          else { g.position.copy(s.bar); if (railX !== null) railG.position.x = s.bar.x - railX;
+            // EZ bar: the hands stay where the keys put them, so the bar sits back by the angled grips' offset
+            if (e.ez) g.position.x -= (e.ezBend || 0.03) * Math.min(Math.max(((e.width || 0.33) - 0.14) / 0.08, 0), 1); }
+        },
+        // EZ bar: the hands sit on the angled grips, so the grip point and handle axis follow that bent section (a straight
+        // axis there left the fingers wrapped around air, partly inside the real bar)
+        grips: () => [-1, 1].map((sd) => {
+          if (e.ez) { const B_ = e.ezBend || 0.03, t = Math.min(Math.max((w - 0.14) / 0.08, 0), 1);
+            return { p: g.position.clone().add(V(B_ * t, 0, sd * w)), axis: V(sd * B_, 0, 0.08).normalize().multiplyScalar(e.grip === 'under' ? -1 : 1) }; }
+          return { p: g.position.clone().add(V(0, 0, sd * w)), axis: V(0, 0, e.grip === 'under' ? -1 : 1) };
+        }),
+      };
+    },
+    // A pair of dumbbells held in the hands; handle axis 'z' (pronated) or 'x' (neutral).
+    // `side: 'r'|'l'` = one dumbbell in that hand only; `prop` = one dumbbell placed at the key `bell`
+    // (not gripped: goblet hold, across the hips), handle along `axis`.
+    dumbbells(e) {
+      if (e.prop) {
+        const g = new Group(), k = e.len || 1; equipRoot.add(g);   // `len`: scale the dumbbell's length (a shorter hex dumbbell)
+        rod(g, V(0, 0, -0.07 * k), V(0, 0, 0.07 * k), 0.016, steelC);
+        for (const s of [-1, 1]) disc(g, e.r || 0.065, 0.05 * k, s * 0.095 * k, plateC);
+        g.quaternion.setFromUnitVectors(V(0, 0, 1), V(...(e.axis || [0, 0, 1])).normalize());
+        // key `bellAxis`: the dumbbell's handle direction changes through the rep (overhead triceps extension: it tilts with the forearms)
+        return { update(s) { if (s.bell) g.position.copy(s.bell); if (s.k.bellAxis) g.quaternion.setFromUnitVectors(V(0, 0, 1), V(...s.k.bellAxis).normalize()); } };
+      }
+      const bells = [-1, 1].map(() => {
+        const g = new Group(); equipRoot.add(g);
+        rod(g, V(0, 0, -0.07), V(0, 0, 0.07), 0.016, steelC);
+        for (const s of [-1, 1]) disc(g, e.r || 0.065, 0.05, s * 0.095, plateC);
+        return g;
+      });
+      let last = null;
+      return {
+        update(s) {
+          last = s.hands;
+          bells.forEach((g, i) => {
+            g.position.copy(s.hands[i]);
+            const ax = s.handAxis ? s.handAxis[i] : V(0, 0, 1);
+            g.quaternion.setFromUnitVectors(V(0, 0, 1), ax.clone().normalize());
+          });
+        },
+        // Dumbbells turn freely, so the engine keeps the handle square to the forearm (no wrist deviation).
+        grips: (s) => s.hands.map((p, i) => (e.side && 'lr'[i] !== e.side ? null : {
+          p, free: true, level: !!e.level, sign: e.grip === 'under' ? -1 : 1,
+          axis: (s.handAxis ? s.handAxis[i].clone() : V(0, 0, 1)).multiplyScalar(e.grip === 'under' ? -1 : 1),
+          apply: (a) => bells[i].quaternion.setFromUnitVectors(V(0, 0, 1), a.clone().normalize()),
+        })),
+        init() { if (e.side) bells['lr'.indexOf(e.side) ^ 1].visible = false; },
+      };
+    },
+    // Flat bench, or an adjustable bench when `incline` (degrees above horizontal) and the seated `hip` are given.
+    bench(e) {
+      const g = new Group(); equipRoot.add(g);
+      if (e.incline) {
+        const H0 = V(...e.hip, 0), phi = -rad(90 - e.incline);
+        const ax = V(Math.sin(phi), Math.cos(phi), 0), back = V(-Math.cos(phi), Math.sin(phi), 0);
+        const bp = new Group(); g.add(bp); box(bp, 0.07, 0.74, 0.3, padC);
+        orient(bp, back.clone().negate(), ax, H0.clone().addScaledVector(ax, 0.38).addScaledVector(back, 0.135));
+        const seat = box(g, 0.42, 0.08, 0.32, padC); seat.position.set(H0.x + 0.1, H0.y - 0.145, 0);
+        const foot = H0.clone().addScaledVector(ax, 0.2).addScaledVector(back, 0.18);
+        rod(g, V(H0.x + 0.1, 0.03, 0), V(H0.x + 0.1, H0.y - 0.19, 0), 0.035, frameC);
+        rod(g, V(foot.x, 0.03, 0), foot, 0.03, frameC);
+        rod(g, V(Math.min(foot.x, H0.x) - 0.25, 0.03, 0), V(H0.x + 0.45, 0.03, 0), 0.035, frameC);
+        // cross feet at both ends of the base rail, so the bench stands on a |---| footprint
+        for (const x of [Math.min(foot.x, H0.x) - 0.22, H0.x + 0.42]) rod(g, V(x, 0.03, -0.17), V(x, 0.03, 0.17), 0.035, frameC);
+        return { update() {} };
+      }
+      const len = e.length || 1.15, top = e.top ?? 0.44;
+      const pad = box(g, len, 0.08, 0.3, padC);
+      pad.position.set((e.x ?? -0.2), top - 0.04, 0);
+      for (const x of [-0.45, 0.35]) rod(g, V((e.x ?? -0.2) + x, 0.02, 0), V((e.x ?? -0.2) + x, top - 0.08, 0), 0.035, frameC);
+      rod(g, V((e.x ?? -0.2) - 0.6, 0.03, 0), V((e.x ?? -0.2) + 0.5, 0.03, 0), 0.035, frameC);
+      // cross feet under each leg (a |---| footprint, not a single rail)
+      for (const x of [-0.45, 0.35]) rod(g, V((e.x ?? -0.2) + x, 0.03, -0.17), V((e.x ?? -0.2) + x, 0.03, 0.17), 0.035, frameC);
+      return { update() {} };
+    },
+    // Static machine parts: boxes [x, y, z, w, h, d, rotZ deg, color] and rods [x1, y1, z1, x2, y2, z2, r, color].
+    // `seat: true` marks a seated/lying machine (bodies keep the authored hip position).
+    parts(e) {
+      const g = new Group(); equipRoot.add(g); const C = COL();
+      for (const b of e.boxes || []) { const bx = box(g, b[3], b[4], b[5], C[b[7]] || b[7] || padC); bx.position.set(b[0], b[1], b[2]); bx.rotation.z = rad(b[6] || 0); }
+      for (const r of e.rods || []) rod(g, V(r[0], r[1], r[2]), V(r[3], r[4], r[5]), r[6] || 0.03, C[r[7]] || r[7] || frameC);
+      return { update() {} };
+    },
+    // Fixed handles gripped by both hands: right-side [x, y, z, axis x, y, z] (left mirrors z).
+    handles(e) {
+      const g = new Group(); equipRoot.add(g);
+      // `neu`: handles held palms-in (handle front-to-back or vertical), so the left hand's handle points the other way
+      const H = [-1, 1].map((sd) => { const h = e.at; return { p: V(h[0], h[1], h[2] * sd), axis: V(h[3], h[4], h[5] * sd).normalize().multiplyScalar(e.neu ? -sd : 1) }; });
+      const rods = e.hidden ? null : H.map((h) => rod(g, h.p.clone().addScaledVector(h.axis, -0.075), h.p.clone().addScaledVector(h.axis, 0.075), 0.016, steelC));
+      // Handles never sit further than this body's arm can reach: an out-of-reach handle is drawn closer along the
+      // shoulder-to-handle line (a smaller body's forearms used to stretch up to 29% to get there).
+      let cur = H.map((h) => h.p.clone());
+      return {
+        update(s) {
+          cur = H.map((h, i) => {
+            const sd = i ? 1 : -1;
+            let p = h.p.clone();
+            const sh = s.Sh.clone().addScaledVector(s.ax, -0.05).addScaledVector(s.front, B.shFwd ?? 0.035).add(V(0, 0, sd * B.shoulderZ));
+            const reach = (B.upperArm + B.forearm + (B.gripR || 0.072)) * 0.97, d = p.clone().sub(sh);
+            if (d.length() > reach) p = sh.clone().addScaledVector(d.normalize(), reach);
+            if (rods) rods[i].position.copy(p);
+            return p;
+          });
+        },
+        grips: () => H.map((h, i) => ({ p: cur[i].clone(), axis: h.axis.clone() })),
+      };
+    },
+    // Lever with a roller pad on the lower shin (leg extension: pad in front; leg curls: pad behind the
+    // ankles). The lever pivots at the knee, so it follows the leg on every body.
+    lever(e) {
+      const g = new Group(); equipRoot.add(g);
+      const pad = new Group(); g.add(pad);
+      pad.add(new Mesh(new CylinderGeometry(0.05 + OUT, 0.05 + OUT, 0.42 + OUT * 2, 24), outlineMat), new Mesh(new CylinderGeometry(0.05, 0.05, 0.42, 24), clayMat(padC)));
+      pad.rotation.x = Math.PI / 2;
+      const arms = [dynRod(g, 0.022, frameC), dynRod(g, 0.022, frameC)], hub = [0, 1].map(() => { const d = disc(g, 0.06, 0.04, 0, frameC); return d; });
+      const zp = e.z || 0.25;
+      const stk = e.stack ? weightStack(g, e.stack.x, e.stack.z, { w: 0.2, d: 0.24, n: 12, k: 5 }) : null, stkCab = e.stack ? dynRod(g, 0.005, '#2f3440') : null;
+      let a0 = null;
+      return {
+        update(s) {
+          if (!s.fkKnee) return;
+          const kn = s.fkKnee[0].clone().add(s.fkKnee[1]).multiplyScalar(0.5).setZ(0), an = s.ankles[0].clone().add(s.ankles[1]).multiplyScalar(0.5).setZ(0);
+          const d = an.clone().sub(kn).normalize(), n = V(-d.y, d.x, 0).multiplyScalar(e.side === 'back' ? -1 : 1);
+          const pc = an.clone().addScaledVector(d, -(e.up ?? 0.05)).addScaledVector(n, 0.045 + 0.05);
+          pad.position.copy(pc);
+          // `one`: a single lever arm on the left (weight-stack) side, the roller sticking out from it across both shins
+          // `stack`: the lever's cam winds the cable as it turns. The first pose solved is the contracted end (u=0,
+          // the warm-up starts there), so the plates sit highest there and come down to rest at the stretched end.
+          if (stk) { const ang = Math.atan2(d.y, d.x); if (a0 === null) a0 = ang;
+            let da = ang - a0; da = Math.atan2(Math.sin(da), Math.cos(da)); stk.track(-Math.abs(da) * 0.11);
+            stkCab(V(e.stack.x, e.stack.top, e.stack.z), stk.top()); }
+          if (stk) { if (!this._rt) this._rt = stackRoute(g, e.stack.x, e.stack.z, e.stack.top, null); this._rt(kn.clone().setZ(-zp)); }
+          [-1, 1].forEach((sd, j) => { if (e.one && sd > 0) { hub[j].visible = false; arms[j](pc, pc.clone().add(V(0, 0.0001, 0))); return; }
+            const pv = kn.clone().setZ(sd * zp); hub[j].position.copy(pv); arms[j](pv, pc.clone().setZ(sd * zp)); });
+        },
+      };
+    },
+    // Cable station: weight stack tower, pulley, cable to the attachment. att 'bar' (straight bar, key `bar`,
+    // `width` apart), 'rope' (two rope ends in the hands, key `hand`), 'vbar' (close neutral handles, key `hand`).
+    cable(e) {
+      const g = new Group(); equipRoot.add(g);
+      const P = V(e.pulley[0], e.pulley[1], 0), TX = e.tower ?? P.x + 0.3, TOP = Math.max(e.top ?? 2.15, P.y + 0.12);
+      for (const z of [-0.22, 0.22]) rod(g, V(TX, 0.03, z), V(TX, TOP, z), 0.035, frameC);
+      rod(g, V(TX, TOP, -0.22), V(TX, TOP, 0.22), 0.035, frameC);
+      for (const z of [-0.3, 0.3]) rod(g, V(TX - 0.25, 0.03, z), V(TX + 0.25, 0.03, z), 0.035, frameC);
+      const stack = weightStack(g, TX, 0);
+      // boom from the tower to the pulley when it hangs out in front, or a column carrying it on the tower
+      // (two arms from the side posts, so the rising plates in the middle never pass through it)
+      if (Math.abs(P.x - TX) > 0.05) { const by = P.y + 0.06, bx = TX + Math.sign(P.x - TX) * Math.min(0.13, Math.abs(TX - P.x));
+        for (const sz of [-1, 1]) rod(g, V(TX, by, sz * 0.22), V(bx, by, sz * 0.22), 0.025, frameC);
+        rod(g, V(bx, by, -0.22), V(bx, by, 0.22), 0.025, frameC); rod(g, V(bx, by, 0), V(P.x, by, 0), 0.025, frameC); }
+      { const w = disc(g, 0.045, 0.025, 0, steelC); w.position.copy(P); }
+      const cab = dynRod(g, 0.0045, '#2f3440'), drop = dynRod(g, 0.0045, '#2f3440'), T1top = V(TX, TOP - 0.06, 0);
+      // the rest of the cable: straight up the middle of the machine from the pulley, over the top pulleys,
+      // and down to the weight stack
+      { const yT = TOP - 0.06, T0 = V(P.x, yT, 0), T1 = V(TX, yT, 0);
+        if (yT - P.y > 0.08) rod(g, P, T0, 0.0045, '#2f3440');
+        if (Math.abs(TX - P.x) > 0.02) rod(g, T0, T1, 0.0045, '#2f3440');
+        for (const q of [T0, T1]) { const w2 = disc(g, 0.04, 0.025, 0, steelC); w2.position.copy(q); }
+        // a centre column carries the pulley block when it sits off the tower
+        if (Math.abs(TX - P.x) > 0.05 && yT - P.y > 0.3) rod(g, V(P.x, P.y + 0.06, -0.03), V(P.x, yT, -0.03), 0.012, frameC); }
+      let attach = null, hands = null;
+      // `dhandle`: double D-handle (close-grip pulldown / row handle): two parallel front-to-back grips hung by
+      // triangles from a flat top plate; the bar key is the middle between the grips
+      const DH = { z: e.width || 0.065, h: 0.16, half: 0.075 };
+      if (e.att === 'dhandle') {
+        attach = new Group(); g.add(attach);
+        box(attach, 2 * DH.half - 0.01, 0.055, 0.012, steelC).position.set(0, DH.h, 0);   // flat plate (cable hole) running along the grips
+        for (const sd of [-1, 1]) {
+          rod(attach, V(-DH.half - 0.02, 0, sd * DH.z), V(DH.half + 0.02, 0, sd * DH.z), 0.016, steelC);
+          for (const ex of [-1, 1]) rod(attach, V(ex * (DH.half - 0.01), 0, sd * DH.z), V(ex * (DH.half - 0.01), DH.h - 0.02, 0), 0.008, steelC);   // each end: a Λ joining the two grips
+        }
+      }
+      if (e.att === 'bar') {
+        attach = new Group(); g.add(attach);
+        const w = e.barLen || 0.6;
+        if (e.lat) {
+          // lat bar: straight middle, the ends bent down and out
+          // the ends bend down (pulldowns) or, with `dir: 'back'`, back toward the lifter (rows: the cable pulls the middle forward)
+          const S = e.lat.straight, dr = (w - S) * Math.tan(rad(e.lat.bend)), bd = e.lat.dir === 'back' ? V(-1, 0, 0) : V(0, -1, 0);
+          rod(attach, V(0, 0, -S), V(0, 0, S), 0.014, steelC);
+          for (const sd of [-1, 1]) rod(attach, V(0, 0, sd * S), bd.clone().multiplyScalar(dr).add(V(0, 0, sd * w)), 0.014, steelC);
+          // `ends`: round stoppers on the grip ends (V-bar)
+          if (e.lat.ends) for (const sd of [-1, 1]) { const c = new Group(); attach.add(c); disc(c, 0.03, 0.012, 0, steelC); c.position.set(0, -dr, sd * w);
+            c.quaternion.setFromUnitVectors(V(0, 0, 1), V(0, -sd * Math.sin(rad(e.lat.bend)), Math.cos(rad(e.lat.bend))).multiplyScalar(sd)); }
+          disc(attach, 0.028, 0.04, 0, steelC); rod(attach, V(0, 0, 0), V(0, 0.07, 0), 0.008, steelC);
+        } else rod(attach, V(0, 0, -w), V(0, 0, w), 0.014, steelC);
+      }
+      // rope halves are drawn as a chain of short pieces so they can bend: each half curves from the junction into
+      // the fist along the grip, so the rope follows the hands as the wrists turn
+      let lastBack = V(-1, 0, 0);
+      const RN = 10, ropeSegs = e.att === 'rope' ? [0, 1].map(() => Array.from({ length: RN + 1 }, () => dynRod(g, 0.009, '#3b3f48'))) : null;
+      const drawRope = (i, J_, E, d, bp) => {
+        const L = J_.distanceTo(E), C = E.clone().addScaledVector(d, -0.22 * L), pts = [];
+        for (let j = 0; j <= RN; j++) { const t = j / RN, a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, c = t * t;
+          pts.push(J_.clone().multiplyScalar(a).addScaledVector(C, b).addScaledVector(E, c)); }
+        for (let j = 0; j < RN; j++) ropeSegs[i][j](pts[j], pts[j + 1]);
+        ropeSegs[i][RN](E, bp);
+      };
+      const ropes = ropeSegs ? [0, 1].map((i) => (a, b) => { const d = b.clone().sub(a).normalize(); drawRope(i, a, b.clone().addScaledVector(d, -0.05), d, b); }) : null;
+      const vb = e.att === 'vbar' ? [dynRod(g, 0.012, steelC), dynRod(g, 0.012, steelC)] : null;
+      const knobs = e.att === 'vbar' ? [0, 1].map(() => { const k = new Group(); g.add(k);
+        rod(k, V(0, 0, -0.06), V(0, 0, 0.06), 0.016, steelC); return k; }) : null;
+      // rope: the hands hold the rope itself, right up against a bell-shaped stopper on each end
+      const bells = e.att === 'rope' ? [0, 1].map(() => { const b = new Group(); g.add(b);
+        const geo = (o) => new CylinderGeometry(0.011 + o, 0.027 + o, 0.04 + o * 2, 18);
+        b.add(new Mesh(geo(OUT), outlineMat), new Mesh(geo(0), clayMat('#2b2f37'))); return b; }) : null;
+      let J = null;
+      return {
+        update(s) {
+          if (attach && s.bar) { attach.position.copy(s.bar); cab(P, e.att === 'dhandle' ? s.bar.clone().add(V(0, DH.h + 0.015, 0)) : s.bar); }
+          if (s.back) lastBack = s.back.clone();
+          { // the stack rises by however much more cable is pulled out past the pulley than at its shortest
+            const E = s.bar ? s.bar : s.hands ? s.hands[0].clone().add(s.hands[1]).multiplyScalar(0.5) : null;
+            if (E) stack.track(P.distanceTo(E));
+            drop(T1top, stack.top()); }
+          if ((knobs || bells) && s.hands) {
+            hands = s.hands;
+            const mid = s.hands[0].clone().add(s.hands[1]).multiplyScalar(0.5);
+            // rope: each half is a fixed length, so the junction rises as the hands come together and drops as they spread
+            const hw = s.hands[0].distanceTo(s.hands[1]) / 2, RL = 0.32;
+            J = mid.clone().addScaledVector(P.clone().sub(mid).normalize(), e.att === 'rope' ? Math.sqrt(Math.max(RL * RL - hw * hw, 0.0025)) : 0.09);
+            cab(P, J);
+            s.hands.forEach((h, i) => { if (knobs) knobs[i].position.copy(h); (ropes || vb)[i](J, h); });
+          }
+        },
+        grips: (s) => {
+          if (attach && e.att === 'dhandle') return [-1, 1].map((sd) => ({ p: s.bar.clone().add(V(0, 0, sd * DH.z)), axis: V(sd, 0, 0) }));
+          if (attach && e.lat) {
+            const S = e.lat.straight, t = Math.tan(rad(e.lat.bend)), w = e.width || 0.3, c = Math.cos(rad(e.lat.bend)), sn = Math.sin(rad(e.lat.bend));
+            const bd = e.lat.dir === 'back' ? V(-1, 0, 0) : V(0, -1, 0);
+            return [-1, 1].map((sd) => w > S ? { p: s.bar.clone().addScaledVector(bd, (w - S) * t).add(V(0, 0, sd * w)), axis: bd.clone().multiplyScalar(sd * sn).add(V(0, 0, c)) } : { p: s.bar.clone().add(V(0, 0, sd * w)), axis: V(0, 0, 1) });
+          }
+          if (attach) return [-1, 1].map((sd) => ({ p: s.bar.clone().add(V(0, 0, sd * (e.width || 0.3))), axis: V(0, 0, e.grip === 'under' ? -1 : 1) }));
+          return s.hands.map((p, i) => ({ p, free: true, axis: V(0, 0, 1), apply: (a) => {
+            if (knobs) { knobs[i].quaternion.setFromUnitVectors(V(0, 0, 1), a.clone().normalize()); return; }
+            // the rope runs through the fist along the grip axis (in at the thumb side, out at the pinky side to the
+            // stopper) and curves from the fist back up to the junction
+            // the grip axis keeps one orientation relative to the hand, so the stopper always sits on the pinky side
+            // (choosing the side by where the junction is made it flip when the rope ran square to the fist)
+            // (`stopper: 'thumb'` for a rope pulled up from a low pulley, which leaves the stoppers on top of the fists)
+            const d = a.clone().normalize();
+            // low-pulley rope (hammer curl): stoppers on top of both fists; otherwise they hang below and behind them
+            const ref = e.stopper === 'thumb' ? V(0, 1, 0).addScaledVector(lastBack, -0.3) : V(0, -1, 0).addScaledVector(lastBack, 0.7);
+            if (e.stopper === 'away' && J) {
+              // high-pulley overhead rope: stoppers on the side away from the junction (out past the fists along the arc),
+              // and when the rope runs square to the fist keep the previous side so it never flips
+              const away = p.clone().sub(J).normalize(), k_ = d.dot(away);
+              const prev = (this._pd = this._pd || [null, null])[i];
+              if (Math.abs(k_) > 0.25 || !prev) { if (k_ < 0) d.negate(); } else if (d.dot(prev) < 0) d.negate();
+              this._pd[i] = d.clone();
+            } else if (e.stopper === 'out') {
+              // face pull: stoppers stick out past the outside of each fist, away from the body's midline
+              if (d.z * (i ? 1 : -1) < 0) d.negate();
+            } else if (d.dot(ref) < 0) d.negate();   // grip axes are mirrored per hand
+            const bp = p.clone().addScaledVector(d, 0.068);
+            bells[i].position.copy(bp); bells[i].quaternion.setFromUnitVectors(V(0, 1, 0), d.clone().negate());
+            // the stiff braid comes in mostly straight from the junction and only turns near the fist
+            if (J) { const din = d.clone().add(p.clone().sub(J).normalize().multiplyScalar(1.8)).normalize();
+              drawRope(i, J, p.clone().addScaledVector(d, -0.075), din, bp.clone().addScaledVector(d, -0.02)); }
+          } }));
+        },
+      };
+    },
+    // Standing calf raise machine: a yoke with two shoulder pads rides on the shoulders (it moves with the
+    // lifter), carried by a beam from a column behind; hands hold the yoke bar like a back squat bar.
+    // Standing calf machine, lifter facing it: weight stack and rails in front, a carriage arm reaching back over the
+    // lifter to two shoulder pads resting on top of the shoulders, vertical handles at the front of the pads.
+    calfPads(e) {
+      const g = new Group(); equipRoot.add(g);
+      const cx = e.col ?? 0.62, RZ = 0.2, TOPY = 2.05;
+      // tower: two rails, a top bar, a base and the stack
+      for (const sz of [-1, 1]) { rod(g, V(cx, 0.03, sz * RZ), V(cx, TOPY, sz * RZ), 0.03, frameC); rod(g, V(cx - 0.35, 0.03, sz * 0.32), V(cx + 0.25, 0.03, sz * 0.32), 0.04, frameC); }
+      rod(g, V(cx, TOPY, -RZ - 0.03), V(cx, TOPY, RZ + 0.03), 0.035, frameC);
+      rod(g, V(cx + 0.25, 0.03, -0.32), V(cx + 0.25, 0.03, 0.32), 0.04, frameC);
+      rod(g, V(cx - 0.35, 0.03, -0.32), V(cx - 0.35, 0.03, 0.32), 0.04, frameC);
+      const wst = weightStack(g, cx - 0.05, 0, { w: 0.16, d: 0.26, n: 12, k: 4 });
+      const pin = dynRod(g, 0.008, steelC);
+      const pads = [-1, 1].map(() => { const p = new Group(); g.add(p); box(p, 0.2, 0.07, 0.12, padC); return p; });
+      const sled = new Group(); g.add(sled); box(sled, 0.08, 0.2, 2 * RZ + 0.08, frameC);
+      const arm = [-1, 1].map(() => dynRod(g, 0.028, frameC)), cross = dynRod(g, 0.028, frameC), hs = [-1, 1].map(() => dynRod(g, 0.016, steelC)), hb = [-1, 1].map(() => dynRod(g, 0.018, frameC));
+      const HY = e.hy ?? -0.01, HZ = e.hz ?? 0.07, HL = 0.2, GA = e.ga ?? 1;
+      let lo = null;
+      const at = (s) => {
+        const B_ = s.B;
+        // pad underside on top of the shoulders: the joint plus the deltoid/trap thickness above it
+        const c = s.Sh.clone().addScaledVector(s.ax, 0.105).addScaledVector(s.front, (B_.shFwd ?? 0.035) - 0.03);
+        return { c, hx: c.x + 0.2, w: 0.13 };
+      };
+      return {
+        update(s) {
+          const { c, hx, w } = at(s);
+          pads.forEach((p, j) => p.position.copy(c).add(V(0, 0, (j ? 1 : -1) * w)));
+          const ty = c.y + 0.07;                 // carriage arm just above the pads
+          sled.position.set(cx - 0.05, ty, 0);
+          for (const [j, sz] of [[0, -1], [1, 1]]) arm[j](V(c.x - 0.04, ty, sz * w), V(cx - 0.05, ty, sz * w));
+          cross(V(c.x - 0.04, ty, -w), V(c.x - 0.04, ty, w));
+          // handles rise from the front of each pad
+          // horizontal handles running forward from the front of each pad, held with a neutral (palms-in) grip
+          hs.forEach((h, j) => { const sz = j ? 1 : -1; h(V(c.x + 0.07, c.y + HY, sz * (w + HZ)), V(c.x + 0.07 + HL, c.y + HY, sz * (w + HZ))); });
+          hb.forEach((h, j) => { const sz = j ? 1 : -1; h(V(c.x + 0.07, c.y + HY, sz * (w + HZ)), V(c.x + 0.07, c.y + 0.035, sz * w)); });
+          lo = lo === null ? c.y : Math.min(lo, c.y);
+          // the selected plates rise with the shoulder pads; cable straight up from them to the carriage
+          wst.set(c.y - lo);
+          pin(wst.top(), V(cx - 0.05, ty - 0.1, 0.0));
+        },
+        grips: (s) => { const { c, w } = at(s); return [-1, 1].map((sd) => ({ p: V(c.x + 0.07 + HL * 0.6, c.y + HY, sd * (w + HZ)), axis: V(GA, 0, 0) })); },
+      };
+    },
+    // Machine handles on lever arms (shoulder press, chest fly, machine row, ab crunch): a handle at each hand, held
+    // in the key's grip, on an arm swinging from a fixed pivot (right side [x, y, z]; left mirrors z). `stack`
+    // {x, z, top}: a weight stack whose plates rise as the arm swings away from where it starts.
+    leverArms(e) {
+      const g = new Group(); equipRoot.add(g);
+      const piv = [-1, 1].map((sd) => V(e.pivot[0], e.pivot[1], e.pivot[2] * sd));
+      const hs = [0, 1].map(() => { const h = new Group(); g.add(h); rod(h, V(0, 0, -(e.hl || 0.075)), V(0, 0, e.hl || 0.075), 0.017, steelC); return h; });
+      const roller = e.roller ? dynRod(g, e.roller.r || 0.05, padC) : null;
+      const shPads = e.shPads ? [0, 1].map(() => dynRod(g, 0.05, padC)) : null;
+      const drops = e.drop ? [0, 1].map(() => dynRod(g, e.armR || 0.022, frameC)) : null;
+      const arms = [0, 1].map(() => dynRod(g, e.armR || 0.022, frameC)), hubs = piv.map((p) => { const d = disc(g, 0.05, 0.05, 0, frameC); d.position.copy(p); d.rotation.set(0, 0, 0); return d; });
+      const stk = e.stack ? weightStack(g, e.stack.x, e.stack.z, { w: 0.18, d: 0.26, n: 12, k: 5 }) : null, stkCab = e.stack ? dynRod(g, 0.005, '#2f3440') : null;
+      let a0 = null, hand = [null, null]; const L0 = [null, null];
+      // `plates` {at, r}: plate-loaded levers: a loading horn sticks out sideways from each arm, `at` of the way from the axle
+      // to the handle, carrying plates of radius `r` (a list, inner first)
+      const horns = e.plates ? [-1, 1].map((sd) => { const pg = new Group(); g.add(pg);
+        (e.plates.r || [0.225, 0.2]).forEach((r, k) => disc(pg, r, 0.045, sd * (0.1 + k * 0.055), plateC)); disc(pg, 0.03, 0.04, sd * 0.05, steelC);
+        return { pg, rod: dynRod(g, 0.022, steelC) }; }) : null;
+      const pivAxis = V(...(e.pivAxis || [0, 0, 1])).normalize();
+      return {
+        update(s) {
+          if (!s.hands) return;
+          if (e.rigid !== false && !this._r) this._r = s.hands.map((p, i) => { const r = p.clone().sub(piv[i]), a = r.dot(pivAxis); return [r.addScaledVector(pivAxis, -a).length(), a]; });
+          if (this._r) s.hands = s.hands.map((p, i) => { const r = p.clone().sub(piv[i]), a = r.dot(pivAxis); r.addScaledVector(pivAxis, -a);
+            return piv[i].clone().addScaledVector(pivAxis, this._r[i][1]).addScaledVector(r.normalize(), this._r[i][0]); });
+          hand = s.hands.map((h) => h.clone());
+          if (shPads) {
+            // shoulder pads hang under the handles and rest on top of each shoulder (front to back)
+            const [dx, dy, L] = e.shPads;
+            hand.forEach((h, i) => { const c = h.clone().add(V(dx, dy, 0)); shPads[i](c.clone().add(V(L / 2, 0, 0)), c.clone().add(V(-L / 2, 0, 0))); });
+          }
+          if (roller) {
+            // the roller sits across the chest above the handles, a little wider than them
+            const up = V(...(e.roller.off || [0.02, 0.09, 0])), m = hand[0].clone().add(hand[1]).multiplyScalar(0.5).add(up), w = e.roller.w || 0.24;
+            roller(V(m.x, m.y, -w), V(m.x, m.y, w));
+          }
+          if (stk) {
+            const r = hand[1].clone().sub(piv[1]); r.addScaledVector(pivAxis, -r.dot(pivAxis));
+            const ref = Math.abs(pivAxis.y) > 0.9 ? V(1, 0, 0) : V(0, 1, 0), ang = Math.atan2(r.clone().cross(ref).dot(pivAxis), r.dot(ref));
+            if (a0 === null) a0 = ang; let da = ang - a0; da = Math.atan2(Math.sin(da), Math.cos(da));
+            stk.track(-Math.abs(da) * (e.stack.k || 0.3)); stkCab(V(e.stack.x, e.stack.top, e.stack.z), stk.top());
+            if (!this._rt && !e.stack.noRoute) this._rt = stackRoute(g, e.stack.x, e.stack.z, e.stack.top, piv[0]);
+          }
+        },
+        grips: (s) => s.hands.map((p, i) => ({ p, free: true, axis: V(0, 0, 1), apply: (a) => {
+          const d = a.clone().normalize();
+          hs[i].position.copy(p); hs[i].quaternion.setFromUnitVectors(V(0, 0, 1), d);
+          // the arm meets the handle at its end nearest the pivot
+          const e1 = p.clone().addScaledVector(d, e.hl || 0.075), e2 = p.clone().addScaledVector(d, -(e.hl || 0.075));
+          const end = e.mid ? p : (e1.distanceTo(piv[i]) < e2.distanceTo(piv[i]) ? e1 : e2);
+          // `drop`: an L-shaped arm, level out from the hub then straight down to the handle (pec deck)
+          if (drops) {
+            const h = V(end.x - piv[i].x, 0, end.z - piv[i].z); if (!L0[i]) L0[i] = [h.length(), end.y - piv[i].y];
+            const k = piv[i].clone().addScaledVector(h.normalize(), L0[i][0]); arms[i](piv[i], k); drops[i](k, k.clone().add(V(0, L0[i][1], 0)));
+          } else if (e.rigid === false) arms[i](piv[i], end);
+          else { const d_ = end.clone().sub(piv[i]); if (!L0[i]) L0[i] = d_.length(); arms[i](piv[i], piv[i].clone().addScaledVector(d_.normalize(), L0[i]));
+            if (horns) { const sd = i ? 1 : -1, hp = piv[i].clone().addScaledVector(d_, L0[i] * (e.plates.at ?? 0.45));
+              horns[i].rod(hp, hp.clone().add(V(0, 0, sd * 0.26))); horns[i].pg.position.copy(hp); } }
+        } })),
+      };
+    },
+    // Chest pad that sits against this body's own chest (male and female chests differ in depth): its back face is
+    // placed on the torso's front surface `h` above the hip, measured from the body's cross-sections, on a post to the floor.
+    chestPad(e) {
+      const g = new Group(); equipRoot.add(g);
+      const T = B.torsoW || [], h = e.h, phi = rad(e.phi || 0), ax_ = V(Math.sin(phi), Math.cos(phi), 0), fr = V(Math.cos(phi), -Math.sin(phi), 0);
+      let fd = 0.13;
+      for (let i = 0; i < T.length - 1; i++) if (h >= T[i][0] && h <= T[i + 1][0]) { const t = (h - T[i][0]) / (T[i + 1][0] - T[i][0]); fd = T[i][2] + (T[i + 1][2] - T[i][2]) * t; }
+      const H = V(e.hip[0], e.hip[1], 0), th = e.thick || 0.07;
+      const c = H.clone().addScaledVector(ax_, h).addScaledVector(fr, fd + (e.gap ?? 0.004) + th / 2);
+      const pad = box(g, th, e.ht || 0.34, e.w || 0.32, padC); pad.position.copy(c); pad.rotation.z = -phi;
+      const back = c.clone().addScaledVector(fr, th / 2);
+      const elbow = V(back.x + 0.14, c.y - 0.12, 0);
+      rod(g, back, elbow, 0.035, frameC); rod(g, elbow, V(elbow.x, 0.03, 0), 0.04, frameC);
+      return { update() {} };
+    },
+    // Hold-down pad across the tops of the thighs (leg extension): sits on this body's own thighs, so a thicker thigh
+    // lifts it (it used to sink into the male's thighs). Its arm runs back to a post beside the seat.
+    thighHold(e) {
+      const g = new Group(); equipRoot.add(g);
+      const [x, y0, hx, hy] = [e.x, e.y, e.hip[0], e.hip[1]], [w, h, d] = e.size;
+      let y = y0;
+      if (MB && MB.thighProf) { const t = Math.min(Math.max((x - hx) / B.thigh, 0), 1), f = t * 5, j = Math.min(Math.floor(f), 4);
+        const r = lerp(MB.thighProf[j], MB.thighProf[j + 1], f - j); y = Math.max(y0, hy + r + (e.gap ?? 0.004) + h / 2); }
+      const pad = box(g, w, h, d, padC); pad.position.set(x, y, 0);
+      rod(g, V(x, y, -d / 2), V(e.post[0], y, e.post[1]), 0.025, frameC); rod(g, V(e.post[0], y, e.post[1]), V(e.post[0], e.postY, e.post[1]), 0.03, frameC);
+      return { update() {} };
+    },
+    // A pad set against this body: centre = c + n * (front depth of the body at height h + gap + half thickness),
+    // so thicker bodies get the pad moved out instead of sinking into it.
+    padFit(e) {
+      const g = new Group(); equipRoot.add(g);
+      const T = B.torsoW || [], h = e.h ?? -0.05; let fd = 0.11;
+      for (let i = 0; i < T.length - 1; i++) if (h >= T[i][0] && h <= T[i + 1][0]) { const t = (h - T[i][0]) / (T[i + 1][0] - T[i][0]); fd = T[i][2] + (T[i + 1][2] - T[i][2]) * t; }
+      const n = V(e.n[0], e.n[1], 0).normalize(), c = V(e.c[0], e.c[1], 0).addScaledVector(n, fd + (e.gap ?? 0) + e.size[1] / 2);
+      const pad = box(g, e.size[0], e.size[1], e.size[2], padC); pad.position.copy(c); pad.rotation.z = rad(e.rot || 0);
+      if (e.post) rod(g, c.clone().addScaledVector(n, e.size[1] / 2), V(...e.post), 0.04, frameC);
+      return { update() {} };
+    },
+    // Thigh pads for the hip abduction / adduction machine: a pad on the outside (`out`) or inside of each knee,
+    // on an arm from a pivot under the front of the seat; plates rise as the knees move from where they start.
+    thighPads(e) {
+      const g = new Group(); equipRoot.add(g);
+      const pads = [0, 1].map(() => { const p = new Group(); g.add(p); box(p, 0.16, 0.13, 0.05, padC); return p; });
+      const arms = [0, 1].map(() => dynRod(g, 0.022, frameC)), pegs = [0, 1].map(() => dynRod(g, 0.022, padC)), struts = [0, 1].map(() => dynRod(g, 0.018, frameC));
+      const stk = e.stack ? weightStack(g, e.stack.x, e.stack.z, { w: 0.18, d: 0.26, n: 12, k: 5 }) : null, stkCab = e.stack ? dynRod(g, 0.005, '#2f3440') : null;
+      let w0 = null;
+      return {
+        update() {},
+        post(legs) {
+          legs.forEach((L, i) => {
+            const sd = i ? 1 : -1, td = L.knee.clone().sub(L.hip).normalize();
+            let n = V(0, 0, sd * (e.mode === 'in' ? -1 : 1)); n.addScaledVector(td, -n.dot(td)).normalize();
+            const c = L.hip.clone().lerp(L.knee, 0.8).addScaledVector(n, (e.r || 0.075) + 0.025);
+            orient(pads[i], td, V(0, 1, 0).addScaledVector(td, -td.y).normalize(), c);
+            // `hub`: the carriage turns on a vertical post under the hip joint: a level arm out to under the pad, a strut up
+            // into it (rigid, since the leg turns about the same axis)
+            const pv = e.hub ? V(L.hip.x, e.pivot[1], L.hip.z) : V(e.pivot[0], e.pivot[1], sd * e.pivot[2]);
+            const ay = L.ankle.y - (B.ankleH || 0.085) - 0.024;   // peg top just under the sole
+            let under = V(c.x, e.pivot[1], c.z), pk = V(L.ankle.x + 0.07, ay, L.ankle.z), cTop = c.clone().add(V(0, -0.06, 0));
+            if (e.hub) {
+              // rigid carriage: shape taken at the first frame, then only turned about the post by the thigh's swing
+              const yaw = Math.atan2(td.z, td.x);
+              const rig = (this._rig = this._rig || [null, null]);
+              if (!rig[i]) rig[i] = { yaw, u: under.clone().sub(pv), c: cTop.clone().sub(pv), k: pk.clone().sub(pv), s: pk.clone().add(V(-0.03, -0.01, 0)).sub(pv) };
+              const rot = (v) => v.clone().applyAxisAngle(V(0, 1, 0), -(yaw - rig[i].yaw)).add(pv);
+              under = rot(rig[i].u); cTop = rot(rig[i].c); pk = rot(rig[i].k); rig[i].sNow = rot(rig[i].s);
+            }
+            if (e.hub) { arms[i](pv, under); (this._up = this._up || [0, 1].map(() => dynRod(g, 0.02, frameC)))[i](under, cTop); }
+            else arms[i](pv, cTop);
+            // foot peg under the ball of the foot, carried on a strut from the same pivot (it swings with the leg)
+            pegs[i](pk.clone().add(V(-0.03, 0, -sd * 0.04)), pk.clone().add(V(0.05, 0, sd * 0.04)));
+            const pkS = e.hub ? this._rig[i].sNow : pk.clone().add(V(-0.03, -0.01, 0));
+            if (e.hub) {
+              // strut drops straight down from the carriage arm, then runs forward under the foot to the peg
+              const corner = V(under.x, pkS.y, under.z);
+              (this._drp = this._drp || [0, 1].map(() => dynRod(g, 0.018, frameC)))[i](under, corner); struts[i](corner, pkS);
+            } else struts[i](pv, pkS);
+          });
+          if (stk) { const w = Math.abs(legs[1].knee.z - legs[0].knee.z); if (w0 === null) w0 = w;
+            stk.track(-Math.abs(w - w0) * 0.6); stkCab(V(e.stack.x, e.stack.top, e.stack.z), stk.top());
+            if (!this._rt) this._rt = stackRoute(g, e.stack.x, e.stack.z, e.stack.top, V(e.pivot[0], e.pivot[1], 0)); }
+        },
+      };
+    },
+    // Arm pads on levers (machine lateral raise): each lever turns about a front-to-back axle behind the shoulder, in line
+    // with the shoulder joint, carrying a pad on the outside of the upper arm and a handle in front. Placed from the arm
+    // the solver posed, so it stays on this body's own arm. `pivot` [x behind the shoulder]; `stack` as leverArms.
+    // Cable crossover station with low pulleys and single stirrup handles; each hand holds the cable from the opposite tower
+    // (`cross: true`), so the cables cross in front of the body. `pulley` [x, y, z] is the right tower's pulley (left mirrors z).
+    crossover(e) {
+      const g = new Group(); equipRoot.add(g);
+      const [PX, PY, PZ] = e.pulley, TOP = e.top || 2.2, C = '#2f3440';
+      const towers = [-1, 1].map((sd) => {
+        const z = sd * (PZ + 0.12);
+        for (const dx of [-0.2, 0.2]) rod(g, V(PX + dx, 0.03, z), V(PX + dx, TOP, z), 0.035, frameC);
+        rod(g, V(PX - 0.2, TOP, z), V(PX + 0.2, TOP, z), 0.035, frameC); rod(g, V(PX - 0.3, 0.03, z), V(PX + 0.3, 0.03, z), 0.04, frameC);
+        rod(g, V(PX, 0.03, z - sd * 0.25), V(PX, 0.03, z + sd * 0.0), 0.04, frameC);
+        const st = weightStack(g, PX, z + sd * 0.12, { ratio: 0.5 });   // half ratio: the long cable travel would run the plates into their top stop
+        const w = disc(g, 0.045, 0.025, 0, steelC); w.position.set(PX, PY, sd * PZ);
+        rod(g, V(PX, PY, sd * PZ), V(PX, PY, z), 0.02, frameC);
+        return { st, p: V(PX, PY, sd * PZ), up: rod(g, V(PX, PY, z), V(PX, TOP - 0.06, z), 0.0045, C), drop: dynRod(g, 0.0045, C), topW: V(PX, TOP - 0.06, z) };
+      });
+      rod(g, V(PX, TOP, -(PZ + 0.12)), V(PX, TOP, PZ + 0.12), 0.04, frameC);
+      const cabs = [0, 1].map(() => dynRod(g, 0.0045, C));
+      // stirrup handles: a rubber grip with a nylon strap from both ends to a steel ring, where the cable clips on
+      const GRIP = '#25282e', STRAP = '#3a3d44', HL = 0.07, APEX = 0.15;
+      const hs = [0, 1].map(() => { const h = new Group(); g.add(h); rod(h, V(0, 0, -HL), V(0, 0, HL), 0.019, GRIP); return h; });
+      const straps = [0, 1].map(() => [0, 1, 2, 3].map(() => dynRod(g, 0.007, STRAP)));
+      const rings = [0, 1].map(() => { const r = disc(g, 0.016, 0.006, 0, steelC); return r; });
+      const tw = (i) => towers[e.cross ? 1 - i : i];
+      return {
+        update(s) {
+          if (!s.hands) return;
+          s.hands.forEach((h, i) => { const T = tw(i); T.st.track(T.p.distanceTo(h) - APEX); T.drop(T.topW, T.st.top()); });
+        },
+        grips: (s) => s.hands.map((p, i) => ({ p, free: true, axis: V(0, 0, 1), apply: (a) => {
+          const d = a.clone().normalize(); hs[i].position.copy(p); hs[i].quaternion.setFromUnitVectors(V(0, 0, 1), d);
+          // the ring sits toward the pulley, square to the grip, so the strap forms a triangle around the back of the hand
+          const T = tw(i), toP = T.p.clone().sub(p); toP.addScaledVector(d, -toP.dot(d)).normalize();
+          const apex = p.clone().addScaledVector(toP, APEX);
+          // each strap leaves its end of the grip square to it (clear of the hand's edge), then turns in to the ring
+          [1, -1].forEach((sg, j) => { const e0 = p.clone().addScaledVector(d, sg * (HL - 0.004)), e1 = e0.clone().addScaledVector(toP, 0.09);
+            straps[i][2 * j](e0, e1); straps[i][2 * j + 1](e1, apex); });
+          rings[i].position.copy(apex); rings[i].quaternion.setFromUnitVectors(V(0, 1, 0), d);
+          cabs[i](T.p, apex);
+        } })),
+      };
+    },
+    // Single-handle cable station (one-arm pulldowns, pushdowns, raises): a tower with a weight stack, one pulley at `pulley`
+    // [x, y, z] and a stirrup handle in one hand (`side` 'l' | 'r'). `tower` [x, z]: where the tower stands.
+    cable1(e) {
+      const g = new Group(); equipRoot.add(g);
+      const P = V(...e.pulley), [TX, TZ] = e.tower || [P.x + 0.25, P.z], TOP = e.top || 2.15, C = '#2f3440';
+      for (const dz of [-0.2, 0.2]) rod(g, V(TX, 0.03, TZ + dz), V(TX, TOP, TZ + dz), 0.035, frameC);
+      rod(g, V(TX, TOP, TZ - 0.23), V(TX, TOP, TZ + 0.23), 0.035, frameC);
+      for (const dz of [-0.28, 0.28]) rod(g, V(TX - 0.28, 0.03, TZ + dz), V(TX + 0.28, 0.03, TZ + dz), 0.035, frameC);
+      const st = weightStack(g, TX, TZ, { ratio: 0.5 });
+      // arm from the tower carrying the pulley, then the cable over the top to the stack
+      const arm = V(TX, P.y, TZ); if (arm.distanceTo(P) > 0.03) rod(g, arm, P, 0.025, frameC);
+      { const w = disc(g, 0.045, 0.025, 0, steelC); w.position.copy(P); }
+      const yT = TOP - 0.06; rod(g, P, V(P.x, Math.max(yT, P.y), P.z), 0.0045, C);
+      if (yT > P.y + 0.05) { rod(g, V(P.x, yT, P.z), V(TX, yT, TZ), 0.0045, C); }
+      const drop = dynRod(g, 0.0045, C), cab = dynRod(g, 0.0045, C);
+      const GRIP = '#25282e', STRAP = '#3a3d44', HL = 0.065, APEX = 0.13;
+      const hs = new Group(); g.add(hs); rod(hs, V(0, 0, -HL), V(0, 0, HL), 0.018, GRIP);
+      const straps = [0, 1].map(() => dynRod(g, 0.007, STRAP)), ring = disc(g, 0.016, 0.006, 0, steelC);
+      const hi = e.side === 'l' ? 0 : 1;
+      return {
+        update(s) { if (!s.hands) return; st.track(P.distanceTo(s.hands[hi]) - APEX); drop(V(TX, yT, TZ), st.top()); },
+        grips: (s) => s.hands.map((p, i) => (i !== hi ? null : { p, free: true, axis: V(0, 0, 1), apply: (a) => {
+          const d = a.clone().normalize(); hs.position.copy(p); hs.quaternion.setFromUnitVectors(V(0, 0, 1), d);
+          const toP = P.clone().sub(p); toP.addScaledVector(d, -toP.dot(d)).normalize(); const apex = p.clone().addScaledVector(toP, APEX);
+          [1, -1].forEach((sg, j) => straps[j](p.clone().addScaledVector(d, sg * (HL - 0.004)), apex));
+          ring.position.copy(apex); ring.quaternion.setFromUnitVectors(V(0, 1, 0), d); cab(P, apex);
+        } })),
+      };
+    },
+    // Kettlebells: `n` bells (1 = one bell held in both hands by its handle, key `bar` = handle middle; 2 = one per hand, key
+    // `hand`). The bell body hangs from the handle along the key's `kb` direction ({l, r} for two), or along the arm when
+    // none is given (swing).
+    kettlebell(e) {
+      const KB = '#2f3440', R = e.r || 0.095, HW = e.hw || 0.075;
+      const mk = () => { const g = new Group(); equipRoot.add(g);
+        const body = new Group(); g.add(body); body.add(new Mesh(new SphereGeometry(R + OUT, 28, 20), outlineMat), new Mesh(new SphereGeometry(R, 28, 20), clayMat(KB)));
+        // handle: a bar across the top with two posts down into the bell
+        const bar = new Group(); g.add(bar); rod(bar, V(0, 0, -HW), V(0, 0, HW), 0.014, KB);
+        const posts = [dynRod(g, 0.013, KB), dynRod(g, 0.013, KB)];
+        return { g, body, bar, posts }; };
+      const bells = Array.from({ length: e.n || 1 }, mk);
+      const place = (b, h, axis, dir) => {
+        const ax = axis.clone().normalize(), d = dir.clone().addScaledVector(ax, -dir.dot(ax)).normalize();
+        b.bar.position.copy(h); b.bar.quaternion.setFromUnitVectors(V(0, 0, 1), ax);
+        const c = h.clone().addScaledVector(d, R + 0.075); b.body.position.copy(c);
+        [-1, 1].forEach((sg, j) => b.posts[j](h.clone().addScaledVector(ax, sg * HW), c.clone().addScaledVector(ax, sg * R * 0.55).addScaledVector(d, -R * 0.6)));
+      };
+      let last = null;
+      return {
+        update(s) { last = s; },
+        grips: (s) => {
+          if ((e.n || 1) === 1) {
+            const c = s.bar, sh = s.Sh.clone().add(s.front.clone().multiplyScalar(0.03)), dir = s.k.kb ? V(...s.k.kb) : c.clone().sub(sh).normalize();
+            place(bells[0], c, V(0, 0, 1), dir);
+            return [-1, 1].map((sd) => ({ p: c.clone().add(V(0, 0, sd * 0.042)), axis: V(0, 0, 1) }));
+          }
+          return s.hands.map((p, i) => ({ p, free: true, axis: V(0, 0, 1), apply: (a) => {
+            const kb = s.k.kb ? V(...(i ? s.k.kb.r : s.k.kb.l)) : V(0, -1, 0);
+            if (s.k.kb && i === 0) kb.z = -kb.z;   // authored for the right hand; mirrored for the left
+            place(bells[i], p, a, kb);
+          } }));
+        },
+      };
+    },
+    // Resistance bands: each band runs from a fixed anchor [x, y, z] to a hand (`hand` 0 | 1) or to the bar (`bar` z offset
+    // along it), drawn as a stretched strip; `handles`: the hands hold band handles (free grips).
+    band(e) {
+      const g = new Group(); equipRoot.add(g);
+      const strips = (e.bands || []).map(() => dynRod(g, e.w || 0.011, e.color || '#c9502c'));
+      // `under`: the band runs along the floor under the foot first (fixed points), then up from `a` to the bar or hand
+      for (const b of e.bands || []) if (b.under) { const pts = [b.a, ...b.under]; for (let k = 0; k < pts.length - 1; k++) rod(g, V(...pts[k]), V(...pts[k + 1]), e.w || 0.011, e.color || '#c9502c'); }
+      // `handles`: triangle (stirrup) handles: a foam grip with a strap from each end to a ring, the band clipped to the ring
+      const GRIP = '#25282e', STRAP = '#3a3d44', HL = 0.065, APEX = 0.13;
+      const hs = e.handles ? [0, 1].map(() => { const h = new Group(); g.add(h); rod(h, V(0, 0, -HL), V(0, 0, HL), 0.02, GRIP);
+        return { h, straps: [dynRod(g, 0.007, STRAP), dynRod(g, 0.007, STRAP)], ring: disc(g, 0.016, 0.006, 0, steelC), apex: null }; }) : null;
+      const draw = (s) => (e.bands || []).forEach((b, j) => {
+        let end = b.hand != null ? (s.hands ? s.hands[b.hand] : null) : s.bar ? s.bar.clone().add(V(0, 0, b.bar)) : null;
+        if (hs && b.hand != null && hs[b.hand].apex) end = hs[b.hand].apex;
+        if (end) strips[j](V(...b.a), end);
+      });
+      let cur = null;
+      return {
+        update(s) { cur = s; draw(s); },
+        grips: e.handles ? (s) => s.hands.map((p, i) => ({ p, free: true, axis: V(0, 0, 1), apply: (a) => {
+          const H = hs[i], d = a.clone().normalize(); H.h.position.copy(p); H.h.quaternion.setFromUnitVectors(V(0, 0, 1), d);
+          const b = (e.bands || []).find((x) => x.hand === i), A = b ? V(...b.a) : p.clone().add(V(0, 1, 0));
+          const toA = A.clone().sub(p); toA.addScaledVector(d, -toA.dot(d)).normalize();
+          H.apex = p.clone().addScaledVector(toA, APEX);
+          [1, -1].forEach((sg, j) => H.straps[j](p.clone().addScaledVector(d, sg * (HL - 0.004)), H.apex));
+          H.ring.position.copy(H.apex); H.ring.quaternion.setFromUnitVectors(V(0, 1, 0), d);
+          if (b) strips[(e.bands || []).indexOf(b)](A, H.apex);
+        } })) : undefined,
+      };
+    },
+    // A carriage that rides with the body (hack squat sled): parts given in the torso's own frame, origin at the hip joint,
+    // a = along the spine (toward the head), b = out from the back, z = to the right. `backPad` [a0, a1, width]: a pad placed
+    // against this body's own back depth; `handles` [a, b, z] (right side, left mirrors z): what the hands hold.
+    carriage(e) {
+      const g = new Group(); equipRoot.add(g); g.matrixAutoUpdate = false;
+      const C = COL();
+      for (const b of e.boxes || []) { const bx = box(g, b[3], b[4], b[5], C[b[6]] || b[6] || padC); bx.position.set(b[0], b[1], b[2]); }
+      for (const r of e.rods || []) rod(g, V(r[0], r[1], r[2]), V(r[3], r[4], r[5]), r[6] || 0.03, C[r[7]] || r[7] || frameC);
+      if (e.backPad) {
+        // the pad sits against the most prominent part of this body's back over its length (glutes or upper back), so no part sinks through
+        const [a0, a1, w] = e.backPad, T = B.torsoW || [], mid = (a0 + a1) / 2; let bd = T.length ? 0 : 0.11;
+        for (const r of T) if (r[0] >= a0 && r[0] <= a1) bd = Math.max(bd, r[3]);
+        if (window.__dbgPad) console.log('backPad', bd, T.map((r) => r.map((x) => +x.toFixed(3))));
+        const pad = box(g, a1 - a0, 0.07, w, padC); pad.position.set(mid, bd + 0.035 + (e.gap ?? 0.002), 0);
+        rod(g, V(mid, bd + 0.07, 0), V(mid, bd + 0.16, 0), 0.04, frameC);
+      }
+      const H_ = (e.handles || null);
+      const hs = H_ ? [0, 1].map(() => { const h = new Group(); equipRoot.add(h); rod(h, V(0, 0, -0.06), V(0, 0, 0.06), 0.016, steelC); return h; }) : null;
+      const M_ = new Matrix4();
+      let frameNow = null;
+      // `tethers`: rods from a fixed point [x, y, z] (world) to a point [a, b, z] on the carriage (hip thrust machine's lap-pad arms)
+      const teth = (e.tethers || []).map(() => dynRod(g.parent, e.tetherR || 0.026, e.tetherC || frameC));
+      // `stack` {x, z, top, k}: a weight stack whose selected plates rise as the carriage rises (hip thrust belt: the hips lift
+      // the belt, the cables lift the plates); the cable runs from a pulley at the top of the tower down to the top plate
+      const stk = e.stack ? weightStack(g.parent, e.stack.x, e.stack.z, { w: 0.16, d: 0.26, n: 12, k: 5, ratio: e.stack.k ?? 1 }) : null, stkCab = e.stack ? dynRod(g.parent, 0.005, '#2f3440') : null;   // tetherR/tetherC: thin cables instead of arms
+      return {
+        update(s) {
+          // the carriage's length along the spine follows this body's torso (shoulder pads sit on its own shoulders)
+          M_.makeBasis(s.ax.clone().multiplyScalar((B.torso - 0.05) / 0.43), s.back, V(0, 0, 1)).setPosition(s.H); g.matrix.copy(M_); g.matrixWorldNeedsUpdate = true;
+          frameNow = { H: s.H.clone(), ax: s.ax.clone(), back: s.back.clone() };
+          (e.tethers || []).forEach((t, j) => teth[j](V(t[0], t[1], t[2]), V(t[3], t[4], t[5]).applyMatrix4(M_)));
+          if (stk) { stk.track(s.H.y); stkCab(V(e.stack.x, e.stack.top, e.stack.z), stk.top()); }
+          if (e.track) e.track(s);
+        },
+        grips: H_ ? () => [-1, 1].map((sd) => ({ p: frameNow.H.clone().addScaledVector(frameNow.ax, H_[0] * (B.torso - 0.05) / 0.43).addScaledVector(frameNow.back, H_[1]).add(V(0, 0, sd * H_[2])), free: true, axis: V(0, 0, 1), apply: (a) => { const i = sd > 0 ? 1 : 0, p = frameNow.H.clone().addScaledVector(frameNow.ax, H_[0] * (B.torso - 0.05) / 0.43).addScaledVector(frameNow.back, H_[1]).add(V(0, 0, sd * H_[2])); hs[i].position.copy(p); hs[i].quaternion.setFromUnitVectors(V(0, 0, 1), a.clone().normalize()); } })) : undefined,
+      };
+    },
+    armPads(e) {
+      // one rigid lever per arm, turning about a front-to-back axle through the shoulder: the angle comes from where the key puts
+      // the hand; the pad, lever and handle are placed from that angle with this body's own arm lengths, and the hand grips the handle
+      const g = new Group(); equipRoot.add(g);
+      const pads = [0, 1].map(() => dynRod(g, 0.045, padC)), levers = [0, 1].map(() => dynRod(g, 0.026, frameC)), arms2 = [0, 1].map(() => dynRod(g, 0.022, frameC)), stubs = [0, 1].map(() => dynRod(g, 0.018, frameC));
+      const hubs = [0, 1].map(() => { const d = disc(g, 0.06, 0.05, 0, frameC); d.rotation.set(0, 0, Math.PI / 2); return d; });
+      const hs = [0, 1].map(() => { const h = new Group(); g.add(h); rod(h, V(0, 0, -0.06), V(0, 0, 0.06), 0.017, steelC); return h; });
+      const stk = e.stack ? weightStack(g, e.stack.x, e.stack.z, { w: 0.18, d: 0.26, n: 12, k: 5 }) : null, stkCab = e.stack ? dynRod(g, 0.005, '#2f3440') : null;
+      let a0 = null, F = [null, null];
+      const X = V(1, 0, 0), OFF = 0.05 + 0.045;
+      return {
+        update(s) {
+          if (!s.hands) return;
+          F = s.hands.map((p, i) => {
+            const sd = i ? 1 : -1;
+            const S = s.Sh.clone().addScaledVector(s.ax, -0.05).addScaledVector(s.front, B.shFwd ?? 0.035).add(V(0, 0, sd * B.shoulderZ));
+            const d = p.clone().sub(S); d.x = 0; const r = d.normalize(), n = r.clone().cross(X).normalize().multiplyScalar(sd);
+            const Lu = B.upperArm, E = S.clone().addScaledVector(r, Lu), H = E.clone().addScaledVector(X, B.forearm + (B.gripR || 0.072) * 0.85);
+            return { S, r, n, E, H, sd };
+          });
+          F.forEach((f, i) => {
+            const p0 = f.S.clone().addScaledVector(f.r, 0.4 * B.upperArm).addScaledVector(f.n, OFF), p1 = f.S.clone().addScaledVector(f.r, 0.92 * B.upperArm).addScaledVector(f.n, OFF);
+            pads[i](p0, p1);
+            const hub = f.S.clone().addScaledVector(X, e.pivot[0]); hubs[i].position.copy(hub);
+            levers[i](hub, hub.clone().addScaledVector(f.n, OFF).addScaledVector(f.r, 0.4 * B.upperArm));   // back of the lever: hub out to the pad's height
+            arms2[i](hub.clone().addScaledVector(f.n, OFF).addScaledVector(f.r, 0.4 * B.upperArm), p0);
+            // handle post: from the pad's elbow end forward beside the forearm to the bottom of the upright handle
+            // handle post: from the pad's elbow end to the bottom of the upright handle, below the fist (clear of the thumb)
+            stubs[i](p1, f.H.clone().addScaledVector(f.n, OFF).addScaledVector(X, -0.03)); hs[i].position.copy(f.H);   // ends beside the fist, outside the thumb
+          });
+          if (stk) { const ang = Math.atan2(F[1].r.z, -F[1].r.y); if (a0 === null) a0 = ang; stk.track(-Math.abs(ang - a0) * (e.stack.k || 0.3)); stkCab(V(e.stack.x, e.stack.top, e.stack.z), stk.top()); }
+        },
+        grips: (s) => F.map((f, i) => ({ p: f.H.clone(), free: true, axis: V(0, 0, 1), apply: (a) => hs[i].quaternion.setFromUnitVectors(V(0, 0, 1), a.clone().normalize()) })),
+      };
+    },
+    // Seated calf raise: a pad resting on top of both knees on a lever that turns about a fixed axle `pivot` [x, y]; a loading horn
+    // carries plates past the pad. The pad is placed on this body's own knees each frame (solved the same way as the legs), and the
+    // handles at its ends are what the hands hold.
+    kneeLever(e) {
+      const g = new Group(); equipRoot.add(g);
+      const PL = e.len || 0.16, PW = e.w || 0.42, PT = 0.07, HZ = PW / 2 + 0.045;
+      const pad = new Group(); g.add(pad); box(pad, PL, PT, PW, padC);
+      for (const sd of [-1, 1]) { rod(pad, V(-0.03, 0, sd * PW / 2), V(-0.03, 0, sd * HZ), 0.016, frameC); rod(pad, V(-0.09, 0, sd * HZ), V(0.09, 0, sd * HZ), 0.018, steelC); }
+      const arms = [-1, 1].map(() => dynRod(g, 0.024, frameC)), horn = dynRod(g, 0.024, steelC);
+      const hubs = [-1, 1].map((sd) => { const d = disc(g, 0.05, 0.05, 0, frameC); d.position.set(e.pivot[0], e.pivot[1], sd * (HZ + 0.05)); return d; });
+      const pl = new Group(); g.add(pl); (e.plates || [0.225]).forEach((r, k) => disc(pl, r, 0.045, k * 0.05, plateC));
+      const P = V(e.pivot[0], e.pivot[1], 0), G = e.grips;
+      // `grips` {x, z, h}: an upright handle on top of the pad at each side, held palms in
+      if (G) for (const sd of [-1, 1]) { rod(pad, V(G.x, PT / 2, sd * G.z), V(G.x, PT / 2 + G.h + 0.03, sd * G.z), 0.016, steelC); }
+      let L0 = null, c = V(), dir = V(1, 0, 0);
+      return {
+        update(s) {
+          const k = s.k, kn = [0, 1].map((i) => {
+            const side = i ? 1 : -1, hip = V(s.H.x, s.H.y, side * B.hipZ), an = s.ankles[i].clone(), d = an.clone().sub(hip), Lr = B.thigh + B.shin - 0.002;
+            if (d.length() > Lr) an.copy(hip).addScaledVector(d.normalize(), Lr);
+            return twoBone(hip, an, B.thigh, B.shin, k.kneePole ? sideVal(k.kneePole, i) : V(1, 0.1, 0), LEG_SOFT);
+          });
+          const m = kn[0].clone().add(kn[1]).multiplyScalar(0.5).setZ(0), tr = MB && MB.thighProf ? Math.max(MB.thighProf[4], MB.thighProf[5]) : 0.06;
+          const want = m.clone().add(V(-(e.back ?? 0.05), tr + PT / 2 + (e.gap ?? 0.004), 0));
+          const r = want.clone().sub(P); if (L0 === null) L0 = r.length();
+          dir = r.normalize(); c = P.clone().addScaledVector(dir, L0);
+          pad.position.copy(c); pad.rotation.z = 0;
+          [-1, 1].forEach((sd, j) => arms[j](V(P.x, P.y, sd * (HZ + 0.05)), c.clone().add(V(0, 0, sd * (HZ + 0.05)))));
+
+          const hEnd = c.clone().addScaledVector(dir.clone().setY(0).normalize(), e.horn || 0.42);
+          horn(c.clone().add(V(PL / 2, 0, 0)), hEnd);
+          pl.position.copy(hEnd).add(V(-0.06, 0, 0)); pl.quaternion.setFromUnitVectors(V(0, 0, 1), V(1, 0, 0));
+        },
+        grips: G ? () => [-1, 1].map((sd) => ({ p: c.clone().add(V(G.x, PT / 2 + G.h * 0.55, sd * G.z)), axis: V(0, -sd, 0) })) : undefined,
+      };
+    },
+    // 45 degree plate-loaded leg press. The sled follows the feet; hands hold the seat handles.
+    legPress45(e) {
+      const g = new Group(); equipRoot.add(g);
+      const R2 = Math.SQRT1_2, rail = V(R2, R2, 0), plateUp = V(-R2, R2, 0);
+      const H0 = V(...(e.hip || [0, 0.55]), 0), beta = rad(e.backrest || 45);
+      const AX = V(-Math.sin(beta), Math.cos(beta), 0), FRONT = V(Math.cos(beta), Math.sin(beta), 0);
+      const back = new Group(); g.add(back); box(back, 0.07, 0.78, 0.42, padC);
+      orient(back, FRONT, AX, H0.clone().addScaledVector(AX, 0.36).addScaledVector(FRONT, -0.135));
+      const seat = new Group(); g.add(seat); box(seat, 0.4, 0.07, 0.42, padC);
+      orient(seat, V(Math.cos(rad(18)), Math.sin(rad(18)), 0), V(-Math.sin(rad(18)), Math.cos(rad(18)), 0), H0.clone().add(V(0.06, -0.13, 0)));
+      for (const z of [-0.3, 0.3]) {
+        // Rails run parallel to the feet's path, 22 cm under the footplate surface.
+        const off = (e.feetOffset ?? 0.1) + 0.22;
+        const rA = H0.clone().addScaledVector(rail, 0.25).addScaledVector(plateUp, -off), rB = H0.clone().addScaledVector(rail, 1.55).addScaledVector(plateUp, -off);
+        const backBase = H0.clone().addScaledVector(AX, 0.5).addScaledVector(FRONT, -0.17);
+        rod(g, V(backBase.x - 0.1, 0.04, z), V(rB.x + 0.1, 0.04, z), 0.035, frameC);
+        rod(g, V(H0.x + 0.02, 0.04, z), V(H0.x + 0.06, H0.y - 0.17, z), 0.03, frameC);
+        rod(g, V(backBase.x, 0.04, z), V(backBase.x, backBase.y, z), 0.03, frameC);
+        rod(g, rA, rB, 0.03, steelC);
+        rod(g, V(rA.x, 0.04, z), rA, 0.03, frameC);
+        rod(g, V(rB.x, 0.04, z), rB, 0.035, frameC);
+      }
+      {
+        const backBase = H0.clone().addScaledVector(AX, 0.5).addScaledVector(FRONT, -0.17);
+        const rB = H0.clone().addScaledVector(rail, 1.55).addScaledVector(plateUp, -((e.feetOffset ?? 0.1) + 0.22));
+        rod(g, V(backBase.x - 0.1, 0.04, -0.3), V(backBase.x - 0.1, 0.04, 0.3), 0.035, frameC);
+        rod(g, V(rB.x + 0.1, 0.04, -0.3), V(rB.x + 0.1, 0.04, 0.3), 0.035, frameC);
+      }
+      const sled = new Group(); g.add(sled);
+      const plate = new Group(); sled.add(plate); box(plate, 0.035, 0.56, 0.62, '#9aa2ad');
+      orient(plate, rail, plateUp, rail.clone().multiplyScalar(0.0175));
+      for (const z of [-1, 1]) {
+        const base = rail.clone().multiplyScalar(0.12).addScaledVector(plateUp, -0.12);
+        rod(sled, base.clone().add(V(0, 0, z * 0.34)), base.clone().add(V(0, 0, z * 0.52)), 0.025, steelC);
+        (e.plates || [0.225, 0.2]).forEach((r, i) => { const d = disc(sled, r, 0.045, 0, plateC); d.position.copy(base).add(V(0, 0, z * (0.39 + i * 0.055))); });
+        const c0 = rail.clone().multiplyScalar(0.06).add(V(0, 0, z * 0.3));
+        rod(sled, c0.clone().addScaledVector(plateUp, 0.22), c0.clone().addScaledVector(plateUp, -0.22), 0.022, frameC);
+      }
+      const handle = H0.clone().add(V(0.02, -0.04, 0));
+      for (const z of [-1, 1]) {
+        rod(g, handle.clone().add(V(0, 0, z * 0.21)), handle.clone().add(V(0, 0, z * 0.37)), 0.016, steelC);
+        rod(g, handle.clone().add(V(0, 0, z * 0.37)), V(H0.x + 0.06, H0.y - 0.25, z * 0.3), 0.018, frameC);
+      }
+      const w = e.handleWidth || 0.27;
+      return {
+        update(s) { sled.position.copy(s.ankles[0]).add(s.ankles[1]).multiplyScalar(0.5).setZ(0).addScaledVector(rail, 0.085); },
+        grips: () => [-1, 1].map((sd) => ({ p: handle.clone().add(V(0, 0, sd * w)), axis: V(0, 0, 1) })),
+      };
+    },
+  };
+
+  // ---------- Exercise playback ----------
+  let EX = null, gripSrc = null;
+  const prevElbow = [V(0, -1, -1), V(0, -1, 1)];
+  const prevHinge = [V(0, 0, -1), V(0, 0, -1)], prevAxis = [V(0, 0, 1), V(0, 0, 1)];
+  const prevBDir = [V(1, 0, 0), V(1, 0, 0)], prevEW = [0, 0];
+  // Height of a raised platform the feet stand on (calf raise block), so the toes rest on its top.
+  let _bt = null, _btEx = null;
+  function blockTop() {
+    if (_btEx !== EX) { _btEx = EX; _bt = 0; for (const e of EX?.equipment || []) if (e.type === 'parts') { for (const b of e.boxes || []) if (b[7] === 'block') _bt = Math.max(_bt, b[1] + b[4] / 2); if (e.footTop) _bt = Math.max(_bt, e.footTop); } }   // `footTop`: the feet rest on this part's top (decline push-up bench)
+    return _bt;
+  }
+  // Seat settling: authored seat heights fit one body; a body whose hips or back sit higher above the joint floats over
+  // the seat. At load, measure the gap between the lowest trunk skin (torso and upper thighs) and the equipment surface
+  // straight below it over the rep, and lower the hips by it so the body rests on the pad (2 mm into the foam).
+  let seatDrop = 0, trunkIdx = null, trunkMB = null;
+  const _ray = new Raycaster(), _dn = V(0, -1, 0);
+  function settleSeat() {
+    seatDrop = 0;
+    if (!MB || !EX) return;
+    if (EX.settle === 'floor') {
+      // lying on the floor (superman): set this body's lowest skin on the floor over the rep (thicker bodies rise, thinner ones sink)
+      const v = V(); let lo = Infinity;
+      for (const u of [0, 0.5, 1]) { solve(u); scene.updateMatrixWorld(true);
+        for (let i = 0; i < MB.pos.length / 3; i += 4) lo = Math.min(lo, MB.mesh.getVertexPosition(i, v).applyMatrix4(MB.mesh.matrixWorld).y); }
+      if (lo !== Infinity) seatDrop = (lo + 0.002) / (B.scale || 1);
+      return;
+    }
+    const seated = (EX.equipment || []).some((e) => (e.type === 'bench' && !e.stand) || e.type === 'legPress45' || e.seat);
+    if (!seated || EX.keys.some((k) => k.anchor)) return;
+    if (trunkMB !== MB) {
+      trunkMB = MB; trunkIdx = [];
+      const si = MB.geo.attributes.skinIndex.array, P = MB.pos, R = MB.R;
+      for (let i = 0; i < P.length / 3; i += 2) {
+        const b = MB.names[si[i * 4]];
+        if (b === 'torso') { trunkIdx.push(i); continue; }
+        const m = /^uleg(\d)$/.exec(b); if (!m) continue;
+        const A = R[`uleg${m[1]}`], Bk = R[`lleg${m[1]}`], ab = Bk.clone().sub(A);
+        if (V(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]).sub(A).dot(ab) / ab.lengthSq() < 0.5) trunkIdx.push(i);
+      }
+    }
+    const surf = []; equipRoot.traverse((o) => { if (o.isMesh && o.material.uniforms && o.material.uniforms.uColor) surf.push(o); });
+    const v = V(); let gap = Infinity;
+    for (const u of [0, 0.25, 0.5, 0.75, 1]) {
+      solve(u); scene.updateMatrixWorld(true);
+      const pts = trunkIdx.map((i) => MB.mesh.getVertexPosition(i, v).applyMatrix4(MB.mesh.matrixWorld).clone()).sort((a, b) => a.y - b.y).slice(0, 40);
+      for (const p of pts) {
+        _ray.set(V(p.x, p.y + 0.04, p.z), _dn); _ray.far = 0.3;
+        const h = _ray.intersectObjects(surf, false).find((x) => x.face && x.face.normal.clone().transformDirection(x.object.matrixWorld).y > 0.8);
+        if (h) gap = Math.min(gap, p.y - h.point.y);
+      }
+    }
+    // only settle a body that floats (never lift one), and never by more than 5 cm
+    if (gap !== Infinity && gap > 0.004) seatDrop = Math.min(gap + 0.002, 0.05) / (B.scale || 1);
+  }
+  function load(ex, muscles) {
+    EX = ex;
+    const pri = new Set(muscles?.primary || []), sec = new Set(muscles?.secondary || []);
+    muscleOf = (m) => (pri.has(m) ? 1 : sec.has(m) ? 0.5 : 0);
+    buildBody();
+    equipRoot.clear();
+    EQ = (ex.equipment || []).map((e) => EQUIPMENT[e.type](e));
+    EQ.forEach((q) => q.init && q.init());
+    gripSrc = EQ.find((q) => q.grips) || null;
+    // one quiet pass through the rep (from the contracted end) so moving parts like weight stacks know their range
+    seatDrop = 0;
+    for (let j = 0; j <= 24; j++) solve(j / 24);
+    settleSeat();
+    const T = ex.tempo || [1.6, 0.3, 1.2, 0.6];
+    cycle = T.reduce((a, b) => a + b, 0);
+    target.set(...(ex.cam || [0, 0.8, 0]));
+  }
+  function setBuild(name, muscles) { B = BODIES[name]; world.scale.setScalar(B.scale); if (EX) load(EX, muscles); }
+
+  // Interpolate the key poses at progress u (0 = first key, 1 = last key).
+  function sample(u) {
+    const K = EX.keys;
+    let i = 0; while (i < K.length - 2 && u > K[i + 1].t) i++;
+    const a = K[i], b = K[Math.min(i + 1, K.length - 1)];
+    const f = b.t > a.t ? Math.min(Math.max((u - a.t) / (b.t - a.t), 0), 1) : 0;
+    // Smooth (Catmull-Rom) between keys so paths like a curl's arc stay round, not segmented.
+    // looping motions wrap round, so the curve keeps its speed through the first/last key instead of stopping there
+    // `walk`: a looping motion that travels (walking lunge): it restarts from the first pose, so the curve doesn't wrap round
+    const wrap = EX.loop && !EX.walk;
+    const k0 = wrap && i === 0 ? K[K.length - 2] : K[Math.max(i - 1, 0)], k3 = wrap && i + 2 > K.length - 1 ? K[1] : K[Math.min(i + 2, K.length - 1)];
+    const cr = (p0, p1, p2, p3, t) => 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t * t * t);
+    const mix = (k, d) => {
+      const va = a[k] ?? d, vb = b[k] ?? va;
+      if (typeof va === 'number') { const v0 = k0[k] ?? va, v3 = k3[k] ?? vb; return cr(v0, va, vb, v3, f); }
+      if (Array.isArray(va)) { const v0 = k0[k] ?? va, v3 = k3[k] ?? vb; return va.map((x, j) => cr(v0[j], x, vb[j], v3[j], f)); }
+      if (va && typeof va === 'object') {
+        // per-side values ({l, r}): smooth like the rest, so a stepping foot doesn't change speed abruptly at a key
+        const sd = (q) => { const v0 = (k0[k] && k0[k][q]) || va[q], v3 = (k3[k] && k3[k][q]) || vb[q]; return va[q].map((x, j) => cr(v0[j], x, vb[q][j], v3[j], f)); };
+        return { l: sd('l'), r: sd('r') };
+      }
+      return va;
+    };
+    const mix2 = (va, vb) => va.map((x, j) => lerp(x, vb[j], f));
+    return {
+      hip: mix('hip', [0, 0.95]), torso: mix('torso', 0), roll: mix('roll', 0),
+      ankle: mix('ankle', [0, 0.085, 0.15]), foot: mix('foot', 0),
+      hand: mix('hand', null), bar: mix('bar', null), shrug: mix('shrug', 0), barR: a.barR, armRef: a.armRef, air: mix('air', null), railX: a.railX, bellR: a.bellR, bellTouch: a.bellTouch,
+      kneePole: mix('kneePole', null), toeOut: mix('toeOut', 0), elbow: mix('elbow', [1, 0.3, 0.3]),
+      rel: a.rel, relax: a.relax, axisPull: a.axisPull, pw: a.pw != null ? mix('pw', 0) : null, head: mix('head', [0, 0]), wristExt: mix('wristExt', 0), gripRoll: mix('gripRoll', 0), elbowW: mix('elbowW', 0), grip: a.grip || 'pro', neuRef: a.neuRef, handAxis: a.handAxis ? ((h) => [h, h])(mix('handAxis', null)) : null,
+      // batch 2: flat palms on a surface [palm-facing xyz, fingers xyz] (right side; left mirrors z),
+      // contact hands keep their authored height, legs by angle [thigh deg from straight down toward the
+      // front, knee flex deg], a prop dumbbell position, and which point other bodies are anchored to.
+      flat: mix('flat', null), contact: a.contact, fkSide: a.fkSide, line: a.line, pivot: a.pivot, plant: a.plant, thumbC: a.thumbC, thumbZ: a.thumbZ, fist: a.fist, cup: a.cup, bulk: a.bulk, fill: a.fill, kb: a.kb ? mix('kb', null) : null, cupT: a.cupT, cupF: a.cupF, keepZ: a.keepZ, fk: mix('fk', null), bell: mix('bell', null), bellRel: mix('bellRel', null), bellAxis: mix('bellAxis', null), anchor: a.anchor, deltFade: a.deltFade, heelFloor: a.heelFloor, heelY: a.heelY, heelX: a.heelX,
+    };
+  }
+  const sideVal = (v, i) => {
+    if (v && !Array.isArray(v)) return V(...(i === 0 ? v.l : v.r));
+    const s = i === 0 ? -1 : 1; return V(v[0], v[1], v[2] * s);
+  };
+
+  // Keep the elbow (and the upper arm leading to it) outside the torso: if it would sink in, swing it
+  // outward around the shoulder-to-wrist line until it clears. Hand positions never change.
+  function clearElbow(E, S, W, H, ax, front, lat) {
+    const T = B.torsoW; if (!T || window.__noclr) return E;
+    const inside = (P) => {
+      const r = P.clone().sub(H), h = r.dot(ax);
+      let i = 0; while (i < T.length - 2 && h > T[i + 1][0]) i++;
+      const a = T[i], b = T[i + 1], f = Math.min(Math.max((h - a[0]) / (b[0] - a[0]), 0), 1);
+      if (h < T[0][0] - 0.05 || h > T[T.length - 1][0] + 0.02) return -1;
+      const hw = a[1] + (b[1] - a[1]) * f, fr = a[2] + (b[2] - a[2]) * f, bk = a[3] + (b[3] - a[3]) * f;
+      const c = (fr - bk) / 2, dpt = (fr + bk) / 2, R = 0.04;
+      const l = r.dot(lat), q = r.dot(front) - c;
+      // boxy cross-section (superellipse): a torso's back and sides are flatter than an ellipse
+      return 1 - Math.hypot(l / (hw + R), q / (dpt + R));   // > 0 means inside
+    };
+    const hit = (e) => inside(e);
+    if (hit(E) <= 0) return E;
+    // Push the elbow straight out to the side by the depth it sinks in, then re-solve the arm toward that
+    // point (smooth: the push grows and shrinks with the overlap, no searching or flipping).
+    const pen = hit(E);
+    const tgt = E.clone().addScaledVector(lat, pen * 0.22 + 0.01 * Math.min(pen / 0.05, 1));   // continuous at first contact (the old fixed 1 cm step made the elbow flicker)
+    const mid = S.clone().lerp(W, 0.5);
+    return twoBone(S, W, B.upperArm, B.forearm, tgt.sub(mid), ARM_SOFT);
+  }
+
+  function solve(u) {
+    const k = sample(u);
+    const JM = { legs: [], arms: [] };
+    // Straight body pivoting on the toes (pushups, plank): each body gets its own angle off the floor, so its
+    // shoulders sit as high as its own arms reach (authored on the male; arm lengths differ per body).
+    let authAxF = null;
+    if (k.line && B !== AUTHOR) {
+      // `pivot`: the body pivots on the knees instead of the toes (knee pushups)
+      const A = k.pivot || k.ankle, L0 = rad(90 - k.torso), d0 = Math.hypot(k.hip[0] - A[0], k.hip[1] - A[1]);
+      authAxF = { hip: V(k.hip[0], k.hip[1], 0), phi: rad(k.torso) };
+      const legR = k.pivot ? B.thigh / AUTHOR.thigh : (B.thigh + B.shin) / (AUTHOR.thigh + AUTHOR.shin), armR = (B.upperArm + B.forearm) / (AUTHOR.upperArm + AUTHOR.forearm);
+      const shY = (b, L, d) => A[1] + (d + b.torso - 0.05) * Math.sin(L) - (b.shFwd ?? 0.035) * Math.cos(L);
+      const handY = sideVal(k.hand, 1).y, target = handY + (shY(AUTHOR, L0, d0) - handY) * armR, d = d0 * legR;
+      let lo = -rad(40), hi = rad(60);   // negative: feet higher than the hands (decline push-up)
+      for (let it = 0; it < 40; it++) { const m = (lo + hi) / 2; if (shY(B, m, d) < target) lo = m; else hi = m; }
+      const L = (lo + hi) / 2;
+      k.torso = 90 - (L * 180) / Math.PI; k.hip = [A[0] + Math.cos(L) * d, A[1] + Math.sin(L) * d];
+      // kneeling (pivot on the knees): the thigh turns with the body, and the shin keeps its angle to the floor
+      if (k.pivot && k.fk) { const dd = ((L - L0) * 180) / Math.PI; k.fk = [k.fk[0] + dd, k.fk[1] + dd]; }
+    }
+    const phi = rad(k.torso);
+    let ax = V(Math.sin(phi), Math.cos(phi), 0), back = V(-Math.cos(phi), Math.sin(phi), 0), front = back.clone().negate();
+    const H = V(k.hip[0], k.hip[1], k.hip[2] || 0);
+    const Hauth = H.clone();   // hip as authored (on the author body), before any per-body adjustment
+    // Standing and hinging motions are authored on the male legs. On a shorter-legged build, pull the hips
+    // toward the feet in proportion so the knees keep the same bend instead of locking straight.
+    // (Seated and lying exercises keep the hips where the bench or machine puts them.)
+    const seated = (EX.equipment || []).some((e) => (e.type === 'bench' && !e.stand) || e.type === 'legPress45' || e.seat);
+    // seated or lying: this body sits down onto the seat or bench under it (measured at load by settleSeat)
+    if (((seated && !k.anchor) || EX.settle === 'floor') && seatDrop) H.y -= seatDrop;
+    // Feet flat on the floor: put the ankle joint at this body's ankle height (sole on the floor).
+    // Per-side ankles ({l, r}) for split stances: the lower foot is the one standing on the floor.
+    const split = !Array.isArray(k.ankle);
+    // `plant`: the foot that stays on the floor through a stepping move (lunges), so the reference never switches
+    // feet mid-rep; the floor correction then fades out smoothly for a foot lifting off or rising onto its toes.
+    // `pw` (0 = left foot, 1 = right): which foot other bodies are scaled toward, blended smoothly (walking lunge: the weight moves
+    // from the back foot to the front one while both are down, so the reference foot can't switch in one frame)
+    const floorAnk = split ? (k.pw != null ? [0, 1, 2].map((q) => lerp(k.ankle.l[q], k.ankle.r[q], Math.min(Math.max(k.pw, 0), 1))) : k.plant ? k.ankle[k.plant] : k.ankle.l[1] <= k.ankle.r[1] ? k.ankle.l : k.ankle.r) : k.ankle;
+    const ankleShift = B.ankleH != null && (k.plant || Math.abs(floorAnk[1] - 0.085) < 0.01) ? B.ankleH - 0.085 : 0;
+    if (ankleShift && k.plant) {
+      const sh_ = (a) => [a[0], a[1] + ankleShift * Math.min(Math.max(1 - (a[1] - 0.085) / 0.12, 0), 1), a[2]];
+      k.ankle = { l: sh_(k.ankle.l), r: sh_(k.ankle.r) };
+    } else if (ankleShift) {
+      const sh_ = (a) => (Math.abs(a[1] - 0.085) < 0.01 ? [a[0], a[1] + ankleShift, a[2]] : a);
+      k.ankle = split ? { l: sh_(k.ankle.l), r: sh_(k.ankle.r) } : sh_(k.ankle);
+    }
+    if (B !== AUTHOR && !seated && k.anchor !== 'shoulder' && k.anchor !== 'hands' && !k.line) {
+      const MB = AUTHOR, ratio = (B.thigh + B.shin) / (MB.thigh + MB.shin);
+      const A = V(floorAnk[0], floorAnk[1], 0);
+      H.x = A.x + (H.x - A.x) * ratio; H.y = A.y + (H.y - A.y) * ratio + ankleShift;
+    }
+    // Split stance on a shorter body: if a foot is out of the leg's reach, sit the hips down until both feet
+    // reach (rather than stretching the shin to the foot or sliding the planted foot).
+    if (split && !seated && !k.anchor && !k.line && !k.fk) {
+      // soft minimum (no kink as a leg reaches straight) and a little short of full length so the knee keeps a soft bend
+      const L = B.thigh + B.shin - 0.012, kS = 0.012, smin = (x, y) => Math.min(x, y) - kS * Math.log(1 + Math.exp(-Math.abs(x - y) / kS));
+      for (const [a, sd] of [[k.ankle.l, -1], [k.ankle.r, 1]]) {
+        const dx = a[0] - H.x, dz = a[2] - sd * B.hipZ, h2 = L * L - dx * dx - dz * dz;
+        if (h2 > 0) H.y = smin(H.y, a[1] + Math.sqrt(h2));
+      }
+    }
+    // Anchored at the shoulders (hip thrust: upper back on the bench edge): other bodies keep the authored
+    // shoulder position and hang their own torso length below it.
+    if (B !== AUTHOR && k.anchor === 'shoulder') {
+      const sh0 = (b) => ax.clone().multiplyScalar(b.torso - 0.05).addScaledVector(front, b.shFwd ?? 0.035);
+      H.copy(Hauth).add(sh0(AUTHOR)).sub(sh0(B));
+    }
+    if (B !== AUTHOR && k.anchor === 'hands') {
+      const MB = AUTHOR, armR = (B.upperArm + B.forearm + (B.gripR || 0.072)) / (MB.upperArm + MB.forearm + 0.072), legR = (B.thigh + B.shin) / (MB.thigh + MB.shin);
+      const g0 = k.bar ? V(k.bar[0], k.bar[1], 0) : V(k.hand[0], k.hand[1], 0);
+      const shOf = (b, h) => h.clone().addScaledVector(ax, b.torso - 0.05).addScaledVector(front, b.shFwd ?? 0.035);
+      const sh1 = g0.clone().add(shOf(MB, Hauth).sub(g0).multiplyScalar(armR));
+      H.copy(sh1).sub(shOf(B, V(0, 0, 0)));
+      const mv = (a) => { const r = V(a[0], a[1], 0).sub(Hauth).multiplyScalar(legR).add(H); return [r.x, r.y, a[2]]; };
+      k.ankle = split ? { l: mv(k.ankle.l), r: mv(k.ankle.r) } : mv(k.ankle);
+      // heels on the floor (inverted row): swing the straight body about the shoulders until the heels touch down
+      if (k.heelFloor && !split) {
+        // Heels planted at (heelX, floor): the straight body (this body's own torso + leg length, never stretched)
+        // pivots about them. The shoulder is where the circle round the heel meets the circle round the bar at this
+        // body's shoulder-to-bar distance, so the heels never slide as the body rows up and down.
+        const yT = (k.heelY || 0.085) + (B.ankleH != null ? B.ankleH - 0.085 : 0);
+        const toHip = H.clone().sub(sh1), dT = toHip.length(), legL = (B.thigh + B.shin) * 0.995, R0 = dT + legL;
+        // shorter bodies plant their heels proportionally closer to the bar, so the whole row stays the same shape
+        const A_ = AUTHOR, R0a = (A_.torso - 0.05) + (A_.thigh + A_.shin) * 0.995;
+        const hx = k.heelX != null ? g0.x + (k.heelX - g0.x) * (R0 / R0a) : (sh1.x + R0), dB = sh1.distanceTo(g0);
+        const dx = hx - g0.x, dy = yT - g0.y, D = Math.hypot(dx, dy), aa = (dB * dB - R0 * R0 + D * D) / (2 * D), hh = Math.sqrt(Math.max(dB * dB - aa * aa, 0));
+        const mx = g0.x + aa * dx / D, my = g0.y + aa * dy / D, p1 = V(mx + hh * dy / D, my - hh * dx / D, sh1.z), p2 = V(mx - hh * dy / D, my + hh * dx / D, sh1.z);
+        const cr = (q) => dx * (q.y - g0.y) - dy * (q.x - g0.x), shN = cr(p1) < cr(p2) ? p1 : p2;   // the side below the bar-to-heel line
+        const dirOld = toHip.clone().normalize(), dir = V(hx, yT, 0).sub(shN).setZ(0).normalize();
+        const d = Math.atan2(dir.y, dir.x) - Math.atan2(dirOld.y, dirOld.x);
+        H.copy(shN).addScaledVector(dir, dT); H.z = 0;
+        k.ankle = [hx, yT, k.ankle[2]];
+        k.torso -= (d * 180) / Math.PI; const p2_ = rad(k.torso);
+        ax = V(Math.sin(p2_), Math.cos(p2_), 0); back = V(-Math.cos(p2_), Math.sin(p2_), 0); front = back.clone().negate();
+        // keep the shoulder exactly on shN after the torso turns (hip = shoulder - torso offset)
+        H.copy(shN).sub(shOf(B, V(0, 0, 0)));
+      }
+    }
+    // Leg press: the feet sit on the sled at the authored knee bend, so scale the hip-to-foot reach to this
+    // body's leg length (otherwise shorter legs get stretched to reach the plate).
+    if (B !== AUTHOR && (EX.equipment || []).some((e) => e.type === 'legPress45')) {
+      const ratio = (B.thigh + B.shin) / (AUTHOR.thigh + AUTHOR.shin);
+      k.ankle = [H.x + (k.ankle[0] - H.x) * ratio, H.y + (k.ankle[1] - H.y) * ratio, k.ankle[2]];
+    }
+    const Sh = H.clone().addScaledVector(ax, B.torso);
+    const fo = front.clone().multiplyScalar(B.shFwd ?? 0.035);
+    const ankles = [0, 1].map((i) => sideVal(k.ankle, i));
+    const s = { H, ax, back, front, Sh, ankles, k, B, bellOff: null, bellRemap: null, bar: k.bar ? V(k.bar[0], k.bar[1], 0) : null, hands: k.hand ? [0, 1].map((i) => sideVal(k.hand, i)) : null };
+    // Motion files are authored on the male body. For other builds, hand and bar targets are moved with
+    // the shoulders and scaled to the arm length, so the elbows bend the same way on every body.
+    if (B !== AUTHOR && k.anchor !== 'hands') {
+      const MB = AUTHOR, ratio = (B.upperArm + B.forearm + (B.gripR || 0.072)) / (MB.upperArm + MB.forearm + 0.072);
+      // Targets are taken relative to the author's shoulder (at the authored hip) and re-placed relative to this
+      // body's shoulder (at its own, possibly lowered, hip).
+      const shAt = (b, z, h, a_ = ax, f_ = front) => h.clone().addScaledVector(a_, b.torso - 0.05).addScaledVector(f_, b.shFwd ?? 0.035).add(V(0, 0, z));
+      // (straight-body floor work re-angles the body, so the author's shoulder comes from the authored pose)
+      const authSh = (z) => (authAxF ? shAt(MB, z, authAxF.hip, V(Math.sin(authAxF.phi), Math.cos(authAxF.phi), 0), V(Math.cos(authAxF.phi), -Math.sin(authAxF.phi), 0)) : shAt(MB, z, Hauth));
+      const remap = (p, z) => shAt(B, z * B.shoulderZ / MB.shoulderZ, H).add(p.clone().sub(authSh(z)).multiplyScalar(ratio));
+      if (k.rel === 'hip') {
+        // targets that ride on the hips (hip thrust): keep them where they sit relative to the hips
+        const mv = (p) => p.clone().sub(Hauth).add(H);
+        if (s.hands) s.hands = s.hands.map(mv);
+        if (s.bar) s.bar = mv(s.bar);
+        if (k.bell) s.bellOff = H.clone().sub(Hauth);
+      } else {
+        s.remapPt = remap;
+        if (s.hands) s.hands = s.hands.map((p, i) => remap(p, (i ? 1 : -1) * MB.shoulderZ));
+        if (s.bar) { const z = s.bar.z; s.bar = remap(s.bar, 0); s.bar.z = z; }
+        if (k.bell) s.bellRemap = (b) => { const z = b.z; const r = remap(b, 0); r.z = z; return r; };
+      }
+    }
+    // `keepZ`: both hands on one object whose size doesn't change with the body (one dumbbell held overhead): keep the
+    // authored distance between the hands, or a narrower body's hands closed in on the handle
+    if (k.keepZ && s.hands && k.hand) s.hands.forEach((p, i) => { p.z = sideVal(k.hand, i).z; });
+    // Contact hands (palms on the floor or a bench) keep their authored height on every body.
+    if (s.hands && k.contact && k.hand) s.hands.forEach((p, i) => { p.y = sideVal(k.hand, i).y + (k.flat ? 0.012 : 0); });   // flat fingers rest on the floor, not in it
+    // Legs set by angle (machines, lying): thigh angle from straight down toward the front, knee flex
+    // bending the shin back. Each body uses its own segment lengths, so the knee lands on the machine pivot.
+    const fkKnee = [null, null];
+    if (k.fk) {
+      const ta = rad(k.fk[0]), sa = ta - rad(k.fk[1]);
+      [0, 1].forEach((i) => {
+        if (k.fkSide && 'lr'[i] !== k.fkSide) return;   // one leg by angle, the other reaches its ankle target
+        const z = (i ? 1 : -1) * B.hipZ;
+        const kn = V(H.x + Math.sin(ta) * B.thigh, H.y - Math.cos(ta) * B.thigh, z);
+        fkKnee[i] = kn; s.ankles[i] = kn.clone().add(V(Math.sin(sa) * B.shin, -Math.cos(sa) * B.shin, 0));
+      });
+      s.fkKnee = fkKnee;
+    }
+    if (k.bell) { s.bell = V(k.bell[0], k.bell[1], k.bell[2] || 0); if (s.bellOff) s.bell.add(s.bellOff); else if (s.bellRemap) s.bell = s.bellRemap(s.bell); }
+    // `bellRel`: the dumbbell is placed from where the hands are (its offset from the point between them), so on every body it
+    // sits in the palms the same way (remapping it on its own moved it relative to a smaller body's hands)
+    if (k.bellRel && s.hands) s.bell = s.hands[0].clone().add(s.hands[1]).multiplyScalar(0.5).add(V(...k.bellRel));
+    // A free bar (deadlifts, rows, curls) never sits inside the front of the hips or torso: at its height,
+    // keep it a bar radius plus the shorts and a little air in front of the body's front surface.
+    if (s.bar && B.torsoW && k.anchor !== 'hands') {
+      const T = B.torsoW, r = s.bar.clone().sub(H), h = r.dot(ax);
+      if (h > T[0][0] - 0.15 && h < T[T.length - 1][0]) {
+        let i = 0; while (i < T.length - 2 && h > T[i + 1][0]) i++;
+        const f = Math.min(Math.max((h - T[i][0]) / (T[i + 1][0] - T[i][0]), 0), 1);
+        const need = T[i][2] + (T[i + 1][2] - T[i][2]) * f + (k.barR ?? BAR_R) + (k.air ?? 0.02);   // `barR`: a padded bar sits further out
+        const have = r.dot(front);
+        if (have < need) s.bar.addScaledVector(front, need - have);
+      }
+    }
+    // Smith bar (key `railX`): it can only slide up and down its rails, so settle it vertically onto the body's
+    // front surface (touching it) at the rail position.
+    if (s.bar && k.railX != null && B.torsoW) {
+      const T = B.torsoW; s.bar.x = k.railX + (H.x - Hauth.x);   // rails sit over this body's own hips
+      for (let it = 0; it < 8; it++) {
+        const r = s.bar.clone().sub(H), h = r.dot(ax);
+        let i = 0; while (i < T.length - 2 && h > T[i + 1][0]) i++;
+        const f = Math.min(Math.max((h - T[i][0]) / (T[i + 1][0] - T[i][0]), 0), 1);
+        const need = T[i][2] + (T[i + 1][2] - T[i][2]) * f + (k.barR ?? BAR_R) + (k.air ?? 0.005);
+        s.bar.y += (need - r.dot(front)) / Math.max(front.y, 0.3);
+      }
+    }
+    // A dumbbell held against the body (goblet, hip thrust: key `bellR` = its radius) rests on the body's front
+    // surface: authored a little inside, it is pushed out to touch it; hands on it move with it.
+    if (s.bell && k.bellR && B.torsoW) {
+      const T = B.torsoW, r = s.bell.clone().sub(H), h = r.dot(ax);
+      let i = 0; while (i < T.length - 2 && h > T[i + 1][0]) i++;
+      const f = Math.min(Math.max((h - T[i][0]) / (T[i + 1][0] - T[i][0]), 0), 1);
+      const need = T[i][2] + (T[i + 1][2] - T[i][2]) * f + k.bellR + (k.air ?? 0.01), have = r.dot(front);
+      if (have < need || k.bellTouch) { const d = front.clone().multiplyScalar(need - have); s.bell.add(d); if (s.hands) s.hands.forEach((p) => p.add(d)); }
+    }
+    // Left hand mirrors the right across the body's midline (kept pointing +z so the grip stays right-handed).
+    if (k.handAxis) s.handAxis = k.handAxis.map((a, i) => (i ? V(a[0], a[1], a[2]) : V(-a[0], -a[1], a[2])));
+    EQ.forEach((q) => q.update(s));
+    const grips = gripSrc ? gripSrc.grips(s) : null;
+
+    place(P.torso, Sh.clone().addScaledVector(ax, -0.06).add(fo), H.clone().addScaledVector(ax, 0.16).add(fo), front);
+    if (P.top) place(P.top, Sh.clone().addScaledVector(ax, -0.06).add(fo), H.clone().addScaledVector(ax, 0.16).add(fo), front);
+    setFrame(P.pelvis, H.clone().addScaledVector(ax, 0.04).addScaledVector(front, 0.005), ax, front);
+    const perSide = (v, i) => (Array.isArray(v) ? v[i] : v);
+
+    [0, 1].forEach((i) => {
+      const side = i === 0 ? -1 : 1, lat = V(0, 0, side);
+      const fa = rad(perSide(k.foot, i)), to = rad(perSide(k.toeOut, i));
+      // Feet point forward, turned out by toeOut; knees track over the toes unless a pole is given.
+      const fDir = V(Math.cos(fa) * Math.cos(to), Math.sin(fa), side * Math.cos(fa) * Math.sin(to));
+      const fN = V(-Math.sin(fa) * Math.cos(to), Math.cos(fa), -side * Math.sin(fa) * Math.sin(to));
+      // Legs
+      const hip = V(H.x, H.y, side * B.hipZ), ankle = ankles[i];
+      if (!fkKnee[i]) { const d_ = ankle.clone().sub(hip), Lr = B.thigh + B.shin - 0.002; if (d_.length() > Lr) ankle.copy(hip).addScaledVector(d_.normalize(), Lr); }
+      const knee = fkKnee[i] || twoBone(hip, ankle, B.thigh, B.shin, k.kneePole ? sideVal(k.kneePole, i) : fDir.clone().add(V(0, 0.1, 0)), LEG_SOFT);
+      {
+        const la = ankle.clone().sub(hip).normalize(); let kf = knee.clone().sub(hip.clone().lerp(ankle, 0.5)); kf.addScaledVector(la, -kf.dot(la));
+        const bend = kf.length(); const fd = fDir.clone().addScaledVector(la, -fDir.dot(la)).normalize();
+        kf = bend > 1e-5 ? kf.normalize().multiplyScalar(Math.min(bend / 0.03, 1)).addScaledVector(fd, Math.max(0, 1 - bend / 0.03)) : fd;
+        JM.legs[i] = { hip, knee, ankle, fDir, fN, kneeFront: kf.normalize() };
+      }
+      const tdir = knee.clone().sub(hip).normalize(), qDir = sagFront(hip, knee).normalize();
+      place(P.thighs[i], hip, knee, qDir); dbgL[i] = { hip: hip.toArray(), knee: knee.toArray(), ankle: ankle.toArray() };
+      setFrame(P.quads[i], hip.clone().lerp(knee, 0.52).addScaledVector(qDir, B.quad * 0.32), qDir, tdir);
+      setFrame(P.hams[i], hip.clone().lerp(knee, 0.5).addScaledVector(qDir, -B.ham * 0.32), qDir.clone().negate(), tdir);
+      place(P.shins[i], knee, ankle, sagFront(knee, ankle));
+      const sd = ankle.clone().sub(knee).normalize(), calfDir = sagFront(knee, ankle).normalize().negate();
+      setFrame(P.calves[i], knee.clone().lerp(ankle, 0.3).addScaledVector(calfDir, B.calf * 0.17), calfDir, sd);
+      const onFoot = (a, h, z) => ankle.clone().addScaledVector(fDir, a).addScaledVector(fN, h).add(V(0, 0, side * z));
+      place(P.shoes[i], onFoot(-0.04, -0.035, 0.004), onFoot(0.15, -0.045, 0.03), fN);
+      place(P.soles[i], onFoot(-0.055, -0.069, 0.004), onFoot(0.165, -0.069, 0.032), fN);
+      setFrame(P.ankles[i], ankle, fN, fDir);
+      const thighBack = V(tdir.y, -tdir.x, 0).normalize();
+      const gDir = back.clone().multiplyScalar(0.8).addScaledVector(thighBack, 1.2).normalize();
+      setFrame(P.glutes[i], hip.clone().addScaledVector(lat, -0.035).addScaledVector(gDir, 0.045).addScaledVector(tdir, 0.06), gDir, ax);
+      // Torso detail
+      const shoulder = Sh.clone().addScaledVector(ax, -0.05 + (k.shrug || 0)).add(fo).addScaledVector(lat, B.shoulderZ);
+      setFrame(P.delts[i], shoulder, ax, front);
+      const C = B.chest;
+      setFrame(P.chest[i], Sh.clone().addScaledVector(ax, -C.at).add(fo).addScaledVector(front, C.depth).addScaledVector(lat, C.out),
+        front.clone().addScaledVector(lat, 0.15).addScaledVector(ax, 0.1), ax);
+      if (P.lats) setFrame(P.lats[i], Sh.clone().addScaledVector(ax, -0.13).add(fo).addScaledVector(back, 0.045).addScaledVector(lat, B.shoulderZ - 0.055),
+        back.clone().addScaledVector(lat, 0.8), ax.clone().addScaledVector(lat, 0.45));
+      // Arms: grip the equipment, or reach a free hand target.
+      const e = sideVal(k.elbow, i);
+      const pole = ax.clone().multiplyScalar(-e.x).addScaledVector(back, e.y).addScaledVector(lat, Math.abs(e.z) * (B.poleOut || 1));
+      // Grip is one of three fixed orientations relative to the body (key `grip`):
+      // 'pro' overhand (handle across the body), 'sup' underhand, 'neu' neutral (handle front to back).
+      // The handle is only tipped to stay square to the forearm, so the wrist never twists.
+      const hingeFor = (wristPt) => {
+        let h = wristPt.clone().sub(shoulder).cross(pole);
+        if (h.lengthSq() < 1e-8) h = prevHinge[i].clone();
+        return h.normalize();
+      };
+      const gripAxis = (fore) => {
+        const f = fore.clone().normalize();
+        let a;
+        if (k.grip === 'neu' && k.neuRef === 'frontUp') {
+          // Neutral grip with the thumbs leading forward when the arms hang and upward when they reach forward
+          // (straight-arm pulldowns): forward-and-up made square to the forearm, never ill-defined.
+          const r = front.clone().multiplyScalar(0.4).add(V(0, 1, 0));
+          a = r.addScaledVector(f, -r.dot(f));
+          if (a.lengthSq() < 1e-4) a = prevAxis[i].clone();
+          a.normalize().multiplyScalar(NEU_SIGN * side);
+        } else if (k.grip === 'neu' && (k.neuRef === 'ax' || k.neuRef === 'axNeg')) {
+          // Neutral grip with the handle along the spine (flyes: palms facing, thumbs toward the head)
+          a = ax.clone().addScaledVector(f, -ax.dot(f));
+          if (a.lengthSq() < 1e-4) a = prevAxis[i].clone();
+          a.normalize().multiplyScalar(NEU_SIGN * side * (k.neuRef === 'axNeg' ? -1 : 1));
+        } else if (k.grip === 'neu' && k.neuRef === 'palmIn') {
+          // Palms facing the midline whichever way the forearm points (overhead work): the handle is square to the
+          // forearm and to the side direction, so the palm never turns over as the forearm swings past horizontal.
+          a = f.clone().cross(V(0, 0, side));
+          if (a.lengthSq() < 1e-4) a = prevAxis[i].clone();
+          a.normalize().multiplyScalar(-NEU_SIGN);
+        } else if (k.neuRef === 'key' && k.handAxis) {
+          // handle direction set by the key (both hands; left mirrored), made square to the forearm
+          const h = k.handAxis[1], hv = i ? V(h[0], h[1], h[2]) : V(-h[0], -h[1], h[2]);   // mirrored for hand 0, as the props are
+          a = hv.addScaledVector(f, -hv.dot(f));
+          if (a.lengthSq() < 1e-4) a = prevAxis[i].clone();
+          a.normalize();
+        } else if (k.grip === 'neu' && k.neuRef === 'front') {
+          // Neutral grip with the handle running front-to-back (lateral raises): the body's forward direction,
+          // made square to the forearm. Never ill-defined while the forearm points out or down.
+          a = front.clone().addScaledVector(f, -front.dot(f));
+          if (a.lengthSq() < 1e-4) a = prevAxis[i].clone();
+          a.normalize().multiplyScalar(NEU_SIGN * side);
+        } else if (k.grip === 'neu') {
+          // Neutral: handle square to both the forearm and the elbow hinge (thumbs lead the movement).
+          a = f.clone().cross(hingeFor(shoulder.clone().addScaledVector(f, 0.3).add(prevElbow[i]).sub(shoulder))).normalize().multiplyScalar(NEU_SIGN * side);
+        } else {
+          a = V(0, 0, 1).addScaledVector(f, -f.z);
+          if (a.lengthSq() < 1e-4) a = prevAxis[i].clone();
+          a.normalize().multiplyScalar(k.grip === 'sup' ? -1 : 1);
+        }
+        // `axisPull` [x, y, z, k]: lean a free handle k of the way toward a world direction (dumbbell upright row: the handles stay
+        // nearer level across the body than square to the inward-sloping forearms, the wrists taking the rest as a sideways bend)
+        if (k.axisPull) { const ap = V(k.axisPull[0], k.axisPull[1], k.axisPull[2]); if (ap.dot(a) < 0) ap.negate(); a.lerp(ap, k.axisPull[3]).normalize(); }
+        // `gripRoll` (deg): turn the handle about the forearm (positive = toward supination on both hands)
+        if (k.gripRoll) a.applyAxisAngle(f, rad(k.gripRoll) * side * (window.__rollSign ?? 1));
+        return a;
+      };
+      let wrist, elbow, hinge, flatF = null;
+      if (grips && grips[i]) {
+        const gp = grips[i];
+        let w = prevElbow[i].clone().sub(gp.p);
+        let axis = gp.axis;
+        for (let it = 0; it < 12; it++) {
+          hinge = hingeFor(gp.p.clone().addScaledVector(w.clone().normalize(), 0.07));
+          const want = gripAxis(w.clone().negate());
+          if (gp.free) axis = want;
+          else axis = gp.axis.clone().multiplyScalar(k.grip === 'sup' ? -1 : 1);
+          wrist = handFrame(P.hands[i], gp.p, axis, w, k.wristExt);
+          elbow = twoBone(shoulder, wrist, B.upperArm, B.forearm, pole, ARM_SOFT);
+          w = elbow.clone().sub(wrist);
+        }
+        // Optional key `elbowW`: hold the elbows this many shoulder-widths apart (1 = straight under the
+        // shoulders) by rolling the elbow around the shoulder-to-wrist line; of the rolls that do it, take the
+        // one with the elbow furthest back. Hands don't move.
+        let target = elbow;
+        if (k.elbowW) {
+          const L = B.shoulderZ * k.elbowW, axisSW = wrist.clone().sub(shoulder).normalize(), v0 = elbow.clone().sub(shoulder);
+          const reach = B.upperArm + B.forearm + (B.gripR || 0.072), tol = (window.__tol || 0.02) * reach / 0.55;
+          // Smooth choice: minimise (width error / tol)^2 - backness, plus a small pull toward last frame's
+          // angle so the elbow can't hop between two equally good solutions.
+          let bestA = 0, bestC = 1e9;
+          for (let a = -rad(80); a <= rad(80); a += rad(0.5)) {
+            const p_ = v0.clone().applyAxisAngle(axisSW, a), pw = p_.clone().add(shoulder).sub(H);
+            // never narrower than the torso at the elbow's height (plus the arm's thickness)
+            let Lh = L;
+            if (B.torsoW) { const h = pw.dot(ax), T = B.torsoW; let i2 = 0; while (i2 < T.length - 2 && h > T[i2 + 1][0]) i2++;
+              const f2 = Math.min(Math.max((h - T[i2][0]) / (T[i2 + 1][0] - T[i2][0]), 0), 1); Lh = Math.max(L, T[i2][1] + (T[i2 + 1][1] - T[i2][1]) * f2 + 0.035); }
+            const v = Math.abs(pw.dot(lat) - Lh), bk = p_.dot(back) - 0.5 * Math.max(0, p_.dot(ax));
+            const c = (v / tol) ** 2 - 6 * bk / reach + ((a - prevEW[i]) / rad(12)) ** 2;
+            if (c < bestC) { bestC = c; bestA = a; }
+          }
+          prevEW[i] = bestA;
+          target = v0.clone().applyAxisAngle(axisSW, bestA).add(shoulder);
+        }
+        // Clear the torso once, after the grip has settled; then re-seat the hand on the moved forearm.
+        const cleared = clearElbow(target, shoulder, wrist, H, ax, front, lat);
+        if (cleared !== elbow) {
+          for (let it = 0; it < 2; it++) {
+            w = cleared.clone().sub(wrist);
+            wrist = handFrame(P.hands[i], gp.p, gp.free ? gripAxis(w.clone().negate()) : axis, w, k.wristExt);
+            const mid = shoulder.clone().lerp(wrist, 0.5);
+            elbow = twoBone(shoulder, wrist, B.upperArm, B.forearm, cleared.clone().sub(mid), ARM_SOFT);
+          }
+          if (gp.free) axis = gripAxis(elbow.clone().sub(wrist).negate());
+        }
+        prevElbow[i].copy(elbow);
+        if (gp.apply) gp.apply(axis);
+        dbgAxis[i] = axis;
+      } else if (k.flat && s.hands) {
+        // Flat palm pressed on a surface: the contact point is the middle of the palm; the wrist sits behind it
+        // (against the fingers' direction) and a palm's thickness off the surface.
+        const pn = V(k.flat[0], k.flat[1], k.flat[2] * side).normalize(), fd = V(k.flat[3], k.flat[4], k.flat[5] * side);
+        fd.addScaledVector(pn, -fd.dot(pn)).normalize();
+        wrist = s.hands[i].clone().addScaledVector(fd, -0.045).addScaledVector(pn, -0.016);
+        elbow = clearElbow(twoBone(shoulder, wrist, B.upperArm, B.forearm, pole, ARM_SOFT), shoulder, wrist, H, ax, front, lat);
+        hinge = hingeFor(wrist);
+        prevElbow[i].copy(elbow);
+        flatF = { pn, fd };
+        handFrame(P.hands[i], wrist.clone().addScaledVector(fd, 0.07), V(0, 0, 1), fd.clone().negate());
+        dbgAxis[i] = V(0, 0, 1);
+      } else {
+        wrist = s.hands ? s.hands[i] : shoulder.clone().addScaledVector(ax, -0.5);
+        // `relax`: a hand holding nothing (one-arm exercises, crunches) hangs open and relaxed, palm toward the body's midline;
+        // without it the hand was solved as if gripping an invisible handle (and slid along the forearm to clear it)
+        if (k.relax) { const fdr = wrist.clone().sub(twoBone(shoulder, wrist, B.upperArm, B.forearm, pole, ARM_SOFT)).normalize(), pnr = V(0, 0, -side).addScaledVector(fdr, -fdr.z * -side).normalize(); flatF = { pn: pnr.addScaledVector(fdr, -pnr.dot(fdr)).normalize(), fd: fdr }; }
+        elbow = clearElbow(twoBone(shoulder, wrist, B.upperArm, B.forearm, pole, ARM_SOFT), shoulder, wrist, H, ax, front, lat);
+        hinge = hingeFor(wrist);
+        handFrame(P.hands[i], wrist.clone().addScaledVector(wrist.clone().sub(elbow).normalize(), 0.07), gripAxis(wrist.clone().sub(elbow)), elbow.clone().sub(wrist));
+      }
+      prevHinge[i].copy(hinge);
+      if (grips && grips[i]) prevAxis[i].copy(dbgAxis[i]);
+      const Kw = radial(150, KNUCK(), 0).applyMatrix4(P.hands[i].g.matrix);
+      {
+        const org = V().setFromMatrixPosition(P.hands[i].g.matrix), pd = Kw.clone().sub(wrist).normalize();
+        const pn = org.clone().sub(wrist); pn.addScaledVector(pd, -pn.dot(pd)).normalize();
+        JM.arms[i] = flatF ? { shoulder, elbow, wrist, palmDir: flatF.fd, palmN: flatF.pn, flat: true, fist: !!k.fist, cup: !!k.cup, cupT: k.cupT, cupF: k.cupF, gripC: null, gripZ: null }
+          : { shoulder, elbow, wrist, palmDir: pd, palmN: pn, thumbSign: 1, thumbC: !!k.thumbC, thumbZ: k.thumbZ, gripC: org, gripZ: V().setFromMatrixColumn(P.hands[i].g.matrix, 2).normalize() };
+      }
+      dbgJ[i] = { shoulder: shoulder.toArray(), elbow: elbow.toArray(), wrist: wrist.toArray(), ax: ax.toArray(), knuckle: Kw.toArray(), grip: V().setFromMatrixPosition(P.hands[i].g.matrix).toArray(), axis: (dbgAxis[i] || V(0, 0, 1)).toArray() };
+      // Arm segments take their roll from the elbow's bend direction, so they never spin.
+      // Biceps face the forearm side of the elbow bend. Taken from the actual arm, not the pole key:
+      // press keys aim the pole along the upper arm, which left the old direction undefined (flicker).
+      const ua = elbow.clone().sub(shoulder).normalize();
+      const fore = wrist.clone().sub(elbow).normalize();
+      // Blend in a fixed anatomical direction so a nearly straight arm has a stable answer and the muscles turn
+      // smoothly as the elbow starts to bend. It matches where a slightly bent arm's biceps already face, so
+      // straightening never rolls the arm: forward below shoulder height, toward the head (and slightly back)
+      // as the upper arm rises overhead.
+      // With the arm reaching straight out in front of the chest (pushups, bench lockout) "forward" lines up with
+      // the arm itself, so the crease faces toward the head and in instead.
+      const el = Math.min(Math.max(ua.dot(ax) / 0.8, 0), 1), elS = el * el * (3 - 2 * el);
+      const af = Math.max(0, ua.dot(front)) ** 2;
+      let ref = front.clone().multiplyScalar(1 - elS * 1.3).addScaledVector(lat, -(elS + 0.3 * af)).addScaledVector(ax, 0.3 * af).normalize();
+      // `armRef` [front, out]: the direction this exercise's forearms bend toward, so a near-straight arm already
+      // faces the way it will bend (no roll as it starts to bend; e.g. narrow pushdowns bend forward and in)
+      if (k.armRef) ref = front.clone().multiplyScalar(k.armRef[0]).addScaledVector(lat, k.armRef[1]).addScaledVector(ax, k.armRef[2] || 0).normalize();
+      const fb = fore.clone().addScaledVector(ua, -fore.dot(ua));
+      const wRef = 0.05 + 0.7 * Math.max(0, 1 - fb.length() / 0.45) ** 2;
+      let bDir = fb.addScaledVector(ref.addScaledVector(ua, -ref.dot(ua)), wRef);
+      if (bDir.lengthSq() < 1e-6) bDir = prevBDir[i].clone();
+      bDir.normalize(); prevBDir[i].copy(bDir); dbgJ[i].bdir = bDir.toArray();
+      const poleN = bDir.clone().negate();
+      JM.arms[i].bDir = bDir.clone();
+      place(P.uArms[i], shoulder, elbow, poleN);
+      place(P.fArms[i], elbow, wrist, poleN);
+      const at = (t) => shoulder.clone().lerp(elbow, t);
+      setFrame(P.biceps[i], at(0.55).addScaledVector(bDir, B.biceps * 0.27), bDir, ua);
+      setFrame(P.triceps[i], at(0.42).addScaledVector(bDir, -B.triceps * 0.28), bDir.clone().negate(), ua);
+    });
+    s.JM = JM; EQ.forEach((q) => q.post && q.post(JM.legs, s));
+    // Head: upright gaze when the torso is upright-ish, otherwise in line with the spine.
+    // Blend smoothly from an upright gaze to a neutral spine as the torso tips forward (no snap at any angle).
+    const tw = Math.min(Math.max((Math.abs(k.torso) - 40) / 45, 0), 1), bw = tw * tw * (3 - 2 * tw);
+    let neckDir = ax.clone().add(V(0, 0.9, 0)).normalize().lerp(ax.clone().addScaledVector(front, 0.2).normalize(), bw).normalize();
+    // Optional head key [tilt back in degrees, pull back in meters], e.g. to clear a bar passing the face.
+    const hk = k.head || [0, 0];
+    if (hk[0]) neckDir = neckDir.clone().multiplyScalar(Math.cos(rad(hk[0]))).addScaledVector(back, Math.sin(rad(hk[0]))).normalize();
+    const neckBase = Sh.clone().addScaledVector(ax, 0.02).add(fo).addScaledVector(back, hk[1] * 0.5);
+    place(P.neck, neckBase, neckBase.clone().addScaledVector(neckDir, 0.1), front);
+    const hp = Sh.clone().addScaledVector(neckDir, 0.2).addScaledVector(front, lerp(0.025, 0.01, bw)).add(fo).addScaledVector(back, hk[1]);
+    setFrame(P.head, hp, neckDir, front);
+    if (P.hair) {
+      setFrame(P.hair, hp.clone().addScaledVector(back, 0.016).addScaledVector(neckDir, 0.01), neckDir, front);
+      const top = hp.clone().addScaledVector(neckDir, 0.045).addScaledVector(back, B.head * 0.95);
+      const hang = V(0, -0.15, 0).lerp(ax.clone().multiplyScalar(0.12).add(V(0, -0.06, 0)), bw);
+      place(P.pony, top, top.clone().addScaledVector(back, 0.05).add(hang), back);
+    }
+    shadow.position.set(H.x * B.scale, 0.001, 0);
+    if (MB) {
+      const { headM, rest } = MB.pose({ H, ax, front, neckDir, B, floorY: blockTop(), shrug: k.shrug || 0, deltFade: !!k.deltFade, bulk: k.bulk || null, fill: k.fill ?? null, ...JM });
+      if (P.pony) {
+        // Ponytail hangs from the back of the mesh head.
+        // high ponytail gathered at the crown/back of the head with a teal tie, hanging down past the nape
+        const top = rest.head.clone().add(V(-0.098, 0.112, 0)).applyMatrix4(headM);
+        const hb = V(-1, 0, 0).transformDirection(headM), hu = V(0, 1, 0).transformDirection(headM);
+        // gravity: the tail hangs down from the back of the head in any pose (bent over, prone, lying)
+        const hang = V(0, -0.2, 0).addScaledVector(hb.clone().setY(0), 0.045);
+        const root = top.clone().addScaledVector(hb, 0.035).addScaledVector(hu, 0.01);
+        let tip = root.clone().addScaledVector(hb, 0.04).add(hang);
+        // lying down: the tail rests on the floor instead of hanging through it
+        if (tip.y < 0.03) {
+          const L = tip.distanceTo(root), dy = Math.max(root.y - 0.03, 0);
+          let h = tip.clone().sub(root).setY(0); if (h.lengthSq() < 1e-6) h = hb.clone().setY(0); if (h.lengthSq() < 1e-6) h.set(-1, 0, 0);
+          tip = root.clone().addScaledVector(h.normalize(), Math.sqrt(Math.max(L * L - dy * dy, 0.0025))); tip.y = 0.03;
+        }
+        place(P.pony, root, tip, hb);
+        if (P.tie) { place(P.tie, top.clone().addScaledVector(hb, 0.018), top.clone().addScaledVector(hb, 0.034), hu); P.tie.meshes.forEach((m) => { m.visible = true; }); }
+        P.pony.meshes.forEach((m) => { m.visible = true; });
+      }
+    }
+  }
+
+  // ---------- Floor, camera, loop ----------
+  const sh = document.createElement('canvas'); sh.width = sh.height = 128;
+  const sg = sh.getContext('2d'), sgr = sg.createRadialGradient(64, 64, 4, 64, 64, 64);
+  sgr.addColorStop(0, 'rgba(0,0,0,0.3)'); sgr.addColorStop(1, 'rgba(0,0,0,0)');
+  sg.fillStyle = sgr; sg.fillRect(0, 0, 128, 128);
+  const shadow = new Mesh(new PlaneGeometry(1.8, 1.2), new MeshBasicMaterial({ map: new CanvasTexture(sh), transparent: true, depthWrite: false }));
+  shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
+  const grid = new GridHelper(5, 20, 0x8892a0, 0x8892a0);
+  grid.material.transparent = true; grid.material.opacity = 0.16; scene.add(grid);
+
+  const target = V(0, 0.8, 0);
+  const VIEWS = { front: [1, 0.25, 0.02], side: [0.12, 0.25, 1], threeq: [1, 0.45, 1] };
+  let view = 'threeq';
+  function setView(k) {
+    view = k; controls.target.copy(target).multiplyScalar(B.scale);
+    const tan = Math.tan((camera.fov * Math.PI) / 360);
+    const span = EX?.span || 1.0;
+    const d = Math.min(8, Math.max(2.6, span / (tan * Math.max(camera.aspect, 0.3))));
+    camera.position.copy(controls.target).add(V(...VIEWS[k]).normalize().multiplyScalar(d));
+    controls.update();
+  }
+  function resize() {
+    const w = wrap.clientWidth, h = wrap.clientHeight;
+    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  }
+  new ResizeObserver(resize).observe(wrap);
+
+  let cycle = 3.7, clock = 0, last = performance.now(), pulse = 0, speed = 1, playing = true;
+  const ease = (x) => (x < 0.5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2);
+  function phase(t) {
+    const [dn, bt, upT, tp] = EX.tempo || [1.6, 0.3, 1.2, 0.6];
+    // `loop`: a one-way cycle (the last key is the first pose again), played 0 -> 1 and round again; key spacing sets the pace
+    if (EX.loop) { const c = dn + bt + upT + tp; return { u: (t % c) / c, effort: 0.8 }; }
+    t %= dn + bt + upT + tp;
+    if (t < dn) return { u: ease(t / dn), effort: 0.45 };
+    t -= dn; if (t < bt) return { u: 1, effort: 0.7 };
+    t -= bt; if (t < upT) return { u: 1 - ease(t / upT), effort: 1 };
+    return { u: 0, effort: 0.25 };
+  }
+  function frame(now) {
+    const dt = Math.min((now - last) / 1000, 0.05); last = now;
+    if (EX) {
+      if (playing) clock += dt * speed;
+      const ph = window.__dbg.forceU != null ? { u: window.__dbg.forceU, effort: 1 } : phase(clock);
+      pulse += (ph.effort - pulse) * Math.min(1, dt * 6);
+      shared.uPulse.value = pulse;
+      solve(ph.u);
+    }
+    controls.update();
+    renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+  }
+  resize();
+  requestAnimationFrame(frame);
+
+  return {
+    show(ex, muscles) { clock = 0; load(ex, muscles); setView(view); },
+    setBuild, setView,
+    setMuscles(on) { shared.uOn.value = on ? 1 : 0; },
+    setPlaying(p) { playing = p; }, setSpeed(s) { speed = s; },
+    resetRotate() { controls.autoRotate = false; },
+  };
+}

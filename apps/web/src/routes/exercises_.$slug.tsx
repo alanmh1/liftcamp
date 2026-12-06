@@ -69,6 +69,16 @@ import { CatalogHeader } from "@/components/catalog/CatalogHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ExerciseAnimation } from "@/components/ExerciseAnimation";
 import { DetailHeader } from "@/components/catalog/v2/DetailHeader";
+import { ExerciseDemo } from "@/components/catalog/v2/ExerciseDemo";
+import { ShortCard } from "@/components/catalog/v2/ShortCard";
+import { shortIsLive } from "@/lib/youtube-short";
+import {
+  demoDurationSeconds,
+  demoUploadDate,
+  demoVideoDescription,
+  demoVideoTitle,
+  exerciseDemo,
+} from "@/lib/exercise-demos";
 import { EXERCISE_ART_HEIGHT, EXERCISE_ART_WIDTH, exerciseArtUrl } from "@/lib/exercise-art";
 import { NewToThisCard } from "@/components/catalog/v2/NewToThisCard";
 import { MusclesWorked } from "@/components/catalog/v2/MusclesWorked";
@@ -410,6 +420,25 @@ export const Route = createFileRoute("/exercises_/$slug")({
       });
     }
 
+    // The rendered 3D loop, self-hosted. The YouTube Short gets no markup:
+    // this stays the page's one video.
+    const demo = exerciseDemo(ex.slug);
+    if (demo) {
+      scripts.push({
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "VideoObject",
+          name: demoVideoTitle(ex.name),
+          description: demoVideoDescription(ex.name),
+          thumbnailUrl: demo.poster("male"),
+          contentUrl: demo.video("male"),
+          uploadDate: demoUploadDate(demo),
+          duration: `PT${demoDurationSeconds(demo)}S`,
+        }),
+      });
+    }
+
     const meta = [
       { title },
       { name: "description", content: description },
@@ -449,7 +478,20 @@ export const Route = createFileRoute("/exercises_/$slug")({
 
     return {
       meta,
-      links: [{ rel: "canonical", href: url }],
+      links: [
+        { rel: "canonical", href: url },
+        // The server HTML always shows the Male poster, so that one paints first.
+        ...(demo
+          ? [
+              {
+                rel: "preload",
+                as: "image",
+                href: demo.poster("male"),
+                fetchPriority: "high" as const,
+              },
+            ]
+          : []),
+      ],
       scripts,
     };
   },
@@ -638,6 +680,8 @@ function ExerciseDetail({
   const steps = parseSteps(ex.description);
   const updated = latestDay(ex.updated_at, notes?.updated_at);
   const strength = strengthPageForExercise(ex.id);
+  const demo = exerciseDemo(ex.slug);
+  const short = shortIsLive(ex) ? ex.youtube_short_id : null;
 
   return (
     <div
@@ -654,6 +698,7 @@ function ExerciseDetail({
           equipment={ex.equipment ? formatEquipmentLabel(ex.equipment) : null}
           muscles={ex}
           art={exerciseArtUrl(ex.slug)}
+          demo={demo && <ExerciseDemo slug={ex.slug} name={ex.name} demo={demo} />}
           breadcrumb={
             <nav aria-label="Breadcrumb" className="text-[13px] text-muted-foreground">
               <Link to="/exercises" className="underline-offset-4 hover:underline">
@@ -764,6 +809,7 @@ function ExerciseDetail({
                     </li>
                   ))}
                 </ol>
+                {short && <ShortCard videoId={short} name={ex.name} />}
               </>
             )}
           </div>

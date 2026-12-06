@@ -43,3 +43,10 @@ supabase/.temp/
 
 apps/mobile/build-*.ipa
 apps/mobile/build-*.apk
+
+# 3D demo render tool (tools/exercise-3d): the gallery build, the renders,
+# and the scratch package that installs Playwright for it.
+tools/exercise-3d/gallery.html
+tools/exercise-3d/out/
+tools/exercise-3d/package.json
+tools/exercise-3d/package-lock.json

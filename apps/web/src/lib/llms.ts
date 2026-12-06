@@ -11,7 +11,7 @@ import { REGIONS, REGION_MUSCLES } from "./muscle-regions";
 import { submusclePageFor } from "./submuscle-pages";
 import { EQUIPMENT_PAGES } from "./equipment-pages";
 import { firstSentence } from "./exercise-meta";
-import { EXERCISE_NOTES, GUIDE_NOTES, ROUTINE_NOTES } from "./llms-notes";
+import { EXERCISE_DEMOS_NOTE, EXERCISE_NOTES, GUIDE_NOTES, ROUTINE_NOTES } from "./llms-notes";
 import { ALTERNATIVES_PAGES, alternativesPath } from "./exercise-alternatives";
 import { PLATE_CALCULATOR } from "./plate-calculator";
 import { COMPARE_PAGES } from "./compare-pages";
@@ -182,7 +182,14 @@ export function llmsTxt(catalog: SeoCatalog, guides: LlmsGuide[]): string {
   );
 
   const explained = indexedExercises(catalog.exercises);
-  out.push("## Exercise library", "", libraryIntro(catalog.exercises.length, explained.length), "");
+  out.push(
+    "## Exercise library",
+    "",
+    libraryIntro(catalog.exercises.length, explained.length),
+    "",
+    EXERCISE_DEMOS_NOTE,
+    "",
+  );
   out.push(
     "Browse",
     "",

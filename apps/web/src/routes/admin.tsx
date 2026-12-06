@@ -24,6 +24,7 @@ import {
 } from "@/components/admin/SortableHeader";
 import { useServerFn } from "@tanstack/react-start";
 import { FeatureFlagsSection } from "@/components/admin/FeatureFlagsSection";
+import { YouTubeShortsSection } from "@/components/admin/YouTubeShortsSection";
 import { toAdminDate } from "@/lib/admin-dates";
 import {
   ACTION_LABELS,
@@ -1989,6 +1990,8 @@ function AdminPage() {
           <ProAccessSection />
 
           <FeatureFlagsSection />
+
+          <YouTubeShortsSection />
 
           <DeleteUserSection />
 

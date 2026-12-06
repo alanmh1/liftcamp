@@ -6,6 +6,7 @@ import {
   FALLBACK_IMAGE,
   routineArtByProgram,
   type Database,
+  type Json,
   type RoutineImageKey,
   type TemplateRow,
 } from "@liftcamp/shared";
@@ -34,7 +35,7 @@ function publicClient() {
 // catalog fields they render, even though every column on `exercises` is
 // world-safe today.
 const EXERCISE_COLUMNS =
-  "id, slug, name, primary_muscle, all_primary_muscles, secondary_muscles, equipment, mechanic, force, level, category, description, image_url, image_url_2, gif_url, gif_url_sm, is_unilateral, sub_muscles, created_at, updated_at";
+  "id, slug, name, primary_muscle, all_primary_muscles, secondary_muscles, equipment, mechanic, force, level, category, description, image_url, image_url_2, gif_url, gif_url_sm, is_unilateral, sub_muscles, youtube_short_id, youtube_short_published_at, created_at, updated_at";
 
 export type PublicExercise = {
   id: string;
@@ -56,6 +57,10 @@ export type PublicExercise = {
   is_unilateral: boolean;
   /** Sub-muscle keys (shared sub-muscles.ts), most emphasized first. Usually empty. */
   sub_muscles: string[] | null;
+  /** The exercise's YouTube Short, set from /admin. Null until posted. */
+  youtube_short_id: string | null;
+  /** When the Short goes public. The page shows the Short card only after it. */
+  youtube_short_published_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -72,6 +77,39 @@ export const getPublicExerciseBySlug = createServerFn({ method: "GET" })
       .maybeSingle();
     if (error) throw error;
     return (row as PublicExercise | null) ?? null;
+  });
+
+/** Splits a `|` list column into trimmed, non-empty names. */
+function splitMuscles(list: string | null): string[] {
+  return (list ?? "")
+    .split("|")
+    .map((m) => m.trim())
+    .filter((m) => m.length > 0);
+}
+
+export type ExerciseMotion = { motion: Json; primary: string[]; secondary: string[] };
+
+// The 3D viewer's motion, fetched only when someone taps Rotate in 3D. Kept
+// out of EXERCISE_COLUMNS so the motion never rides along in a page's loader
+// payload.
+export const getExerciseMotion = createServerFn({ method: "GET" })
+  .inputValidator((data) => z.object({ slug: z.string().min(1).max(120) }).parse(data))
+  .handler(async ({ data }): Promise<ExerciseMotion | null> => {
+    const supabase = publicClient();
+    const { data: row, error } = await supabase
+      .from("exercises")
+      .select("motion, primary_muscle, all_primary_muscles, secondary_muscles")
+      .is("owner_id", null)
+      .eq("slug", data.slug)
+      .not("motion", "is", null)
+      .maybeSingle();
+    if (error) throw error;
+    if (!row?.motion) return null;
+    return {
+      motion: row.motion,
+      primary: splitMuscles(row.all_primary_muscles || row.primary_muscle),
+      secondary: splitMuscles(row.secondary_muscles),
+    };
   });
 
 // Legacy-id lookup: only used to 301 the pre-slug UUID URLs onto their slug.

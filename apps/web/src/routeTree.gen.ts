@@ -20,6 +20,7 @@ import { Route as McpRouteImport } from './routes/mcp'
 import { Route as PlateCalculatorRouteImport } from './routes/plate-calculator'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RoutinesRouteImport } from './routes/routines'
+import { Route as SitemapVideoDotxmlRouteImport } from './routes/sitemap-video[.]xml'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as StrengthStandardsRouteImport } from './routes/strength-standards'
 import { Route as TermsRouteImport } from './routes/terms'
@@ -89,6 +90,11 @@ const PrivacyRoute = PrivacyRouteImport.update({
 const RoutinesRoute = RoutinesRouteImport.update({
   id: '/routines',
   path: '/routines',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapVideoDotxmlRoute = SitemapVideoDotxmlRouteImport.update({
+  id: '/sitemap-video.xml',
+  path: '/sitemap-video.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
@@ -181,6 +187,7 @@ export interface FileRoutesByFullPath {
   '/plate-calculator': typeof PlateCalculatorRoute
   '/privacy': typeof PrivacyRoute
   '/routines': typeof RoutinesRoute
+  '/sitemap-video.xml': typeof SitemapVideoDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/strength-standards': typeof StrengthStandardsRoute
   '/terms': typeof TermsRoute
@@ -209,6 +216,7 @@ export interface FileRoutesByTo {
   '/plate-calculator': typeof PlateCalculatorRoute
   '/privacy': typeof PrivacyRoute
   '/routines': typeof RoutinesRoute
+  '/sitemap-video.xml': typeof SitemapVideoDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/strength-standards': typeof StrengthStandardsRoute
   '/terms': typeof TermsRoute
@@ -238,6 +246,7 @@ export interface FileRoutesById {
   '/plate-calculator': typeof PlateCalculatorRoute
   '/privacy': typeof PrivacyRoute
   '/routines': typeof RoutinesRoute
+  '/sitemap-video.xml': typeof SitemapVideoDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/strength-standards': typeof StrengthStandardsRoute
   '/terms': typeof TermsRoute
@@ -268,6 +277,7 @@ export interface FileRouteTypes {
     | '/plate-calculator'
     | '/privacy'
     | '/routines'
+    | '/sitemap-video.xml'
     | '/sitemap.xml'
     | '/strength-standards'
     | '/terms'
@@ -296,6 +306,7 @@ export interface FileRouteTypes {
     | '/plate-calculator'
     | '/privacy'
     | '/routines'
+    | '/sitemap-video.xml'
     | '/sitemap.xml'
     | '/strength-standards'
     | '/terms'
@@ -324,6 +335,7 @@ export interface FileRouteTypes {
     | '/plate-calculator'
     | '/privacy'
     | '/routines'
+    | '/sitemap-video.xml'
     | '/sitemap.xml'
     | '/strength-standards'
     | '/terms'
@@ -353,6 +365,7 @@ export interface RootRouteChildren {
   PlateCalculatorRoute: typeof PlateCalculatorRoute
   PrivacyRoute: typeof PrivacyRoute
   RoutinesRoute: typeof RoutinesRoute
+  SitemapVideoDotxmlRoute: typeof SitemapVideoDotxmlRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   StrengthStandardsRoute: typeof StrengthStandardsRoute
   TermsRoute: typeof TermsRoute
@@ -447,6 +460,13 @@ declare module '@tanstack/react-router' {
       path: '/routines'
       fullPath: '/routines'
       preLoaderRoute: typeof RoutinesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap-video.xml': {
+      id: '/sitemap-video.xml'
+      path: '/sitemap-video.xml'
+      fullPath: '/sitemap-video.xml'
+      preLoaderRoute: typeof SitemapVideoDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sitemap.xml': {
@@ -569,6 +589,7 @@ const rootRouteChildren: RootRouteChildren = {
   PlateCalculatorRoute: PlateCalculatorRoute,
   PrivacyRoute: PrivacyRoute,
   RoutinesRoute: RoutinesRoute,
+  SitemapVideoDotxmlRoute: SitemapVideoDotxmlRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   StrengthStandardsRoute: StrengthStandardsRoute,
   TermsRoute: TermsRoute,
