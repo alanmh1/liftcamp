@@ -94,7 +94,9 @@ export const Route = createFileRoute("/routines_/$slug")({
     // program names cost characters for nothing. Longest form that fits in 60
     // wins; the brand goes first, then "Workout", then the suffix.
     const name = loaderData.program.replace(/ \/ /g, " ").replace(/,/g, "");
+    // A hand-written title (routine-guides.json) wins over the built one.
     const title =
+      copy.title ??
       [
         `Free ${name} Workout Routine ${copy.titleSuffix} | LiftCamp`,
         `Free ${name} Workout Routine ${copy.titleSuffix}`,
@@ -142,7 +144,12 @@ export const Route = createFileRoute("/routines_/$slug")({
             itemListElement: [
               { "@type": "ListItem", position: 1, name: "Home", item: SITE },
               { "@type": "ListItem", position: 2, name: "Routines", item: `${SITE}/routines` },
-              { "@type": "ListItem", position: 3, name: loaderData.program, item: url },
+              {
+                "@type": "ListItem",
+                position: 3,
+                name: copy.displayName ?? loaderData.program,
+                item: url,
+              },
             ],
           }),
         },
@@ -322,7 +329,7 @@ function RoutineDetailPage() {
             <span aria-hidden className="px-1.5">
               ›
             </span>
-            <span aria-current="page">{routine.program}</span>
+            <span aria-current="page">{copy.displayName ?? routine.program}</span>
           </nav>
 
           {/* Two columns from lg: the writing on the left, the equipment
@@ -343,7 +350,7 @@ function RoutineDetailPage() {
                 )}
               </div>
               <h1 className="mt-2 text-3xl font-bold tracking-tight lg:text-4xl">
-                {routine.program} Workout Routine
+                {copy.heading ?? `${routine.program} Workout Routine`}
               </h1>
 
               {/* Answer first: the opening paragraph has to stand on its own if
@@ -356,6 +363,9 @@ function RoutineDetailPage() {
                 {totalExercises} exercises{routine.equipment ? ` · ${routine.equipment}` : ""} · free,
                 no account needed to read
               </p>
+              {copy.disclaimer && (
+                <p className="mt-1 text-[15px] text-muted-foreground">{copy.disclaimer}</p>
+              )}
 
               {routine.muscles.length > 0 && (
                 <ul className="mt-5 flex flex-wrap gap-1.5">
@@ -425,7 +435,7 @@ function RoutineDetailPage() {
               answer engine and a reader see the same text. */}
           <section className="mt-12" id="faq">
             <h2 className="border-b border-border pb-4 text-[28px] font-bold leading-tight tracking-[-0.02em] text-foreground">
-              {routine.program} questions, answered
+              {copy.displayName ?? routine.program} questions, answered
             </h2>
             <div className="mt-6 grid grid-cols-1 gap-3 md:grid-cols-2">
               {copy.faqs.map((f) => (

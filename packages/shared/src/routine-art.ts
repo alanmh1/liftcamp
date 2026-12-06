@@ -160,6 +160,9 @@ export const ROUTINE_IMAGES: readonly ImageTag[] = [
  *
  * Torso / Limbs is cable and machine work but scores the dumbbells, which
  * five other cards already show, so it takes the cable machine.
+ *
+ * Planet Fitness Workout Plan is about Smith machine work, so it shows the
+ * Smith machine.
  */
 export const ROUTINE_ART_OVERRIDES: Readonly<Record<string, RoutineImageKey>> = {
   "bodyweight-push-pull-legs": "dip-station",
@@ -168,6 +171,7 @@ export const ROUTINE_ART_OVERRIDES: Readonly<Record<string, RoutineImageKey>> = 
   "bro-split": "weight-plates",
   "volume-light-heavy": "loaded-barbell",
   "torso-limbs": "cable-machine",
+  "planet-fitness-workout-plan": "smith-machine",
 };
 
 /** Primary muscle to focus group. Medicine ball, foam roll, exercise ball and other match no image. */

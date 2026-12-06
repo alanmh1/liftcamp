@@ -19,6 +19,8 @@ export const ROUTINE_NOTES: Readonly<Record<string, string>> = {
     "One push, one pull and one leg day a week, machines and dumbbells, about 40 minutes a session.",
   "machines-only-workout":
     "Three days a week on machines and cable stacks, the least technique to learn.",
+  "planet-fitness-workout-plan":
+    "Two full body sessions on the Smith machine, dumbbells and machines, alternated three days a week.",
   "5x5-strength":
     "Five sets of five on squat, bench, row, overhead press and deadlift, three days a week.",
   "glute-workout-plan": "Three days a week, two built around hip thrusts and hinges.",

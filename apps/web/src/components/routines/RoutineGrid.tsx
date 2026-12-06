@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight, ArrowUpRight, Plus } from "lucide-react";
 import { RoutineArtBand } from "@/components/RoutineArtBand";
 import type { PublicRoutineSummary } from "@/lib/public-catalog.functions";
+import { routineDisplayName } from "@/lib/routine-copy";
 import { LevelPill, routineCounts } from "./RoutineMeta";
 import { MusclePills } from "./MusclePills";
 
@@ -105,7 +106,7 @@ export function RoutineCard({
       </div>
       <div className="flex flex-1 flex-col p-4">
         <div className="flex items-start justify-between gap-3">
-          <h3 className="text-lg font-bold leading-snug text-foreground">{routine.program}</h3>
+          <h3 className="text-lg font-bold leading-snug text-foreground">{routineDisplayName(routine.programSlug, routine.program)}</h3>
           <ArrowUpRight
             className="mt-1 h-4 w-4 shrink-0 text-foreground/50 group-hover:text-primary"
             aria-hidden

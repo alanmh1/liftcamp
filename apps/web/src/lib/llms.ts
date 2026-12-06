@@ -11,6 +11,7 @@ import { REGIONS, REGION_MUSCLES } from "./muscle-regions";
 import { submusclePageFor } from "./submuscle-pages";
 import { EQUIPMENT_PAGES } from "./equipment-pages";
 import { firstSentence } from "./exercise-meta";
+import { routineDisplayName } from "./routine-copy";
 import { EXERCISE_DEMOS_NOTE, EXERCISE_NOTES, GUIDE_NOTES, ROUTINE_NOTES } from "./llms-notes";
 import { ALTERNATIVES_PAGES, alternativesPath } from "./exercise-alternatives";
 import { PLATE_CALCULATOR } from "./plate-calculator";
@@ -141,7 +142,7 @@ export function llmsTxt(catalog: SeoCatalog, guides: LlmsGuide[]): string {
       .filter((r) => routineGroup(r) === group)
       .map((r) =>
         link(
-          r.program,
+          routineDisplayName(r.slug, r.program),
           `/routines/${r.slug}`,
           ROUTINE_NOTES[r.slug] ?? (r.blurb ? firstSentence(r.blurb) : null),
         ),
