@@ -1,3 +1,4 @@
+import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import {
   BUILDER_SETS_MAX,
   BUILDER_SETS_MIN,
@@ -28,7 +29,7 @@ import {
   Switch,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/components/auth-provider';
 import { Sheet, SheetMenu, type SheetMenuItem, type SheetRef } from '@/components/BottomSheet';
@@ -59,8 +60,26 @@ import { cardSurface, radius, spacing, type } from '@/theme/tokens';
  *
  * Save is online only, like every routine write. Offline or refused, the
  * screen stays with the draft as it was.
+ *
+ * Presented as a native full-screen modal, so like the workout screen
+ * (app/workout/[id].tsx) it provides its own BottomSheetModalProvider and
+ * SafeAreaProvider. A sheet portals into the nearest provider's host, and
+ * the root's host is behind this modal: without the provider here, an
+ * exercise card's ⋯ menu presented invisibly. The SafeAreaProvider measures
+ * the modal's own view, which spans the window, so insets.top still clears
+ * the status bar and the header's padding is unchanged.
  */
 export default function RoutineBuilderScreen() {
+  return (
+    <SafeAreaProvider>
+      <BottomSheetModalProvider>
+        <RoutineBuilderContent />
+      </BottomSheetModalProvider>
+    </SafeAreaProvider>
+  );
+}
+
+function RoutineBuilderContent() {
   const params = useLocalSearchParams<{ id?: string; stack?: string }>();
   const editId = typeof params.id === 'string' && params.id ? params.id : null;
   const stack: TabStack = params.stack === 'home' ? 'home' : 'train';
@@ -393,7 +412,7 @@ export default function RoutineBuilderScreen() {
               <View style={styles.targets}>
                 <View style={styles.target}>
                   <Text style={[type.label, { color: c.text3 }]}>Sets</Text>
-                  <View style={styles.stepper}>
+                  <View style={[styles.stepper, { backgroundColor: c.inputFill, borderColor: c.border }]}>
                     <StepButton
                       label="−"
                       a11y={`Fewer sets of ${e.exercise.name}`}
@@ -413,7 +432,7 @@ export default function RoutineBuilderScreen() {
                     />
                   </View>
                 </View>
-                <View style={[styles.target, styles.repsTarget]}>
+                <View style={styles.target}>
                   <Text style={[type.label, { color: c.text3 }]}>Reps</Text>
                   <TextInput
                     value={e.reps}
@@ -585,16 +604,26 @@ const styles = StyleSheet.create({
   card: { borderRadius: radius.card, padding: spacing.card, gap: spacing.md },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   cardName: { flex: 1 },
-  more: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', marginRight: -spacing.xs },
+  // 44 pt target. The extra 4 pt each side is taken back on the right, so the
+  // icon sits where it did in the 36 pt button.
+  more: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -spacing.sm },
   moreGlyph: { fontSize: 20, lineHeight: 22, fontWeight: '700' },
-  targets: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.lg },
-  target: { gap: spacing.xs },
-  repsTarget: { flex: 1 },
-  stepper: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 48 },
+  // Sets and Reps: two equal columns, the stepper and the field the same box.
+  targets: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
+  target: { flex: 1, gap: spacing.xs },
+  stepper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 52,
+    borderWidth: 1,
+    borderRadius: radius.input,
+    paddingHorizontal: spacing.sm,
+  },
   step: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   stepGlyph: { fontSize: 20, lineHeight: 22, fontWeight: '600' },
-  stepValue: { minWidth: 26, textAlign: 'center', fontVariant: ['tabular-nums'] },
-  repsInput: { paddingVertical: spacing.sm, minHeight: 48, fontVariant: ['tabular-nums'] },
+  stepValue: { flex: 1, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  repsInput: { paddingVertical: spacing.sm, minHeight: 52, textAlign: 'center', fontVariant: ['tabular-nums'] },
   // The workout screen's Add exercise.
   addExercise: {
     borderWidth: 1.5,
