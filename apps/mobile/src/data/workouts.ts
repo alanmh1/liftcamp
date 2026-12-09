@@ -12,6 +12,7 @@ import {
   normalizePriorSets,
   normalizeSearch,
   durationPatch,
+  finishActiveSeconds,
   notesToSave,
   startSetCount,
   storedWeightOf,
@@ -46,6 +47,7 @@ import { endWorkoutActivity } from '@/lib/live-activity';
 import { cancelFirstNudges, cancelPlannedToday } from '@/lib/nudges';
 import { cancelRestAlert } from '@/lib/rest-alert';
 import { clearRunningRest } from '@/lib/rest-store';
+import { clearWorkoutPause, readWorkoutPause } from '@/lib/workout-pause';
 import { supabase } from '../../lib/supabase';
 
 /**
@@ -1248,8 +1250,17 @@ export async function finishWorkout(
     onlyIfNull: 'finished_at',
   });
   await saveFinishStats(userId, workout, unit, bodyweight);
+  // A paused clock: the workout's length is its active time, by moving
+  // `created_at` through the queue like a duration edit, so the summary,
+  // History and the feed show it. Offline too.
+  let createdAt = workout.createdAt;
+  const activeSeconds = finishActiveSeconds(workout.createdAt, finishedAt, await readWorkoutPause(userId, workout.id));
+  if (activeSeconds != null) {
+    createdAt = await setWorkoutDuration(userId, workout.id, finishedAt, activeSeconds);
+  }
   invalidateScanCache();
   await Promise.all([
+    clearWorkoutPause(userId, workout.id),
     clearRunningRest(workout.id),
     cancelRestAlert(workout.id),
     // Finished one: the first-workout nudges have done their job.
@@ -1257,7 +1268,7 @@ export async function finishWorkout(
     // And today's planned reminder, if there is one.
     cancelPlannedToday(),
     endWorkoutActivity(workout.id),
-    saveDeviceWorkout(userId, unit, { ...workout, finishedAt }),
+    saveDeviceWorkout(userId, unit, { ...workout, createdAt, finishedAt }),
     rememberRoutineNote(userId, { ...workout, finishedAt, notes: notesToSave(workout.notes ?? '') }),
   ]);
   return syncedWithin(workout.id);
@@ -1347,6 +1358,7 @@ export async function discardWorkout(userId: string, workoutId: string): Promise
     cancelRestAlert(workoutId),
     endWorkoutActivity(workoutId),
     clearDeviceWorkout(workoutId),
+    clearWorkoutPause(userId, workoutId),
   ]);
   return saved;
 }

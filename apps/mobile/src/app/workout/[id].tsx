@@ -28,6 +28,7 @@ import {
   WORKING_SET_TYPE,
   withPriorRead,
   withReplacedExercise,
+  activeMs,
   formatDuration,
   workoutMinutes,
   workoutProgress,
@@ -101,6 +102,7 @@ import { usePro, useProUpsell } from '@/lib/pro';
 import { setProInputs, useProInputs } from '@/lib/pro-inputs';
 import { markWarmupNoteSeen, markWarmupTipSeen, warmupNoteSeen, warmupTipSeen } from '@/lib/warmup-note';
 import { useKeyboardOverlap } from '@/lib/keyboard-overlap';
+import { useWorkoutPause } from '@/lib/workout-pause';
 import { useKeyboard } from '@/lib/use-keyboard';
 import { showsOfflineNotice, useSyncStatus } from '@/lib/use-sync-status';
 import type { ActiveWorkout, ExerciseInfo, WorkoutExercise, WorkoutSet } from '@/data/workouts';
@@ -139,8 +141,8 @@ const SAVE_WAIT_MS = 3000;
  */
 const ANDROID_NO_IME_MS = 500;
 
-function elapsedLabel(fromIso: string, now: number): string {
-  const secs = Math.max(0, Math.floor((now - new Date(fromIso).getTime()) / 1000));
+function elapsedLabel(ms: number): string {
+  const secs = Math.max(0, Math.floor(ms / 1000));
   const h = Math.floor(secs / 3600);
   const m = Math.floor((secs % 3600) / 60);
   const s = secs % 60;
@@ -260,6 +262,9 @@ function ActiveWorkoutContent() {
   const [loading, setLoading] = useState(true);
   const [bodyweight, setBodyweight] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now());
+  // The clock's pause (lib/workout-pause), shared with Home's resume card.
+  // Rest is left alone: it keeps running while the clock is paused.
+  const { pause: clockPause, paused: clockPaused, pauseClock, resumeClock } = useWorkoutPause(userId, id);
 
   // Rest timer. A plain JS interval in the foreground; behind a locked screen
   // or another app, the rest-end alert (lib/rest-alert) buzzes. Saved per workout
@@ -906,6 +911,8 @@ function ActiveWorkoutContent() {
     }
     dismissKeyboard();
     setFieldHint((h) => (h?.setId === set.id ? null : h));
+    // Logging a set means the workout is on again: a paused clock resumes.
+    if (clockPaused && !editMode) resumeClock();
     patchSet(set.id, patch, true, suggestionOf(set.id));
     // One buzz per check: the PR success pattern when this set becomes a
     // PR for the first time this session, else the light confirmation.
@@ -1736,10 +1743,30 @@ function ActiveWorkoutContent() {
                 </Text>
               </View>
             ) : (
-              <Text style={[type.meta, { color: c.text2 }]}>
-                <Text style={[type.restTime, { color: c.text2 }]}>{elapsedLabel(workout.createdAt, now)}</Text>
-                {`  ·  ${workout.exercises.length} ${workout.exercises.length === 1 ? 'exercise' : 'exercises'}  ·  ${setsDone} ${setsDone === 1 ? 'set' : 'sets'} done`}
-              </Text>
+              <View style={styles.clockRow}>
+                <Pressable
+                  onPress={clockPaused ? resumeClock : pauseClock}
+                  accessibilityRole="button"
+                  accessibilityLabel={clockPaused ? 'Resume workout timer' : 'Pause workout timer'}
+                  // 20 pt plus the slop is a 44 pt target. Less on the left,
+                  // so it never reaches over the close button.
+                  hitSlop={{ top: 12, bottom: 12, left: 6, right: 12 }}
+                  style={({ pressed }) => [styles.clockButton, pressed && styles.pressed]}>
+                  <SymbolView
+                    name={clockPaused ? { ios: 'play.fill', android: 'play_arrow' } : { ios: 'pause.fill', android: 'pause' }}
+                    size={13}
+                    tintColor={clockPaused ? c.accentText : c.text2}
+                    fallback={null}
+                  />
+                </Pressable>
+                <Text style={[type.meta, styles.clockText, { color: c.text2 }]}>
+                  {clockPaused ? <Text style={[type.meta, { color: c.accentText }]}>{'Paused '}</Text> : null}
+                  <Text style={[type.restTime, { color: c.text2 }]}>
+                    {elapsedLabel(activeMs(workout.createdAt, now, clockPause))}
+                  </Text>
+                  {`  ·  ${workout.exercises.length} ${workout.exercises.length === 1 ? 'exercise' : 'exercises'}  ·  ${setsDone} ${setsDone === 1 ? 'set' : 'sets'} done`}
+                </Text>
+              </View>
             )}
           </View>
           {editMode ? (
@@ -2089,6 +2116,9 @@ const styles = StyleSheet.create({
   headerText: { flex: 1, gap: 2 },
   editMeta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
   editTime: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  clockRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  clockButton: { width: 20, height: 20, alignItems: 'center', justifyContent: 'center' },
+  clockText: { flexShrink: 1 },
   syncLine: {
     paddingHorizontal: spacing.screen,
     paddingVertical: spacing.xs,
