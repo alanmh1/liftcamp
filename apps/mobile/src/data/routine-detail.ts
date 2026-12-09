@@ -1,13 +1,15 @@
 import {
   cardioSeconds,
   countedTotals,
+  pendingWorkoutDeletes,
+  pendingWorkoutStart,
   topWeightsByExercise,
   toUserUnit,
   type RoutineLastDone,
   type WeightUnit,
 } from '@liftcamp/shared';
 
-import { deletedWorkoutIds, idList } from '@/data/write-queue';
+import { idList, pendingWrites } from '@/data/write-queue';
 import { supabase } from '../../lib/supabase';
 
 /**
@@ -58,7 +60,8 @@ export async function getRoutineLastDone(
   unit: WeightUnit,
   bodyweightIn: number | null | Promise<number | null>,
 ): Promise<RoutineLastDone | null> {
-  const deleted = await deletedWorkoutIds(userId);
+  const pending = await pendingWrites(userId);
+  const deleted = pendingWorkoutDeletes(pending);
   let q = supabase
     .from('workouts')
     .select(
@@ -84,7 +87,8 @@ export async function getRoutineLastDone(
   return {
     workoutId: row.id,
     workoutDate: row.workout_date,
-    createdAt: row.created_at,
+    // A duration edited on the phone, before it syncs.
+    createdAt: pendingWorkoutStart(pending, row.id) ?? row.created_at,
     finishedAt: row.finished_at,
     volume,
     cardioSeconds: cardioSeconds(exercises),

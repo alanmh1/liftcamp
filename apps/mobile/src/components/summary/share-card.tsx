@@ -1,5 +1,6 @@
+import { SymbolView } from 'expo-symbols';
 import { forwardRef } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { LiftCampMark } from '@/components/liftcamp-mark';
@@ -105,7 +106,14 @@ export type CardThumbs = {
 };
 
 type Scale = (n: number) => number;
-type Parts = { data: CardData; u: Scale; p: CardPalette; forSharing: boolean; thumbs?: CardThumbs };
+type Parts = {
+  data: CardData;
+  u: Scale;
+  p: CardPalette;
+  forSharing: boolean;
+  thumbs?: CardThumbs;
+  onEditTime?: () => void;
+};
 
 export const ShareCard = forwardRef<
   View,
@@ -116,12 +124,18 @@ export const ShareCard = forwardRef<
     theme: CardTheme;
     forSharing?: boolean;
     thumbs?: CardThumbs;
+    /**
+     * The owner's preview only: the workout card's Time stat opens the
+     * duration sheet, with a small pencil after its label. Never passed
+     * with `forSharing`, so the image has neither.
+     */
+    onEditTime?: () => void;
   }
->(function ShareCard({ kind, data, size, theme, forSharing = false, thumbs }, ref) {
+>(function ShareCard({ kind, data, size, theme, forSharing = false, thumbs, onEditTime }, ref) {
   const s = size / CARD_SIZE;
   const u = (n: number) => n * s;
   const p = CARD_PALETTES[theme];
-  const parts: Parts = { data, u, p, forSharing, thumbs };
+  const parts: Parts = { data, u, p, forSharing, thumbs, onEditTime: forSharing ? undefined : onEditTime };
 
   return (
     <View
@@ -267,14 +281,26 @@ function Prs(parts: Parts) {
 const WORKOUT_THUMB = 80;
 
 function Workout(parts: Parts) {
-  const { data, u, p } = parts;
+  const { data, u, p, onEditTime } = parts;
   const shown = data.exercises.slice(0, WORKOUT_CARD_ROWS);
   const more = data.exercises.length - shown.length;
   return (
     <View style={{ gap: u(32) }}>
       <NameAndDate data={data} u={u} p={p} />
       <View style={[styles.row, { gap: u(64) }]}>
-        <Stat label="Time" value={data.duration} u={u} p={p} />
+        {onEditTime ? (
+          <Pressable
+            onPress={onEditTime}
+            accessibilityRole="button"
+            accessibilityLabel={`Time, ${data.duration}`}
+            accessibilityHint="Edits how long the workout took"
+            hitSlop={12}
+            style={({ pressed }) => pressed && styles.pressed}>
+            <Stat label="Time" value={data.duration} u={u} p={p} editable />
+          </Pressable>
+        ) : (
+          <Stat label="Time" value={data.duration} u={u} p={p} />
+        )}
         <Stat label={data.volumeLabel ?? 'Volume'} value={data.volume} u={u} p={p} />
         <Stat label="Sets" value={String(data.sets)} u={u} p={p} />
       </View>
@@ -313,13 +339,36 @@ function Workout(parts: Parts) {
   );
 }
 
-function Stat({ label, value, u, p }: { label: string; value: string; u: Scale; p: CardPalette }) {
+function Stat({
+  label,
+  value,
+  u,
+  p,
+  editable = false,
+}: {
+  label: string;
+  value: string;
+  u: Scale;
+  p: CardPalette;
+  /** A small pencil after the label: the preview's Time, which the owner can edit. */
+  editable?: boolean;
+}) {
   return (
     <View style={{ gap: u(4) }}>
       <Text style={[styles.medium, tabular, { fontSize: u(60), color: p.text }]} numberOfLines={1}>
         {value}
       </Text>
-      <Text style={[styles.label, { fontSize: u(26), letterSpacing: u(2), color: p.muted }]}>{label}</Text>
+      <View style={[styles.row, { gap: u(10) }]}>
+        <Text style={[styles.label, { fontSize: u(26), letterSpacing: u(2), color: p.muted }]}>{label}</Text>
+        {editable ? (
+          <SymbolView
+            name={{ ios: 'pencil', android: 'edit' }}
+            size={Math.max(11, u(28))}
+            tintColor={p.accent}
+            fallback={null}
+          />
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -388,6 +437,7 @@ const styles = StyleSheet.create({
   shrink: { flexShrink: 1 },
   fill: { flex: 1, minWidth: 0 },
   row: { flexDirection: 'row', alignItems: 'center' },
+  pressed: { opacity: 0.7 },
   centred: { alignItems: 'center', justifyContent: 'center' },
   centredText: { textAlign: 'center' },
   chip: { flexShrink: 0 },

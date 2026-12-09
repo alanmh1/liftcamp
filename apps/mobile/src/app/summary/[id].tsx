@@ -3,6 +3,7 @@ import {
   countedSets,
   formatDateLabel,
   formatDuration,
+  workoutMinutes,
   hasPendingFinish,
   isCardio,
   isMilestoneWorkout,
@@ -67,6 +68,7 @@ import { confirmUpdateRoutine, useRoutineUpdate } from '@/components/history/upd
 import { Text } from '@/components/text';
 import { useWeightUnit } from '@/components/unit-provider';
 import { UsernameSheet } from '@/components/username-sheet';
+import { DurationSheet } from '@/components/workout/duration-sheet';
 import { NoteHiddenTip, useNoteWarning, WorkoutNoteRow, WorkoutNoteSheet } from '@/components/workout/workout-note';
 import { getScanRows, getWorkoutDetail, type WorkoutDetail } from '@/data/history';
 import {
@@ -77,7 +79,7 @@ import {
   getWeekWorkoutDates,
 } from '@/data/home';
 import { getNextTime, summaryFromPhone, type NextTimeRow, type SummarySource } from '@/data/summary';
-import { getBodyweight, setWorkoutNotes } from '@/data/workouts';
+import { getBodyweight, setWorkoutDuration, setWorkoutNotes } from '@/data/workouts';
 import { writeQueue } from '@/data/write-queue';
 import { markScreen } from '@/lib/launch-timing';
 import { usePro, useProUpsell, useRoutineCapCheck } from '@/lib/pro';
@@ -259,6 +261,7 @@ function WorkoutSummaryContent() {
   // The workout's note as typed. Saved through the queue on every change.
   const [notes, setNotes] = useState('');
   const noteSheetRef = useRef<SheetRef>(null);
+  const durationSheetRef = useRef<SheetRef>(null);
   // Friends won't see a note with blocked words; asked when the sheet closes.
   const noteWarning = useNoteWarning(notes);
   const [username, setUsername] = useState<string>('');
@@ -397,6 +400,16 @@ function WorkoutSummaryContent() {
     check();
     return writeQueue.subscribe(check);
   }, [unsynced, id]);
+
+  // A new length keeps finished_at and moves created_at; the card, the
+  // capture and the copy text all read it from `loaded.detail`.
+  function onSaveDuration(seconds: number) {
+    if (!userId || !loaded) return;
+    const { finishedAt } = loaded.detail;
+    void setWorkoutDuration(userId, id, finishedAt, seconds).then((createdAt) =>
+      setLoaded((l) => (l && l.detail.id === id ? { ...l, detail: { ...l.detail, createdAt } } : l)),
+    );
+  }
 
   function onChangeNotes(text: string) {
     if (!userId) return;
@@ -666,6 +679,9 @@ function WorkoutSummaryContent() {
   }, [pages, page, data, waitForThumbs]);
 
   const medalPage = pages[page] === 'medal' ? loaded?.medal : undefined;
+  // The summary is the owner's own finish; checked anyway, since only the
+  // owner may change a workout's time.
+  const isOwner = !!userId && loaded?.detail.userId === userId;
 
   // Pinned over the bottom of the scroll; its measured height pads the
   // scroll content so the last row always clears it.
@@ -799,6 +815,7 @@ function WorkoutSummaryContent() {
               page={page}
               onPage={setPage}
               onScrollBeginDrag={cancelCycle}
+              onEditTime={isOwner ? () => durationSheetRef.current?.present() : undefined}
             />
 
             <Pressable
@@ -927,6 +944,14 @@ function WorkoutSummaryContent() {
         onChangeText={onChangeNotes}
         onDismiss={() => void noteWarning.check()}
       />
+
+      {isOwner ? (
+        <DurationSheet
+          ref={durationSheetRef}
+          minutes={workoutMinutes(loaded.detail.createdAt, loaded.detail.finishedAt)}
+          onSave={onSaveDuration}
+        />
+      ) : null}
 
       <SaveRoutineSheet
         ref={saveRoutineRef}

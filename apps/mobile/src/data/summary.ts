@@ -6,6 +6,7 @@ import {
   mergeHomePending,
   nextTimeLabel,
   pendingWorkoutNotes,
+  pendingWorkoutStart,
   suggestProgression,
   workingSetCount,
   type HistorySession,
@@ -60,7 +61,13 @@ type CachedHome = {
 };
 
 /** A finished copy of a workout as the detail the summary draws. The phone's copies are all the owner's. */
-function detailFromCopy(userId: string, w: ActiveWorkout, finishedAt: string, notes: string | null): WorkoutDetail {
+function detailFromCopy(
+  userId: string,
+  w: ActiveWorkout,
+  finishedAt: string,
+  notes: string | null,
+  createdAt: string = w.createdAt,
+): WorkoutDetail {
   const exercises = w.exercises.map((we) => ({
     id: we.id,
     position: we.position,
@@ -84,8 +91,10 @@ function detailFromCopy(userId: string, w: ActiveWorkout, finishedAt: string, no
     id: w.id,
     userId,
     name: w.name,
+    // The day it was started on the phone, whatever a duration edit later
+    // did to `createdAt`: a duration edit never moves the day.
     workoutDate: localDateIso(new Date(w.createdAt)),
-    createdAt: w.createdAt,
+    createdAt,
     finishedAt,
     notes,
     exercises,
@@ -134,7 +143,14 @@ export async function summaryFromPhone(
 
   return {
     // A note typed on the summary after the finish is in the queue, not the copy.
-    detail: detailFromCopy(userId, copy, copy.finishedAt, queuedNotes !== undefined ? queuedNotes : (copy.notes ?? null)),
+    // So is a duration edited there.
+    detail: detailFromCopy(
+      userId,
+      copy,
+      copy.finishedAt,
+      queuedNotes !== undefined ? queuedNotes : (copy.notes ?? null),
+      pendingWorkoutStart(pending, workoutId),
+    ),
     scan,
     bodyweight: copy.bodyweight,
     // With no full load on this phone yet, at least the finishes it made.

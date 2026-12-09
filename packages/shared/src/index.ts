@@ -80,6 +80,7 @@ export * from "./copy-workout";
 export * from "./routine-builder";
 export * from "./set-focus";
 export * from "./bodyweight-label";
+export * from "./workout-duration";
 export * from "./workout-notes";
 export * from "./decimal-input";
 export * from "./cardio";

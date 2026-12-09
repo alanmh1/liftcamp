@@ -59,8 +59,13 @@ export const SummaryCarousel = forwardRef<
     page: number;
     onPage: (page: number) => void;
     onScrollBeginDrag?: () => void;
+    /** The owner's summary: the workout card's Time opens the duration sheet. */
+    onEditTime?: () => void;
   }
->(function SummaryCarousel({ pages, data, theme, medalShare, width, cardWidth, page, onPage, onScrollBeginDrag }, ref) {
+>(function SummaryCarousel(
+  { pages, data, theme, medalShare, width, cardWidth, page, onPage, onScrollBeginDrag, onEditTime },
+  ref,
+) {
   const c = useColors();
   return (
     <>
@@ -82,7 +87,7 @@ export const SummaryCarousel = forwardRef<
                   <StreakCard share={medalShare} size={cardWidth} />
                 ) : null
               ) : (
-                <ShareCard kind={p} data={data} size={cardWidth} theme={theme} />
+                <ShareCard kind={p} data={data} size={cardWidth} theme={theme} onEditTime={onEditTime} />
               )}
             </View>
           </View>

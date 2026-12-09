@@ -11,6 +11,7 @@ import {
   isCardio,
   normalizePriorSets,
   normalizeSearch,
+  durationPatch,
   notesToSave,
   startSetCount,
   storedWeightOf,
@@ -1305,6 +1306,32 @@ export async function setWorkoutNotes(userId: string, workoutId: string, text: s
   const remember = () => rememberRoutineNote(userId, { id: workoutId, notes: notesToSave(text) });
   // Editing a finished workout: the saved "Last time" answer waits for Save.
   if (!deferUntilSave(workoutId, 'routine-note', remember)) await remember();
+}
+
+/**
+ * Sets how long a finished workout took, through the queue: keeps
+ * `finished_at` and moves `created_at` to `finished_at` minus `seconds`,
+ * held between one minute and twelve hours (durationPatch in shared).
+ * `workout_date` is never written, so the workout stays on its day. The
+ * owner's "own workouts update" policy covers it and no trigger guards
+ * `created_at`. While a finished workout is being edited the update waits
+ * in the draft, like a note, and Cancel drops it.
+ *
+ * Reads that go through applyPendingOps (History detail, the workout
+ * screen) see it at once; the History list, the routine detail's last
+ * done line and the summary drawn from the phone lay the queued start over
+ * their answer (pendingWorkoutStart). Returns the new `created_at`.
+ */
+export async function setWorkoutDuration(
+  userId: string,
+  workoutId: string,
+  finishedAt: string,
+  seconds: number,
+): Promise<string> {
+  const patch = durationPatch(finishedAt, seconds);
+  await enqueueWrite(userId, { kind: 'update', table: 'workouts', id: workoutId, parents: [], patch });
+  invalidateScanCache();
+  return patch.created_at;
 }
 
 /**
