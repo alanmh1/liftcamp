@@ -20,8 +20,11 @@ import { spacing, tabular } from '@/theme/tokens';
 
 /**
  * The thumbs up and the kudos count: no label, no outline. Filled in the
- * accent once given. A tap gives kudos or takes it back (lib/kudos.ts);
- * nothing else on the card reacts to it.
+ * accent once given. A tap sends the state opposite to the one drawn
+ * (set_kudos through lib/kudos.ts): given when it shows not given, taken
+ * back when it shows given. It never asks the server to flip, so what the
+ * user sees is what they get. A feed read that started before the tap
+ * cannot overwrite it. Nothing else on the card reacts to a tap.
  *
  * Giving kudos pops the thumb once: up to 1.3x with a 12 degree tilt, then
  * a spring back, about 350 ms, with a light haptic. It runs from the tap

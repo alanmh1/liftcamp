@@ -264,10 +264,14 @@ export function socialStreak(userId: string): Promise<SocialResult<SocialStreak[
   return call(() => supabase.rpc('social_streak', { p_user: userId }));
 }
 
-/** Gives kudos, or takes it back when given. Answers the state after. */
-export async function toggleKudosOn(workoutId: string): Promise<SocialResult<KudosState>> {
+/**
+ * Gives kudos (`given` true) or takes them back (false). Sends the state
+ * the user wants, so a repeat or a stale screen cannot flip it the wrong
+ * way. Answers the state after.
+ */
+export async function setKudosOn(workoutId: string, given: boolean): Promise<SocialResult<KudosState>> {
   const result = await call<{ given: boolean; kudos_count: number }[]>(() =>
-    supabase.rpc('toggle_kudos', { p_workout: workoutId }),
+    supabase.rpc('set_kudos', { p_workout: workoutId, p_given: given }),
   );
   if (!result.ok) return result;
   const row = result.data?.[0];

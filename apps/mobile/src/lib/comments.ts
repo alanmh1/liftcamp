@@ -1,4 +1,4 @@
-import type { RecentComment } from '@liftcamp/shared';
+import { readReplacesHeld, type RecentComment } from '@liftcamp/shared';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 
 import { socialWorkout, workoutComments } from '@/data/social';
@@ -10,13 +10,20 @@ import { socialWorkout, workoutComments } from '@/data/social';
  * pattern as lib/kudos.ts.
  *
  * Memory only, cleared when the user changes. A feed read that lands drops
- * the counts for the workouts it returned, since it is newer.
+ * the counts for the workouts it returned, except where the phone changed
+ * one at or after that read started (changedAt), since the read is then
+ * older than what is drawn.
  */
 
 let owner: string | null = null;
 const counts = new Map<string, number>();
 /** A card's latest 2 comments, read again after the comments screen. */
 const recent = new Map<string, RecentComment[]>();
+/**
+ * When each held count was taken: Date.now() at setCommentCount, or at the
+ * start of refreshCardComments' read.
+ */
+const changedAt = new Map<string, number>();
 const listeners = new Set<() => void>();
 let version = 0;
 
@@ -37,22 +44,29 @@ function own(userId: string) {
   owner = userId;
   counts.clear();
   recent.clear();
+  changedAt.clear();
   notify();
 }
 
 /** The comments screen's count for `workoutId`, once its list is known or changes. */
 export function setCommentCount(userId: string, workoutId: string, count: number) {
   own(userId);
+  changedAt.set(workoutId, Date.now());
   if (counts.get(workoutId) === count) return;
   counts.set(workoutId, count);
   notify();
 }
 
-/** Forgets the held counts for workouts a fresh read just returned. */
-export function dropCommentCounts(userId: string, workoutIds: readonly string[]) {
+/**
+ * Forgets the held counts for workouts a fresh read just returned, when
+ * that read is newer than the held count: `readStartedAt` is Date.now()
+ * from just before the read was sent.
+ */
+export function dropCommentCounts(userId: string, workoutIds: readonly string[], readStartedAt: number) {
   if (owner !== userId) return;
   let changed = false;
   for (const id of workoutIds) {
+    if (!readReplacesHeld(readStartedAt, changedAt.get(id))) continue;
     changed = counts.delete(id) || changed;
     changed = recent.delete(id) || changed;
   }
@@ -74,9 +88,13 @@ export function useRecentComments(userId: string | null, workoutId: string, from
  */
 export async function refreshCardComments(userId: string, workoutId: string): Promise<void> {
   try {
+    const startedAt = Date.now();
     const result = await socialWorkout(workoutId);
     if (!result.ok || !result.data) return;
     own(userId);
+    // A newer change than this read already holds the workout.
+    if (!readReplacesHeld(startedAt, changedAt.get(workoutId))) return;
+    changedAt.set(workoutId, startedAt);
     recent.set(workoutId, result.data.recent_comments);
     counts.set(workoutId, result.data.comment_count);
     notify();

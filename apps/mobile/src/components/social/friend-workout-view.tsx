@@ -70,11 +70,12 @@ export function FriendWorkoutView() {
     useCallback(() => {
       if (!id) return;
       let cancelled = false;
+      const startedAt = Date.now();
       socialWorkout(id)
         .then((result) => {
           if (cancelled) return;
           // Newer than anything held for this workout's comments.
-          if (result.ok && me) dropCommentCounts(me, [id]);
+          if (result.ok && me) dropCommentCounts(me, [id], startedAt);
           if (result.ok) setWorkout(result.data ?? null);
           else setWorkout((held) => held ?? null);
         })

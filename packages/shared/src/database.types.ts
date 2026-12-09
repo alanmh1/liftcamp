@@ -1615,6 +1615,15 @@ export type Database = {
       // distance_meters and incline_percent (FriendWorkout in
       // apps/mobile/src/data/social.ts has the shape).
       social_workout: { Args: { p_workout: string }; Returns: Json }
+      // Gives kudos (p_given true) or takes them back (false), whatever the
+      // state was. Answers the state after. Replaces toggle_kudos in the app.
+      set_kudos: {
+        Args: { p_workout: string; p_given: boolean }
+        Returns: {
+          given: boolean
+          kudos_count: number
+        }[]
+      }
       // From docs/social-safety.sql Section 1: the blocklist pre-check.
       text_allowed: { Args: { p_text: string }; Returns: boolean }
       toggle_kudos: {

@@ -177,11 +177,26 @@ export function afterBlock<R extends Pick<FollowRow, "follower_id" | "followee_i
 
 export type KudosState = { given: boolean; count: number };
 
-/** The optimistic state after a tap, before toggle_kudos answers. */
+/** The optimistic state after a tap, before set_kudos answers. */
 export function toggleKudos(state: KudosState): KudosState {
   return state.given
     ? { given: false, count: Math.max(0, state.count - 1) }
     : { given: true, count: state.count + 1 };
+}
+
+/**
+ * Whether a read that started at `readStartedAt` (ms) may replace what the
+ * phone holds for one workout. Not while a request for it is out, and not
+ * when the phone changed it at or after the read started (`changedAt`),
+ * since the read is then older than what is drawn.
+ */
+export function readReplacesHeld(
+  readStartedAt: number,
+  changedAt: number | undefined,
+  inFlight = false,
+): boolean {
+  if (inFlight) return false;
+  return changedAt === undefined || changedAt < readStartedAt;
 }
 
 // ---------------------------------------------------------------------------

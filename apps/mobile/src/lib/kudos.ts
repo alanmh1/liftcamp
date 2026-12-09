@@ -1,31 +1,41 @@
-import { canInteract, toggleKudos, type KudosState } from '@liftcamp/shared';
+import { canInteract, readReplacesHeld, toggleKudos, type KudosState } from '@liftcamp/shared';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { Alert } from 'react-native';
 
-import { toggleKudosOn, workoutKudos, type KudosGiver } from '@/data/social';
+import { setKudosOn, workoutKudos, type KudosGiver } from '@/data/social';
 
 /**
  * Kudos the user gave or took back this run, by workout, so the feed card,
  * a person's workout list and the workout's detail agree without reading
  * again. A tap changes the state at once (toggleKudos in shared), then
- * takes the server's answer, or goes back with a message when it fails.
+ * sends the state the user now sees through set_kudos and takes the
+ * server's answer, or goes back with a message when it fails.
+ *
+ * set_kudos sets the state; it never flips it. A tap on a card that shows
+ * "given" asks for "not given", whatever the server held, so a screen that
+ * was stale can no longer turn a like into an unlike.
  *
  * One request per workout at a time: a tap while one is out does nothing,
  * so a quick double tap cannot race itself into the wrong state.
  *
- * Likes need a mutual follow (can_interact on the read). When toggle_kudos
+ * Likes need a mutual follow (can_interact on the read). When set_kudos
  * refuses with 42501 (the other person unfollowed since the read), the tap
  * goes back and the workout is held as not mutual, so the card and the
  * workout swap the button for the mutual-only line at once.
  *
  * Memory only, cleared when the user changes. A feed read that lands drops
- * the states for the workouts it returned, since it is newer.
+ * the states for the workouts it returned, except where that read is older
+ * than a tap: one that started before the tap (tappedAt) or while the tap
+ * was out (inFlight). That read was taken before the tap reached the
+ * server, so the held state is newer.
  */
 
 let owner: string | null = null;
 const states = new Map<string, KudosState>();
 const inFlight = new Set<string>();
-/** Workouts toggle_kudos refused this run for want of a mutual follow. */
+/** Date.now() at the start of the last tap on each workout. */
+const tappedAt = new Map<string, number>();
+/** Workouts set_kudos refused this run for want of a mutual follow. */
 const refused = new Set<string>();
 const listeners = new Set<() => void>();
 /** Bumped on every change, so useSyncExternalStore sees one. */
@@ -48,16 +58,21 @@ function own(userId: string) {
   owner = userId;
   states.clear();
   inFlight.clear();
+  tappedAt.clear();
   refused.clear();
   notify();
 }
 
-/** Forgets the held states for workouts a fresh read just returned. */
-export function dropKudosStates(userId: string, workoutIds: readonly string[]) {
+/**
+ * Forgets the held states for workouts a fresh read just returned, when
+ * that read is newer than the last tap: `readStartedAt` is Date.now() from
+ * just before the read was sent.
+ */
+export function dropKudosStates(userId: string, workoutIds: readonly string[], readStartedAt: number) {
   if (owner !== userId) return;
   let changed = false;
   for (const id of workoutIds) {
-    if (inFlight.has(id)) continue;
+    if (!readReplacesHeld(readStartedAt, tappedAt.get(id), inFlight.has(id))) continue;
     changed = states.delete(id) || changed;
     changed = refused.delete(id) || changed;
   }
@@ -73,7 +88,7 @@ export function useKudos(userId: string | null, workoutId: string, fromRead: Kud
 
 /**
  * Whether the like button shows: the read's can_interact, unless
- * toggle_kudos has since refused this workout.
+ * set_kudos has since refused this workout.
  */
 export function useCanInteract(
   userId: string | null,
@@ -85,15 +100,17 @@ export function useCanInteract(
   return canInteract(fromRead);
 }
 
-/** Gives or takes back kudos on `workoutId`. Never throws. */
+/** Gives kudos on `workoutId`, or takes them back when `current` shows them given. Never throws. */
 export async function tapKudos(userId: string, workoutId: string, current: KudosState): Promise<void> {
   own(userId);
   if (inFlight.has(workoutId)) return;
   inFlight.add(workoutId);
+  tappedAt.set(workoutId, Date.now());
+  const want = !current.given;
   states.set(workoutId, toggleKudos(current));
   notify();
   try {
-    const result = await toggleKudosOn(workoutId);
+    const result = await setKudosOn(workoutId, want);
     if (owner !== userId) return;
     if (result.ok) {
       states.set(workoutId, result.data);
@@ -106,7 +123,10 @@ export async function tapKudos(userId: string, workoutId: string, current: Kudos
       Alert.alert('Kudos did not go through', result.message);
     }
   } catch {
-    if (owner === userId) states.set(workoutId, current);
+    if (owner === userId) {
+      states.set(workoutId, current);
+      Alert.alert('Kudos did not go through', 'Could not reach LiftCamp. Check your connection and try again.');
+    }
   } finally {
     inFlight.delete(workoutId);
     notify();

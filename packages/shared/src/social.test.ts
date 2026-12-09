@@ -28,6 +28,7 @@ import {
   socialInitials,
   splitFollows,
   socialAtMount,
+  readReplacesHeld,
   toggleKudos,
   appendFeedPage,
   cardExercises,
@@ -174,6 +175,27 @@ describe("kudos", () => {
     expect(toggleKudos({ given: true, count: 0 })).toEqual({ given: false, count: 0 });
   });
 
+  it("keeps a tap over a read that started before it", () => {
+    // Read starts at 1000, the tap at 1200, the read lands after.
+    expect(readReplacesHeld(1000, 1200)).toBe(false);
+  });
+
+  it("keeps a tap made in the same ms the read started", () => {
+    expect(readReplacesHeld(1000, 1000)).toBe(false);
+  });
+
+  it("lets a read that started after the tap replace it", () => {
+    expect(readReplacesHeld(1500, 1200)).toBe(true);
+  });
+
+  it("lets a read replace a workout never tapped", () => {
+    expect(readReplacesHeld(1000, undefined)).toBe(true);
+  });
+
+  it("never replaces a workout with a request out", () => {
+    expect(readReplacesHeld(1500, 1200, true)).toBe(false);
+    expect(readReplacesHeld(1500, undefined, true)).toBe(false);
+  });
 });
 
 describe("feed", () => {

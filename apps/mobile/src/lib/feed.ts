@@ -57,11 +57,14 @@ export async function refreshFeed(userId: string): Promise<void> {
   try {
     own(userId);
     const seq = ++readSeq;
+    // A tap or a comment change at or after this moment is newer than
+    // what this read returns, so the drops below keep it.
+    const startedAt = Date.now();
     const result = await socialFeed({ cursor: null, limit: FEED_PAGE });
     if (owner !== userId || seq !== readSeq || !result.ok) return;
     const items = result.data ?? [];
-    dropKudosStates(userId, items.map((i) => i.workout_id));
-    dropCommentCounts(userId, items.map((i) => i.workout_id));
+    dropKudosStates(userId, items.map((i) => i.workout_id), startedAt);
+    dropCommentCounts(userId, items.map((i) => i.workout_id), startedAt);
     set({ items, more: items.length >= FEED_PAGE, loadingMore: false });
   } catch {
     // Keeps what is held.
