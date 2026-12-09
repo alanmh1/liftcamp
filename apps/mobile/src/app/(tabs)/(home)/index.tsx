@@ -680,9 +680,11 @@ export default function HomeScreen() {
       <SetupChecklist setup={setup} finished={setupMode === 'done'} onTask={onSetupTask} onHide={confirmHideSetup} />
     ) : null;
 
-  // Before the first finish, Next up opens the day instead of starting it,
-  // so someone reading the plan at home does not leave a workout open. The
-  // detail's own Start goes through the start gate.
+  // Before the first finish, Next up's pill opens the day instead of
+  // starting it, so someone reading the plan at home does not leave a
+  // workout open. The detail's own Start goes through the start gate. A tap
+  // on the row's text opens the day for everyone, so looking at the plan
+  // never starts the clock.
   const lookFirst = data.finishedCount === 0;
 
   /** The day to do next, with Home's primary Start: the week card's last row. */
@@ -691,7 +693,7 @@ export default function HomeScreen() {
       template={nextUp.template}
       lastDone={nextUp.template.lastDone}
       startLabel={lookFirst ? 'See routine' : 'Start'}
-      onPress={lookFirst ? () => router.push(navHref({ kind: 'routine', id: nextUp.template.id })) : undefined}
+      onPress={() => router.push(navHref({ kind: 'routine', id: nextUp.template.id }))}
       onStart={() =>
         lookFirst
           ? router.push(navHref({ kind: 'routine', id: nextUp.template.id }))

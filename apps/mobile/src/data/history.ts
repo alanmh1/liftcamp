@@ -4,6 +4,7 @@ import {
   markPrSets,
   countedTotals,
   pendingWorkoutDeletes,
+  pendingWorkoutStart,
   toUserUnit,
   type OverlayWorkout,
   type WeightUnit,
@@ -342,7 +343,10 @@ export async function getWorkoutHistory(
   from: number,
   ctx: HistoryContext,
 ): Promise<HistoryPage> {
-  const deleted = await deletedWorkoutIds(userId);
+  // One read of the queue: deletes leave rows out, and a duration edited
+  // on the phone shows before it syncs.
+  const pending = await pendingWrites(userId);
+  const deleted = pendingWorkoutDeletes(pending);
   let q = supabase
     .from('workouts')
     .select(
@@ -376,7 +380,7 @@ export async function getWorkoutHistory(
       userId: w.user_id,
       name: w.name,
       workoutDate: w.workout_date,
-      createdAt: w.created_at,
+      createdAt: pendingWorkoutStart(pending, w.id) ?? w.created_at,
       finishedAt: w.finished_at,
       exerciseCount: wes.length,
       volume,

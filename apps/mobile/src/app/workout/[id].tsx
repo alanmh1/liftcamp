@@ -28,6 +28,8 @@ import {
   WORKING_SET_TYPE,
   withPriorRead,
   withReplacedExercise,
+  formatDuration,
+  workoutMinutes,
   workoutProgress,
   type SetPlaceholder,
   type SuggestionWrite,
@@ -67,6 +69,7 @@ import { PlateSheet, type PlateTarget } from '@/components/plate-sheet';
 import { ProgressionSheet } from '@/components/workout/progression-sheet';
 import { RestSheet } from '@/components/workout/rest-sheet';
 import { SetTypeSheet, type SetKind } from '@/components/workout/set-type-sheet';
+import { DurationSheet } from '@/components/workout/duration-sheet';
 import {
   LastTimeNote,
   NoteHiddenTip,
@@ -361,6 +364,12 @@ function ActiveWorkoutContent() {
   const [addingId, setAddingId] = useState<string | null>(null);
   const menuRef = useRef<SheetRef>(null);
   const noteSheetRef = useRef<SheetRef>(null);
+  const durationSheetRef = useRef<SheetRef>(null);
+  // Edit mode: the start a duration edit in the draft gives the workout, or
+  // null for none. Kept apart from `workout.createdAt`, which the phone's
+  // copy and the earlier-session reads go by; the queued update waits in
+  // the draft and Cancel drops it with the screen.
+  const [editedStart, setEditedStart] = useState<string | null>(null);
   // Friends won't see a note with blocked words; asked when the sheet closes.
   const noteWarning = useNoteWarning(workout?.notes ?? '');
   // "Last time": the note from the last finished workout of this routine
@@ -649,6 +658,17 @@ function ActiveWorkoutContent() {
   function dismissKeyboard() {
     Keyboard.dismiss();
     setEditing(null);
+  }
+
+  /**
+   * Edit mode: a new length for the finished workout. Goes into the draft
+   * like every other edit here (setWorkoutDuration queues, the draft holds
+   * it), so Save sends it and Cancel drops it.
+   */
+  function onSaveDuration(seconds: number) {
+    const w = workoutRef.current;
+    if (!w?.finishedAt || !userId) return;
+    void data.setWorkoutDuration(userId, w.id, w.finishedAt, seconds).then(setEditedStart);
   }
 
   /** Keeps the note as typed on screen and in the phone's copy; the queue gets it trimmed. */
@@ -1684,17 +1704,43 @@ function ActiveWorkoutContent() {
           {editMode ? cancelEditButton : closeButton}
           <View style={styles.headerText}>
             <Text style={[type.screenTitle, { color: c.text }]}>{workout.name ?? 'Workout'}</Text>
-            <Text style={[type.meta, { color: c.text2 }]}>
-              {editMode ? (
-                // The detail screen's date line in place of the clock.
-                dateLine(workout.workoutDate ?? workout.createdAt.slice(0, 10), workout.createdAt)
-              ) : (
-                <Text style={[type.restTime, { color: c.text2 }]}>
-                  {elapsedLabel(workout.createdAt, now)}
+            {editMode && workout.finishedAt ? (
+              // The detail screen's date line in place of the clock, then
+              // the workout's time, which opens the duration sheet.
+              <View style={styles.editMeta}>
+                <Text style={[type.meta, { color: c.text2 }]}>
+                  {`${dateLine(workout.workoutDate ?? workout.createdAt.slice(0, 10), editedStart ?? workout.createdAt)}  ·  `}
                 </Text>
-              )}
-              {`  ·  ${workout.exercises.length} ${workout.exercises.length === 1 ? 'exercise' : 'exercises'}  ·  ${setsDone} ${setsDone === 1 ? 'set' : 'sets'} done`}
-            </Text>
+                <Pressable
+                  onPress={() => {
+                    dismissKeyboard();
+                    durationSheetRef.current?.present();
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Time, ${formatDuration(editedStart ?? workout.createdAt, workout.finishedAt)}`}
+                  accessibilityHint="Edits how long the workout took"
+                  hitSlop={10}
+                  style={({ pressed }) => [styles.editTime, pressed && styles.pressed]}>
+                  <Text style={[type.meta, { color: c.accentText }]}>
+                    {formatDuration(editedStart ?? workout.createdAt, workout.finishedAt)}
+                  </Text>
+                  <SymbolView
+                    name={{ ios: 'pencil', android: 'edit' }}
+                    size={11}
+                    tintColor={c.accentText}
+                    fallback={null}
+                  />
+                </Pressable>
+                <Text style={[type.meta, { color: c.text2 }]}>
+                  {`  ·  ${workout.exercises.length} ${workout.exercises.length === 1 ? 'exercise' : 'exercises'}  ·  ${setsDone} ${setsDone === 1 ? 'set' : 'sets'} done`}
+                </Text>
+              </View>
+            ) : (
+              <Text style={[type.meta, { color: c.text2 }]}>
+                <Text style={[type.restTime, { color: c.text2 }]}>{elapsedLabel(workout.createdAt, now)}</Text>
+                {`  ·  ${workout.exercises.length} ${workout.exercises.length === 1 ? 'exercise' : 'exercises'}  ·  ${setsDone} ${setsDone === 1 ? 'set' : 'sets'} done`}
+              </Text>
+            )}
           </View>
           {editMode ? (
             <View style={styles.headerActions}>
@@ -1982,6 +2028,14 @@ function ActiveWorkoutContent() {
         onDone={(ordered) => void onReorderDone(ordered)}
       />
 
+      {editMode && workout.finishedAt ? (
+        <DurationSheet
+          ref={durationSheetRef}
+          minutes={workoutMinutes(editedStart ?? workout.createdAt, workout.finishedAt)}
+          onSave={onSaveDuration}
+        />
+      ) : null}
+
       <WorkoutNoteSheet
         ref={noteSheetRef}
         value={workout.notes ?? ''}
@@ -2033,6 +2087,8 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.sm,
   },
   headerText: { flex: 1, gap: 2 },
+  editMeta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
+  editTime: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   syncLine: {
     paddingHorizontal: spacing.screen,
     paddingVertical: spacing.xs,
