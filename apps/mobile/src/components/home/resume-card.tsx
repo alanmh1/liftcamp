@@ -1,13 +1,16 @@
+import { activeMs } from '@liftcamp/shared';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 
+import { useAuth } from '@/components/auth-provider';
 import { Text } from '@/components/text';
 import type { InProgressWorkout } from '@/data/home';
+import { useWorkoutPause } from '@/lib/workout-pause';
 import { useTheme } from '@/theme/theme-provider';
 import { cardSurface, radius, spacing, type } from '@/theme/tokens';
 
-function elapsed(fromIso: string): string {
-  const mins = Math.max(0, Math.round((Date.now() - new Date(fromIso).getTime()) / 60000));
+function elapsed(ms: number): string {
+  const mins = Math.max(0, Math.round(ms / 60000));
   if (mins < 60) return `${mins} min`;
   const h = Math.floor(mins / 60);
   return `${h} h ${String(mins % 60).padStart(2, '0')} min`;
@@ -27,6 +30,9 @@ export function ResumeCard({
   onDiscard: () => void;
 }) {
   const { scheme, colors: c } = useTheme();
+  const { session } = useAuth();
+  // Active time: paused stretches left out, frozen while paused.
+  const { pause, paused } = useWorkoutPause(session?.user.id, workout.id);
 
   return (
     <Swipeable
@@ -58,7 +64,10 @@ export function ResumeCard({
             {workout.name ?? 'Workout'}
           </Text>
           <Text style={[type.meta, { color: c.text2 }]}>
-            <Text style={[type.prevNumeral, { color: c.text2 }]}>{elapsed(workout.createdAt)}</Text>
+            {paused ? <Text style={[type.meta, { color: c.accentText }]}>{'Paused '}</Text> : null}
+            <Text style={[type.prevNumeral, { color: c.text2 }]}>
+              {elapsed(activeMs(workout.createdAt, Date.now(), pause))}
+            </Text>
             {`  ·  ${workout.exerciseCount} ${workout.exerciseCount === 1 ? 'exercise' : 'exercises'}`}
           </Text>
         </View>

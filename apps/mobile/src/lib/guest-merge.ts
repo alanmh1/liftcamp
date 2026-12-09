@@ -8,6 +8,8 @@ import {
   mergedLine,
   parsePendingMerge,
   rekeyDeviceWorkout,
+  rekeyWorkoutPauseKey,
+  WORKOUT_PAUSE_PREFIX,
   tokenExpired,
   type MergeMoved,
   type MergeTrigger,
@@ -20,6 +22,7 @@ import { AppState } from 'react-native';
 import { DEVICE_WORKOUT_PREFIX } from '@/data/device-workout';
 import { invalidateScanCache } from '@/data/scan-cache';
 import { writeQueue } from '@/data/write-queue';
+import { forgetWorkoutPauses } from '@/lib/workout-pause';
 import { readStoredSession, supabase } from '../../lib/supabase';
 
 /**
@@ -255,6 +258,31 @@ async function rekeyDeviceWorkouts(guestId: string, targetId: string): Promise<v
 }
 
 /**
+ * The guest's paused workout clocks now belong to the account, so a
+ * workout paused as a guest is still paused after the switch.
+ */
+async function rekeyWorkoutPauses(guestId: string, targetId: string): Promise<void> {
+  try {
+    const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(WORKOUT_PAUSE_PREFIX));
+    const pairs: [string, string][] = [];
+    const moved: string[] = [];
+    for (const [k, raw] of await AsyncStorage.multiGet(keys)) {
+      const next = rekeyWorkoutPauseKey(k, guestId, targetId);
+      if (next && raw) {
+        pairs.push([next, raw]);
+        moved.push(k);
+      }
+    }
+    if (pairs.length === 0) return;
+    await AsyncStorage.multiSet(pairs);
+    await AsyncStorage.multiRemove(moved);
+    forgetWorkoutPauses();
+  } catch {
+    // A pause left on the guest's id is lost: the clock shows wall time.
+  }
+}
+
+/**
  * The phone is on the account: hand it the guest's queue, drop the guest's
  * keys and the record. Safe to run again after a crash part way.
  */
@@ -340,6 +368,7 @@ async function attempt(start: PendingMerge): Promise<MergeResult> {
     // Merged on the server. The device copies first, so the account sees
     // them the moment it is switched to.
     await rekeyDeviceWorkouts(record.guestId, record.targetId);
+    await rekeyWorkoutPauses(record.guestId, record.targetId);
     const merged: PendingMerge = { ...record, stage: 'merged', lastError: null, stuck: false };
     await save(merged);
     if (__DEV__) console.log('[guest-merge] merged', result.moved);
