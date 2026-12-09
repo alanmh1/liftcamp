@@ -8,6 +8,7 @@ import {
   formatCardioTime,
   formatSetTarget,
   hasIncline,
+  holdsPair,
   isCardio,
   priorSetForRow,
   progressionChip,
@@ -92,8 +93,12 @@ const STARTING_WEIGHT_LINK = 'Not sure what to lift? How to pick a starting weig
  */
 const THUMB = 40;
 
-/** The one-dumbbell hint stops showing at this many finished sessions. */
-const ONE_DUMBBELL_HINT_SESSIONS = 3;
+/**
+ * The "Log the dumbbell's weight" hint for one-arm and single-dumbbell
+ * exercises stops showing at this many finished sessions. The "not both"
+ * hint for a pair always shows.
+ */
+const SINGLE_DUMBBELL_HINT_SESSIONS = 3;
 
 /**
  * The completed working set with the highest estimated max
@@ -271,11 +276,15 @@ export function ExerciseCard({
   // Each row's badge: "W" for a generated warm-up row (Pro), and the sets
   // after it numbered from 1, as the progression sheet numbers them.
   const badges = setBadges(we.sets);
-  // A dumbbell exercise is logged as the weight of one dumbbell. Until the
-  // user has three finished sessions of it, a muted line under the name says
-  // so: "not both" when a dumbbell is held in each hand, the plain line for
-  // one-arm work and a single dumbbell. None for bodyweight.
-  const oneDumbbellHint = we.finishedSessions < ONE_DUMBBELL_HINT_SESSIONS ? dumbbellHint(we.exercise) : null;
+  // A dumbbell exercise is logged as the weight of one dumbbell, and a muted
+  // line under the name says so. When a dumbbell is held in each hand it
+  // always shows "not both". For one-arm work and a single dumbbell the plain
+  // line shows until the user has three finished sessions of the exercise.
+  // None for bodyweight.
+  const oneDumbbellHint =
+    holdsPair(we.exercise) || we.finishedSessions < SINGLE_DUMBBELL_HINT_SESSIONS
+      ? dumbbellHint(we.exercise)
+      : null;
   // Unilateral reps are logged per side. "REPS/SIDE" measures 56.5 pt in the
   // label style (Outfit Bold, 10 pt, 0.6 spacing) against an 80 pt column
   // (a third of what the set and done columns leave) on a 390 pt screen, so
