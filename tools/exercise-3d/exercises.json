@@ -455,6 +455,11 @@
 "period": 3.8
 },
 {
+"slug": "seated-triceps-press",
+"name": "Seated Triceps Press",
+"period": 3.8
+},
+{
 "slug": "reverse-machine-flyes",
 "name": "Reverse Machine Flyes",
 "period": 3.3
@@ -552,7 +557,7 @@
 {
 "slug": "alternating-hang-clean",
 "name": "Alternating Hang Clean",
-"period": 3.2
+"period": 8.6
 },
 {
 "slug": "crunches",
@@ -694,5 +699,205 @@
 "slug": "lying-triceps-press",
 "name": "Lying Triceps Press",
 "period": 3.4
+},
+{
+"slug": "smith-machine-squat",
+"name": "Smith Machine Squat",
+"period": 3.7
+},
+{
+"slug": "sumo-deadlift",
+"name": "Sumo Deadlift",
+"period": 3.7
+},
+{
+"slug": "stiff-legged-dumbbell-deadlift",
+"name": "Stiff-Legged Dumbbell Deadlift",
+"period": 3.8
+},
+{
+"slug": "calf-press-on-the-leg-press-machine",
+"name": "Calf Press On The Leg Press Machine",
+"period": 3.0
+},
+{
+"slug": "barbell-lunge",
+"name": "Barbell Lunge",
+"period": 4.1
+},
+{
+"slug": "concentration-curls",
+"name": "Concentration Curls",
+"period": 3.2
+},
+{
+"slug": "leverage-incline-chest-press",
+"name": "Leverage Incline Chest Press",
+"period": 3.5
+},
+{
+"slug": "reverse-crunch",
+"name": "Reverse Crunch",
+"period": 3.0
+},
+{
+"slug": "bent-knee-hip-raise",
+"name": "Bent-Knee Hip Raise",
+"period": 3.0
+},
+{
+"slug": "dead-bug",
+"name": "Dead Bug",
+"period": 5.6
+},
+{
+"slug": "mountain-climbers",
+"name": "Mountain Climbers",
+"period": 2.9
+},
+{
+"slug": "bench-dips",
+"name": "Bench Dips",
+"period": 3.0
+},
+{
+"slug": "shoulder-press-with-bands",
+"name": "Shoulder Press - With Bands",
+"period": 3.3
+},
+{
+"slug": "squats-with-bands",
+"name": "Squats with Bands",
+"period": 3.7
+},
+{
+"slug": "bench-press-with-bands",
+"name": "Bench Press with Bands",
+"period": 3.5
+},
+{
+"slug": "band-assisted-pull-up",
+"name": "Band Assisted Pull-Up",
+"period": 3.6
+},
+{
+"slug": "leverage-high-row",
+"name": "Leverage High Row",
+"period": 3.4
+},
+{
+"slug": "decline-close-grip-bench-to-skull-crusher",
+"name": "Decline Close-Grip Bench To Skull Crusher",
+"period": 6.8
+},
+{
+"slug": "power-clean",
+"name": "Power Clean",
+"period": 3.6
+},
+{
+"slug": "freehand-jump-squat",
+"name": "Freehand Jump Squat",
+"period": 2.2
+},
+{
+"slug": "two-arm-kettlebell-row",
+"name": "Two-Arm Kettlebell Row",
+"period": 3.2
+},
+{
+"slug": "alternating-kettlebell-row",
+"name": "Alternating Kettlebell Row",
+"period": 7.2
+},
+{
+"slug": "one-arm-kettlebell-row",
+"name": "One-Arm Kettlebell Row",
+"period": 3.2
+},
+{
+"slug": "two-arm-kettlebell-military-press",
+"name": "Two-Arm Kettlebell Military Press",
+"period": 3.5
+},
+{
+"slug": "kettlebell-seesaw-press",
+"name": "Kettlebell Seesaw Press",
+"period": 8.2
+},
+{
+"slug": "alternating-kettlebell-press",
+"name": "Alternating Kettlebell Press",
+"period": 7.8
+},
+{
+"slug": "front-squats-with-two-kettlebells",
+"name": "Front Squats With Two Kettlebells",
+"period": 4.0
+},
+{
+"slug": "kettlebell-thruster",
+"name": "Kettlebell Thruster",
+"period": 5.2
+},
+{
+"slug": "double-kettlebell-push-press",
+"name": "Double Kettlebell Push Press",
+"period": 4.4
+},
+{
+"slug": "one-arm-kettlebell-military-press-to-the-side",
+"name": "One-Arm Kettlebell Military Press To The Side",
+"period": 3.5
+},
+{
+"slug": "one-arm-kettlebell-push-press",
+"name": "One-Arm Kettlebell Push Press",
+"period": 4.4
+},
+{
+"slug": "one-arm-kettlebell-jerk",
+"name": "One-Arm Kettlebell Jerk",
+"period": 5.2
+},
+{
+"slug": "kettlebell-hang-clean",
+"name": "Kettlebell Hang Clean",
+"period": 4.4
+},
+{
+"slug": "two-arm-kettlebell-clean",
+"name": "Two-Arm Kettlebell Clean",
+"period": 4.4
+},
+{
+"slug": "one-arm-kettlebell-snatch",
+"name": "One-Arm Kettlebell Snatch",
+"period": 4.4
+},
+{
+"slug": "double-kettlebell-snatch",
+"name": "Double Kettlebell Snatch",
+"period": 4.4
+},
+{
+"slug": "one-arm-kettlebell-clean-and-jerk",
+"name": "One-Arm Kettlebell Clean And Jerk",
+"period": 7.2
+},
+{
+"slug": "double-kettlebell-alternating-hang-clean",
+"name": "Double Kettlebell Alternating Hang Clean",
+"period": 8.6
+},
+{
+"slug": "alternating-floor-press",
+"name": "Alternating Floor Press",
+"period": 7.2
+},
+{
+"slug": "one-arm-kettlebell-floor-press",
+"name": "One-Arm Kettlebell Floor Press",
+"period": 3.6
 }
 ]

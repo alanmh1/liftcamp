@@ -1,697 +1,902 @@
 {
   "ab-crunch-machine": {
     "seconds": 9.29,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "alternate-hammer-curl": {
-    "seconds": 9,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "seconds": 9.0,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "alternate-incline-dumbbell-curl": {
-    "seconds": 9,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "seconds": 9.0,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "alternating-deltoid-raise": {
-    "seconds": 12,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "seconds": 12.0,
+    "rendered": "2026-12-09",
+    "rev": "v3"
+  },
+  "alternating-floor-press": {
+    "seconds": 7.21,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "alternating-hang-clean": {
-    "seconds": 9.58,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "seconds": 8.58,
+    "rendered": "2026-12-09",
+    "rev": "v3"
+  },
+  "alternating-kettlebell-press": {
+    "seconds": 7.79,
+    "rendered": "2026-12-09",
+    "rev": "v3"
+  },
+  "alternating-kettlebell-row": {
+    "seconds": 7.21,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "arnold-dumbbell-press": {
     "seconds": 7.79,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
+  },
+  "band-assisted-pull-up": {
+    "seconds": 7.21,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "banded-lat-pulldown": {
     "seconds": 9.58,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "barbell-bench-press": {
     "seconds": 7.42,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "barbell-curl": {
     "seconds": 9.29,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "barbell-deadlift": {
     "seconds": 7.42,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "barbell-full-squat": {
-    "seconds": 8,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "seconds": 8.0,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "barbell-glute-bridge": {
     "seconds": 10.21,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "barbell-guillotine-bench-press": {
     "seconds": 7.42,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "barbell-hip-thrust": {
     "seconds": 10.21,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
+  },
+  "barbell-lunge": {
+    "seconds": 8.21,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "barbell-shoulder-press": {
     "seconds": 10.5,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "barbell-shrug": {
     "seconds": 8.71,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "barbell-squat": {
     "seconds": 7.42,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
+  },
+  "bench-dips": {
+    "seconds": 9.0,
+    "rendered": "2026-12-09",
+    "rev": "v3"
+  },
+  "bench-press-with-bands": {
+    "seconds": 10.5,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "bent-arm-dumbbell-pullover": {
     "seconds": 7.79,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
+  },
+  "bent-knee-hip-raise": {
+    "seconds": 9.0,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "bent-over-barbell-row": {
     "seconds": 9.58,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "bent-over-two-dumbbell-row": {
     "seconds": 9.58,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "bodyweight-calf-raise": {
     "seconds": 9.92,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "bodyweight-squat": {
     "seconds": 7.42,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "bodyweight-walking-lunge": {
     "seconds": 11.21,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "bulgarian-split-squat": {
-    "seconds": 10.79,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "seconds": 7.21,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "butterfly": {
     "seconds": 9.92,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "cable-hammer-curls-rope-attachment": {
     "seconds": 9.29,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "cable-one-arm-tricep-extension": {
     "seconds": 9.29,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "cable-rear-delt-fly": {
     "seconds": 9.58,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "cable-rope-overhead-triceps-extension": {
     "seconds": 9.29,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "cable-seated-lateral-raise": {
     "seconds": 9.58,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
+  },
+  "calf-press-on-the-leg-press-machine": {
+    "seconds": 9.0,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "chin-up": {
-    "seconds": 10.79,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "seconds": 7.21,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "close-grip-barbell-bench-press": {
     "seconds": 7.42,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "close-grip-ez-bar-curl-with-band": {
     "seconds": 9.29,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "close-grip-front-lat-pulldown": {
     "seconds": 9.92,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
+  },
+  "concentration-curls": {
+    "seconds": 9.58,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "cross-body-hammer-curl": {
-    "seconds": 9,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "seconds": 9.0,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "crunches": {
     "seconds": 8.42,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
+  },
+  "dead-bug": {
+    "seconds": 11.21,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "decline-barbell-bench-press": {
     "seconds": 7.42,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
+  },
+  "decline-close-grip-bench-to-skull-crusher": {
+    "seconds": 6.79,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "decline-dumbbell-bench-press": {
     "seconds": 7.42,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "decline-push-up": {
-    "seconds": 9,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "seconds": 9.0,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "dips-chest-version": {
     "seconds": 10.5,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "dips-triceps-version": {
     "seconds": 10.5,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
+  },
+  "double-kettlebell-alternating-hang-clean": {
+    "seconds": 8.58,
+    "rendered": "2026-12-09",
+    "rev": "v3"
+  },
+  "double-kettlebell-push-press": {
+    "seconds": 8.79,
+    "rendered": "2026-12-09",
+    "rev": "v3"
+  },
+  "double-kettlebell-snatch": {
+    "seconds": 8.79,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "dumbbell-bench-press": {
     "seconds": 7.42,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "dumbbell-bicep-curl": {
     "seconds": 9.29,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "dumbbell-floor-press": {
-    "seconds": 10.79,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "seconds": 7.21,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "dumbbell-flyes": {
     "seconds": 7.58,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "dumbbell-hip-thrust": {
     "seconds": 10.21,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "dumbbell-lunges": {
     "seconds": 8.21,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "dumbbell-one-arm-shoulder-press": {
     "seconds": 10.5,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "dumbbell-one-arm-triceps-extension": {
     "seconds": 10.21,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "dumbbell-rear-lunge": {
     "seconds": 8.21,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "dumbbell-romanian-deadlift": {
     "seconds": 7.58,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "dumbbell-shoulder-press": {
     "seconds": 10.5,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "dumbbell-shrug": {
     "seconds": 8.71,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "dumbbell-squat": {
     "seconds": 7.42,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "dumbbell-step-ups": {
     "seconds": 7.42,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "ez-bar-curl": {
     "seconds": 9.29,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "ez-bar-skullcrusher": {
     "seconds": 10.21,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "face-pull": {
     "seconds": 9.58,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
+  },
+  "freehand-jump-squat": {
+    "seconds": 8.79,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "front-barbell-squat": {
-    "seconds": 8,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "seconds": 8.0,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "front-cable-raise": {
     "seconds": 10.21,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "front-dumbbell-raise": {
     "seconds": 10.21,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
+  },
+  "front-squats-with-two-kettlebells": {
+    "seconds": 8.0,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "goblet-squat": {
     "seconds": 7.42,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "good-morning": {
     "seconds": 7.79,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "hack-squat": {
-    "seconds": 8,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "seconds": 8.0,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "hammer-curls": {
     "seconds": 9.29,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "hanging-leg-raise": {
     "seconds": 9.92,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "hip-thrust-machine": {
     "seconds": 10.21,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "hyperextensions-back-extensions": {
     "seconds": 9.92,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "incline-barbell-bench-press": {
     "seconds": 7.42,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "incline-dumbbell-bench-with-palms-facing-in": {
     "seconds": 7.42,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "incline-dumbbell-curl": {
     "seconds": 9.58,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "incline-dumbbell-flyes": {
     "seconds": 7.58,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "incline-dumbbell-press": {
     "seconds": 7.42,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "incline-hammer-curls": {
     "seconds": 9.58,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "incline-push-up": {
-    "seconds": 9,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "seconds": 9.0,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "inverted-row": {
     "seconds": 9.58,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
+  },
+  "kettlebell-hang-clean": {
+    "seconds": 8.79,
+    "rendered": "2026-12-09",
+    "rev": "v3"
+  },
+  "kettlebell-seesaw-press": {
+    "seconds": 8.21,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "kettlebell-swing": {
     "seconds": 8.5,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
+  },
+  "kettlebell-thruster": {
+    "seconds": 10.42,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "knee-push-up": {
-    "seconds": 9,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "seconds": 9.0,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "leg-extensions": {
     "seconds": 10.5,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "leg-press": {
     "seconds": 8.42,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "leverage-chest-press": {
     "seconds": 10.5,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
+  },
+  "leverage-high-row": {
+    "seconds": 10.21,
+    "rendered": "2026-12-09",
+    "rev": "v3"
+  },
+  "leverage-incline-chest-press": {
+    "seconds": 10.5,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "leverage-shoulder-press": {
     "seconds": 10.5,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "lying-dumbbell-tricep-extension": {
     "seconds": 10.21,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "lying-hamstring-curl": {
     "seconds": 9.58,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "lying-triceps-press": {
     "seconds": 10.21,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "machine-bench-press": {
     "seconds": 10.5,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "machine-lateral-raise": {
     "seconds": 10.21,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
+  },
+  "mountain-climbers": {
+    "seconds": 8.71,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "one-arm-dumbbell-row": {
     "seconds": 9.29,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
+  },
+  "one-arm-kettlebell-clean-and-jerk": {
+    "seconds": 7.21,
+    "rendered": "2026-12-09",
+    "rev": "v3"
+  },
+  "one-arm-kettlebell-floor-press": {
+    "seconds": 7.21,
+    "rendered": "2026-12-09",
+    "rev": "v3"
+  },
+  "one-arm-kettlebell-jerk": {
+    "seconds": 10.42,
+    "rendered": "2026-12-09",
+    "rev": "v3"
+  },
+  "one-arm-kettlebell-military-press-to-the-side": {
+    "seconds": 10.5,
+    "rendered": "2026-12-09",
+    "rev": "v3"
+  },
+  "one-arm-kettlebell-push-press": {
+    "seconds": 8.79,
+    "rendered": "2026-12-09",
+    "rev": "v3"
+  },
+  "one-arm-kettlebell-row": {
+    "seconds": 9.58,
+    "rendered": "2026-12-09",
+    "rev": "v3"
+  },
+  "one-arm-kettlebell-snatch": {
+    "seconds": 8.79,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "one-arm-lat-pulldown": {
     "seconds": 9.58,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "pike-push-up": {
-    "seconds": 9,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "seconds": 9.0,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "plank": {
     "seconds": 11.21,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
+  },
+  "power-clean": {
+    "seconds": 7.21,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "preacher-curl": {
     "seconds": 9.92,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "pullups": {
-    "seconds": 10.79,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "seconds": 7.21,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "push-up-wide": {
-    "seconds": 9,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "seconds": 9.0,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "push-ups-close-triceps-position": {
-    "seconds": 9,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "seconds": 9.0,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "pushups": {
-    "seconds": 9,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "seconds": 9.0,
+    "rendered": "2026-12-09",
+    "rev": "v3"
+  },
+  "reverse-crunch": {
+    "seconds": 9.0,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "reverse-flyes": {
     "seconds": 9.58,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "reverse-grip-bent-over-rows": {
     "seconds": 9.58,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "reverse-grip-triceps-pushdown": {
     "seconds": 9.29,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "reverse-machine-flyes": {
     "seconds": 9.92,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "romanian-deadlift": {
     "seconds": 7.58,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "rope-straight-arm-pulldown": {
     "seconds": 9.58,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "seated-bent-over-rear-delt-raise": {
     "seconds": 9.58,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "seated-cable-rows": {
     "seconds": 9.58,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "seated-calf-raise": {
     "seconds": 9.92,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "seated-dumbbell-curl": {
     "seconds": 9.29,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "seated-hamstring-curl": {
     "seconds": 10.5,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "seated-machine-row": {
     "seconds": 9.58,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "seated-side-lateral-raise": {
     "seconds": 10.21,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
+  },
+  "seated-triceps-press": {
+    "seconds": 7.58,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "see-saw-press-alternating-side-press": {
     "seconds": 9.58,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
+  },
+  "shoulder-press-with-bands": {
+    "seconds": 9.92,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "side-lateral-raise": {
     "seconds": 10.21,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "side-laterals-to-front-raise": {
-    "seconds": 12,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "seconds": 12.0,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "single-leg-glute-bridge": {
     "seconds": 9.92,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "smith-machine-hip-thrust": {
     "seconds": 10.21,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
+  },
+  "smith-machine-squat": {
+    "seconds": 7.42,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "split-squat-with-dumbbells": {
     "seconds": 10.21,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "split-squats": {
     "seconds": 10.21,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
+  },
+  "squats-with-bands": {
+    "seconds": 7.42,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "standing-biceps-cable-curl": {
     "seconds": 9.29,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "standing-calf-raises": {
     "seconds": 9.92,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "standing-dumbbell-calf-raise": {
     "seconds": 9.92,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "standing-dumbbell-triceps-extension": {
     "seconds": 7.58,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "standing-dumbbell-upright-row": {
     "seconds": 9.29,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "standing-military-press": {
     "seconds": 10.5,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "stiff-leg-barbell-good-morning": {
     "seconds": 7.79,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
+  },
+  "stiff-legged-dumbbell-deadlift": {
+    "seconds": 7.58,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "straight-arm-pulldown": {
     "seconds": 9.58,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
+  },
+  "sumo-deadlift": {
+    "seconds": 7.42,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "superman": {
     "seconds": 8.79,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "thigh-abductor": {
     "seconds": 9.29,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "thigh-adductor": {
     "seconds": 9.29,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "tricep-dumbbell-kickback": {
-    "seconds": 9,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "seconds": 9.0,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "triceps-overhead-extension-with-rope": {
     "seconds": 9.29,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "triceps-pushdown": {
     "seconds": 9.29,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "triceps-pushdown-rope-attachment": {
     "seconds": 9.29,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "triceps-pushdown-v-bar-attachment": {
     "seconds": 9.29,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
+  },
+  "two-arm-kettlebell-clean": {
+    "seconds": 8.79,
+    "rendered": "2026-12-09",
+    "rev": "v3"
+  },
+  "two-arm-kettlebell-military-press": {
+    "seconds": 10.5,
+    "rendered": "2026-12-09",
+    "rev": "v3"
+  },
+  "two-arm-kettlebell-row": {
+    "seconds": 9.58,
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "underhand-cable-pulldowns": {
     "seconds": 9.92,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "upright-barbell-row": {
     "seconds": 9.29,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "v-bar-pulldown": {
     "seconds": 9.92,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "wide-grip-barbell-bench-press": {
     "seconds": 7.42,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "wide-grip-decline-barbell-bench-press": {
     "seconds": 7.42,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "wide-grip-lat-pulldown": {
     "seconds": 9.92,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   },
   "wide-grip-seated-cable-row": {
     "seconds": 9.58,
-    "rendered": "2026-12-06",
-    "rev": "v2"
+    "rendered": "2026-12-09",
+    "rev": "v3"
   }
 }

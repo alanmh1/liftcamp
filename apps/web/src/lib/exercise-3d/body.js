@@ -17,6 +17,7 @@ function twoBone(root, target, l1, l2, pole) {
   const p = pole.clone().addScaledVector(d, -pole.dot(d)); if (p.lengthSq() < 1e-10) p.set(1, 0, 0).addScaledVector(d, -d.x); p.normalize();
   return root.clone().addScaledVector(d, a).addScaledVector(p, h);
 }
+const COR_CACHE = new Map();   // centres of rotation per body, worked out once (see MUSH)
 const LAT_K = (typeof window !== 'undefined' && window.__latK != null) ? window.__latK : null;   // metres the lats flare out (the wing) with the arm fully overhead (null = per body, set in createBody)
 
 // Muscle ids baked into the mesh (see build_body.py).
@@ -64,13 +65,31 @@ export function createBody(data, buildName, matcap, uniforms) {
   geo.setAttribute('skinIndex', new BufferAttribute(new Uint16Array(b64(d.skinIndex, Uint8Array)), 4));
   const sw = b64(d.skinWeight, Uint8Array), swf = new Float32Array(sw.length); for (let i = 0; i < sw.length; i++) swf[i] = sw[i] / 255;
   geo.setAttribute('skinWeight', new BufferAttribute(swf, 4));
+  // Crotch midline: the skin there was weighted mostly to one leg per vertex, so a wide stance (sumo) pulled neighbouring
+  // vertices toward opposite legs and tore tiny edges open. Near the midline, below the hip joints, the two legs share
+  // their weight evenly (fading back to the original weights 4 cm out to each side).
+  { const si = geo.attributes.skinIndex.array, W0 = typeof window !== 'undefined' ? window : {}, ZC = W0.__cz ?? 0.1;
+    const l0 = data.names.indexOf('uleg0'), l1 = data.names.indexOf('uleg1'), hy = Math.max(R.uleg0.y, R.uleg1.y);
+    for (let i = 0; i < pos.length / 3; i++) {
+      const az = Math.abs(pos[i * 3 + 2]); if (az > ZC || pos[i * 3 + 1] > hy) continue;
+      let k0 = -1, k1 = -1; for (let j = 0; j < 4; j++) { if (si[i * 4 + j] === l0 && swf[i * 4 + j] > 0) k0 = j; if (si[i * 4 + j] === l1 && swf[i * 4 + j] > 0) k1 = j; }
+      if (k0 < 0 && k1 < 0) continue;
+      if (k0 < 0 || k1 < 0) {   // only one leg: give the other one a slot (a free one, else the weakest non-leg one, folded into the leg)
+        const have = k0 < 0 ? k1 : k0; let f = -1; for (let j = 0; j < 4; j++) if (swf[i * 4 + j] === 0) { f = j; break; }
+        if (f < 0) { let mn = 9; for (let j = 0; j < 4; j++) if (j !== have && swf[i * 4 + j] < mn) { mn = swf[i * 4 + j]; f = j; } swf[i * 4 + have] += swf[i * 4 + f]; }
+        si[i * 4 + f] = k0 < 0 ? l0 : l1; swf[i * 4 + f] = 0; if (k0 < 0) k0 = f; else k1 = f;
+      }
+      const t = Math.min(Math.max((ZC - az) / ZC, 0), 1), s = t * t * (3 - 2 * t), h = (swf[i * 4 + k0] + swf[i * 4 + k1]) / 2;
+      swf[i * 4 + k0] += (h - swf[i * 4 + k0]) * s; swf[i * 4 + k1] += (h - swf[i * 4 + k1]) * s;
+    }
+  }
   // (Off: LW 0. Aiming this bone at the arm opened a crease behind the armpit in side view; kept for experiments.)
   // Lat wing: the lats attach to the upper arm, so when the arm rises the side of the back stretches up with it into a
   // smooth V that meets the arm under the back of the shoulder. Plain skinning left that skin on the torso, so a raised
   // arm pulled away from it and the side of the back looked scooped out. A helper bone per side (latN) turns about the
   // shoulder joint by part of the arm's swing, and the back/side skin below the armpit takes some of its weight from the
   // torso, most near the armpit and fading out toward the waist and the spine.
-  const NAMES = [...data.names, 'lat0', 'lat1', 'mush'];
+  const NAMES = [...data.names, 'lat0', 'lat1', 'mush', 'lumbar'];
   for (const sd of [0, 1]) { const C = R[`uarm${sd}`], W0 = typeof window !== 'undefined' ? window : {}; R[`lat${sd}`] = V(C.x - (W0.__lox ?? 0.07), C.y - (W0.__loy ?? 0.4), C.z * (W0.__loz ?? 0.55)); }
   { const si = geo.attributes.skinIndex.array, tI = data.names.indexOf('torso'), W0 = typeof window !== 'undefined' ? window : {};
     const LW = W0.__lw ?? 0, ss = (a, b, x) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
@@ -88,6 +107,21 @@ export function createBody(data, buildName, matcap, uniforms) {
       let f = -1; for (let j = 0; j < 4; j++) if (swf[i * 4 + j] === 0) { f = j; break; }
       if (f < 0) { let mn = 9; for (let j = 0; j < 4; j++) if (j !== k && swf[i * 4 + j] < mn) { mn = swf[i * 4 + j]; f = j; } swf[i * 4 + k] += swf[i * 4 + f]; swf[i * 4 + f] = 0; }
       const moved = swf[i * 4 + k] * w; swf[i * 4 + k] -= moved; si[i * 4 + f] = NAMES.indexOf(`lat${sd}`); swf[i * 4 + f] = moved;
+    }
+  }
+  // Lumbar (Alan 8 Dec): the lower back can round. Torso skin below the pivot hands its weight to a 'lumbar' bone, fully
+  // below FL0 of the way from the hips to the shoulders and fading out by FL1, so a turned pelvis bends the low back in a
+  // smooth curve instead of folding at one line (the engine turns it about the same point, `flexAt` of the way up).
+  { const si = geo.attributes.skinIndex.array, tI = data.names.indexOf('torso'), lI = NAMES.indexOf('lumbar'), W0 = typeof window !== 'undefined' ? window : {};
+    const hS = R.uarm1.y - R.torso.y, y0 = R.torso.y + (W0.__fl0 ?? 0.12) * hS, y1 = R.torso.y + (W0.__fl1 ?? 0.6) * hS;
+    for (let i = 0; i < pos.length / 3; i++) {
+      let k = -1; for (let j = 0; j < 4; j++) if (si[i * 4 + j] === tI && swf[i * 4 + j] > 0) k = j;
+      if (k < 0) continue;
+      const t = Math.min(Math.max((y1 - pos[i * 3 + 1]) / (y1 - y0), 0), 1), w = t * t * (3 - 2 * t); if (w < 1e-3) continue;
+      if (w > 0.999) { si[i * 4 + k] = lI; continue; }
+      let f = -1; for (let j = 0; j < 4; j++) if (swf[i * 4 + j] === 0) { f = j; break; }
+      if (f < 0) { let mn = 9; for (let j = 0; j < 4; j++) if (j !== k && swf[i * 4 + j] < mn) { mn = swf[i * 4 + j]; f = j; } swf[i * 4 + k] += swf[i * 4 + f]; swf[i * 4 + f] = 0; }
+      const moved = swf[i * 4 + k] * w; swf[i * 4 + k] -= moved; si[i * 4 + f] = lI; swf[i * 4 + f] = moved;
     }
   }
   // Side of the torso below the armpit: some of that skin is partly weighted to the upper arm, so a raised arm dragged it out
@@ -278,6 +312,33 @@ export function createBody(data, buildName, matcap, uniforms) {
   // removes the folds and fills the notch), then add back the surface detail the rest pose had over its own smoothed
   // version, carried in a frame that turns with the surface. Done on the CPU for the shoulder and armpit region of each
   // side; those vertices then follow a pass-through bone ('mush') whose position is written each frame.
+  // Armpit weight smoothing: the skin weights jump between the torso-weighted side of the chest and back and the
+  // arm-weighted armpit, so a raised arm tore the skin there and an arm at the side crushed it. A few passes of
+  // neighbour averaging over a band round each armpit make the change gradual (top four influences kept).
+  { const W0 = typeof window !== 'undefined' ? window : {}, AR = W0.__ar ?? 0.15, AIT = W0.__ait ?? 10, n = pos.length / 3;
+    if (AIT > 0) {
+      const si = geo.attributes.skinIndex.array, zone = new Float32Array(n), nbW = new Map();
+      for (let i = 0; i < n; i++) { const sd = pos[i * 3 + 2] > 0 ? 1 : 0, C = R[`uarm${sd}`];
+        const dd = Math.hypot(pos[i * 3] - (C.x - 0.01), pos[i * 3 + 1] - (C.y - 0.06), pos[i * 3 + 2] - C.z * 0.9);
+        const t = Math.min(Math.max((AR - dd) / (AR * 0.5), 0), 1); zone[i] = t * t * (3 - 2 * t); }
+      const add = (a, c) => { if (!nbW.has(a)) nbW.set(a, new Set()); nbW.get(a).add(c); };
+      for (let f = 0; f < tris.length; f += 3) { const a = tris[f], b2 = tris[f + 1], c = tris[f + 2];
+        if (zone[a] > 0 || zone[b2] > 0 || zone[c] > 0) { add(a, b2); add(a, c); add(b2, a); add(b2, c); add(c, a); add(c, b2); } }
+      const get = (i) => { const m = new Map(); for (let k = 0; k < 4; k++) { const w = swf[i * 4 + k]; if (w > 0) m.set(si[i * 4 + k], (m.get(si[i * 4 + k]) || 0) + w); } return m; };
+      let cur = new Map(); for (const i of nbW.keys()) cur.set(i, get(i));
+      for (let it = 0; it < AIT; it++) { const nx = new Map();
+        for (const [i, m] of cur) { if (!(zone[i] > 0)) { nx.set(i, m); continue; }
+          const acc = new Map(); const N = nbW.get(i); for (const j of N) for (const [bn, w] of (cur.get(j) || get(j))) acc.set(bn, (acc.get(bn) || 0) + w / N.size);
+          const out = new Map(); const z = zone[i] * 0.5;
+          for (const bn of new Set([...m.keys(), ...acc.keys()])) out.set(bn, (m.get(bn) || 0) * (1 - z) + (acc.get(bn) || 0) * z);
+          nx.set(i, out); }
+        cur = nx; }
+      if (typeof window !== 'undefined') window.__azn = [...zone].filter((z) => z > 0).length + '/' + cur.size;
+      for (const [i, m] of cur) { if (!(zone[i] > 0)) continue;
+        const top = [...m.entries()].sort((p, q) => q[1] - p[1]).slice(0, 4), s = top.reduce((x, e) => x + e[1], 0) || 1;
+        for (let k = 0; k < 4; k++) { si[i * 4 + k] = top[k] ? top[k][0] : 0; swf[i * 4 + k] = top[k] ? top[k][1] / s : 0; } }
+    }
+  }
   const MUSH = (() => {
     const W2 = typeof window !== 'undefined' ? window : {};
     if (W2.__mush === false) return null;
@@ -318,7 +379,17 @@ export function createBody(data, buildName, matcap, uniforms) {
     for (let f = 0; f < tris.length; f += 3) { const a = tris[f], b = tris[f + 1], c = tris[f + 2];
       if (alpha[a] > 0 || alpha[b] > 0 || alpha[c] > 0) { addN(a, b); addN(a, c); addN(b, a); addN(b, c); addN(c, a); addN(c, b); } }
     const nbr = new Map(reg.map((i) => [i, [...(nb.get(i) || [])]]));
-    const active = new Set(reg); for (const i of reg) for (const j of nbr.get(i)) active.add(j);
+    // fade the mush out toward any skin vertex left outside the region (the armpit's arm-weighted skin): a fully smoothed
+    // vertex beside one that isn't smoothed at all opened thin slits there. Hops through the mesh from that edge.
+    { const inR = new Set(reg), clothS = new Set(clothTo.keys()), HOPS = W2.__mh ?? 6, hop = new Map(); let front = [];
+      for (const i of reg) if ((nbr.get(i) || []).some((j) => !inR.has(j) && !clothS.has(j))) { hop.set(i, 1); front.push(i); }
+      for (let h = 2; h <= HOPS && front.length; h++) { const nx = []; for (const i of front) for (const j of nbr.get(i)) if (inR.has(j) && !hop.has(j)) { hop.set(j, h); nx.push(j); } front = nx; }
+      for (const [i, h] of hop) { const t = (h - 1) / HOPS; alpha[i] *= t * t * (3 - 2 * t); } }
+    const ext = [];
+    if (W2.__cor !== false) { const inR = new Set(reg), armB = new Set(['uarm0', 'uarm1'].map((x) => names.indexOf(x))), gird = new Set(['torso', 'shoulder0', 'shoulder1', 'clav0', 'clav1', 'neck'].map((x) => names.indexOf(x)));
+      for (let i = 0; i < n; i++) { if (inR.has(i) || clothTo.has(i) || !armB.has(si0[i * 4])) continue;
+        let g = 0; for (let k = 1; k < 4; k++) if (gird.has(si0[i * 4 + k])) g += sw0[i * 4 + k]; if (g > 0.005) ext.push(i); } }
+    const active = new Set(reg); for (const i of reg) for (const j of nbr.get(i)) active.add(j); for (const i of ext) active.add(i);
     for (const c of clothTo.keys()) active.add(c);
     const act = [...active];
     const triR = []; for (let f = 0; f < tris.length; f += 3) if (alpha[tris[f]] > 0 || alpha[tris[f + 1]] > 0 || alpha[tris[f + 2]] > 0) triR.push(f);
@@ -349,11 +420,41 @@ export function createBody(data, buildName, matcap, uniforms) {
       delta[i * 3] = d.dot(t); delta[i * 3 + 1] = d.dot(b); delta[i * 3 + 2] = d.dot(nn); }
     // the region follows the pass-through bone; morph shapes off there (the mush takes their place)
     const si = geo.attributes.skinIndex.array, mI = NAMES.indexOf('mush');
-    for (const i of [...reg, ...clothTo.keys()]) { si[i * 4] = mI; si[i * 4 + 1] = 0; si[i * 4 + 2] = 0; si[i * 4 + 3] = 0; swf[i * 4] = 1; swf[i * 4 + 1] = 0; swf[i * 4 + 2] = 0; swf[i * 4 + 3] = 0; }
+    for (const i of [...reg, ...clothTo.keys(), ...ext]) { si[i * 4] = mI; si[i * 4 + 1] = 0; si[i * 4 + 2] = 0; si[i * 4 + 3] = 0; swf[i * 4] = 1; swf[i * 4 + 1] = 0; swf[i * 4 + 2] = 0; swf[i * 4 + 3] = 0; }
     // keep the shapes (deltoid, trap, lat) for the mush's own skinning pass, then take them out of the drawn region
     const morph0 = (geo.morphAttributes.position || []).map((a) => a.array.slice());
-    for (const a of geo.morphAttributes.position || []) for (const i of [...reg, ...clothTo.keys()]) a.array.set([0, 0, 0], i * 3);
-    return { clothTo, clothA, trapW, morph0, reg, act, alpha, si0, sw0, rest, delta, smooth, normalsOf, frameAt, n };
+    for (const a of geo.morphAttributes.position || []) for (const i of [...reg, ...clothTo.keys(), ...ext]) a.array.set([0, 0, 0], i * 3);
+    // ---- Centres of rotation (9 Dec trial, window.__cor) ----
+    // Linear blending averages where each bone would put a vertex. With the arm overhead the torso side and the arm are
+    // about 170 degrees apart, so a vertex shared between them lands near the joint axis and the skin collapses into a flat
+    // flap (the pinched deltoid). The fix used here: blend the bones' ROTATIONS (as quaternions) instead of their end
+    // positions, and turn each vertex about its own centre of rotation, a point worked out once from the rest pose as the
+    // average position of the skin whose weights are most like this vertex's (Le and Hodgins 2016). The centre itself
+    // still moves by the ordinary blend, so the surface stays attached; the volume round the joint is kept.
+    let cor = COR_CACHE.get(buildName + ':' + n) || null;
+    const COR_ON = W2.__cor !== false;   /* on by default since 8 Dec (Alan); window.__cor = false gives the old blending */
+    if (COR_ON && !cor) {
+      const SIG = 0.1, pairT = new Map(), nT = tris.length / 3;
+      // per triangle: averaged weights, centroid, area; listed under every pair of bones it is weighted to
+      for (let f = 0; f < nT; f++) { const a = tris[f * 3], b_ = tris[f * 3 + 1], c = tris[f * 3 + 2], w = new Map();
+        for (const v of [a, b_, c]) for (let k = 0; k < 4; k++) { const x = sw0[v * 4 + k]; if (x > 0) w.set(si0[v * 4 + k], (w.get(si0[v * 4 + k]) || 0) + x / 3); }
+        if (w.size < 2) continue;
+        const ux = rest[b_ * 3] - rest[a * 3], uy = rest[b_ * 3 + 1] - rest[a * 3 + 1], uz = rest[b_ * 3 + 2] - rest[a * 3 + 2], vx = rest[c * 3] - rest[a * 3], vy = rest[c * 3 + 1] - rest[a * 3 + 1], vz = rest[c * 3 + 2] - rest[a * 3 + 2];
+        const ar = 0.5 * Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx);
+        const cx = (rest[a * 3] + rest[b_ * 3] + rest[c * 3]) / 3, cy = (rest[a * 3 + 1] + rest[b_ * 3 + 1] + rest[c * 3 + 1]) / 3, cz = (rest[a * 3 + 2] + rest[b_ * 3 + 2] + rest[c * 3 + 2]) / 3;
+        const ks = [...w.keys()].sort((p, q) => p - q);
+        for (let p = 0; p < ks.length; p++) for (let q = p + 1; q < ks.length; q++) { const key = ks[p] * 256 + ks[q]; if (!pairT.has(key)) pairT.set(key, []); pairT.get(key).push([w.get(ks[p]), w.get(ks[q]), cx, cy, cz, ar]); } }
+      cor = new Float32Array(n * 3).fill(NaN);
+      for (const i of act) { const bw = []; for (let k = 0; k < 4; k++) if (sw0[i * 4 + k] > 0.001) bw.push([si0[i * 4 + k], sw0[i * 4 + k]]);
+        if (bw.length < 2) continue; bw.sort((p, q) => p[0] - q[0]);
+        let sx = 0, sy = 0, sz = 0, sw_ = 0;
+        for (let p = 0; p < bw.length; p++) for (let q = p + 1; q < bw.length; q++) { const L = pairT.get(bw[p][0] * 256 + bw[q][0]); if (!L) continue; const wj = bw[p][1], wk = bw[q][1];
+          for (const [tj, tk, cx, cy, cz, ar] of L) { const d = wj * tk - wk * tj, s = wj * wk * tj * tk * Math.exp(-(d * d) / (SIG * SIG)) * ar; sx += s * cx; sy += s * cy; sz += s * cz; sw_ += s; } }
+        if (sw_ > 1e-12) { cor[i * 3] = sx / sw_; cor[i * 3 + 1] = sy / sw_; cor[i * 3 + 2] = sz / sw_; } }
+      COR_CACHE.set(buildName + ':' + n, cor);
+    }
+    if (!COR_ON) cor = null;
+    return { clothTo, clothA, trapW, morph0, reg, act, alpha, si0, sw0, rest, delta, smooth, normalsOf, frameAt, n, cor, ext, extQ: new Float32Array(ext.length * 4), extI: new Map(ext.map((i, k) => [i, k])), nrm0: geo.attributes.normal.array.slice() };
   })();
   const mesh = new SkinnedMesh(geo, mat), line = new SkinnedMesh(geo, outline);
   mesh.add(...bones);
@@ -423,7 +524,7 @@ export function createBody(data, buildName, matcap, uniforms) {
   }));
   const idxVert = [0, 1].map((s) => { const c = R[`f2_1${s}`].clone().lerp(R[`f2_2${s}`], 0.5); let best = -1, bd = 9;
     for (const i of handVerts[s]) { const dd = V(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]).distanceTo(c); if (dd < bd) { bd = dd; best = i; } } return best; });
-  const lastA = [null, null], K = {}, elevS = [0, 0];
+  const lastA = [null, null], K = {}, elevS = [0, 0], newS = [0, 0];   /* newS: how far each side has switched to the new shoulder (0 arm low .. 1 arm raised) */
   function qa() {
     const v = V(), out = [];
     for (let s = 0; s < 2; s++) {
@@ -488,6 +589,9 @@ export function createBody(data, buildName, matcap, uniforms) {
       Mt = new Matrix4().makeTranslation(J.H.x, J.H.y, J.H.z).multiply(Rt).multiply(new Matrix4().makeScale(1, sy, sz)).multiply(new Matrix4().makeTranslation(-R.torso.x, -R.torso.y, -R.torso.z));
     }
     set('torso', Mt);
+    if (J.flex) { const { P: P_, n: n_, f: f_ } = J.flex;
+      set('lumbar', new Matrix4().makeTranslation(P_.x, P_.y, P_.z).multiply(new Matrix4().makeRotationAxis(n_, f_)).multiply(new Matrix4().makeTranslation(-P_.x, -P_.y, -P_.z)).multiply(Mt));
+    } else set('lumbar', Mt);
     // Neck + head turn together along the solver's neck direction.
     const neckP = R.neck.clone().applyMatrix4(Mt);
     const Rn = aim(Y, X, J.neckDir, J.front);
@@ -505,10 +609,12 @@ export function createBody(data, buildName, matcap, uniforms) {
       const elev = Math.acos(Math.max(-1, Math.min(1, -armNow.y)));   // 0 = arm hanging, PI = straight up (torso frame)
       const lt = Math.min(Math.max((elev - rad(80)) / rad(90), 0), 1), lk = lt * lt * (3 - 2 * lt);
       elevS[s] = elev;
+      /* the new shoulder comes in as the arm rises (nothing below 50 degrees, all of it from 100), so arms-down exercises keep the shoulders Alan signed off */
+      { const t_ = Math.min(Math.max((elev - rad(50)) / rad(50), 0), 1); newS[s] = (MUSH && MUSH.cor) ? t_ * t_ * (3 - 2 * t_) : 0; }
       const LF_ = (typeof window !== 'undefined' && window.__lf != null) ? window.__lf : 1; const liftL = V(0, 0.03 * lk * LF_, (s ? 1 : -1) * 0.012 * lk * LF_);   // up 3 cm, out 1.2 cm at full elevation
       const lift = liftL.clone().transformDirection(Mt).multiplyScalar(liftL.length());
       // shrug: the whole shoulder girdle rides up the spine (the engine already raised the shoulder joint)
-      const shrugV = J.ax.clone().multiplyScalar(J.shrug || 0); lift.add(shrugV);
+      const shrugV = J.ax.clone().multiplyScalar((Array.isArray(J.shrug) ? J.shrug[s] : J.shrug) || 0); lift.add(shrugV);   /* per side: an overhead arm raises its own shoulder */
       // The lifted shoulder must still reach the hand with a full-length upper arm. Raise it only as far as the
       // arm can still reach the grip, then re-bend the elbow from the lifted shoulder (hand stays put). Without
       // this the upper arm was squashed 10-13% on every overhead and hanging movement.
@@ -536,17 +642,19 @@ export function createBody(data, buildName, matcap, uniforms) {
         const re = Math.min(Math.max((elev - rad(80)) / rad(80), 0), 1); m_.morphTargetInfluences[6 + s] = ((typeof window !== 'undefined' && window.__rdK != null) ? window.__rdK : (buildName === 'male' ? 0.05 : 0.035)) * (J.bulk && buildName === 'male' ? J.bulk[1] : 1) * re * re * (3 - 2 * re);
         const le = Math.min(Math.max((elev - rad(85)) / rad(80), 0), 1); m_.morphTargetInfluences[2 + s] = ((typeof window !== 'undefined' && window.__latK != null) ? window.__latK : LATK) * (J.bulk && buildName === 'male' ? J.bulk[0] : 1) * le * le * (3 - 2 * le);   // `bulk` [lats, rear delts]: per-exercise multipliers for him (a loaded overhead hold flexes them harder; her lats were already too wide)
       }
+      if (MUSH && MUSH.cor) { const FX = 1 + (((typeof window !== 'undefined' && window.__corfx != null) ? window.__corfx : 0) - 1) * newS[s];   /* new skinning: the fill shapes that propped up the collapse are scaled back (deltoid cap, lat wing, rear deltoid) */
+        for (const m_ of [mesh, line]) { const I_ = m_.morphTargetInfluences; if (I_) for (const m of [s, 2 + s, 6 + s]) if (I_[m] != null) I_[m] *= FX; } }
       // Overhead, the shoulder blade rotates up with the arm: the collarbone and shoulder follow the arm more,
       // so the deltoid and the side of the chest ride up with it instead of folding into a crease.
-      const W_ = typeof window !== 'undefined' ? window : {}, CA = W_.__ca ?? 0.6, SA = W_.__sa ?? 0.25;
+      const W_ = typeof window !== 'undefined' ? window : {}, NEW_ = newS[s], CA = W_.__ca ?? 0.6 * (1 - NEW_), SA = W_.__sa ?? 0.25 * (1 - NEW_);   /* new skinning: the swing is shared evenly (collarbone 35%, shoulder 67%) at every elevation */
       // Twist: the upper arm bone turns about its own axis (biceps toward the elbow bend) as well as swinging. The girdle
       // bones only swung, so with the arm overhead and turned (presses, overhead extensions) the skin between them
       // twisted like a candy wrapper and the shoulder went thin. Hand the girdle a share of the arm's twist too.
       const Ru = aim(armRest, X, A.elbow.clone().sub(A.shoulder), A.bDir), Qu = new Quaternion().setFromRotationMatrix(RtInv.clone().multiply(Ru));
       const Tw = q.clone().invert().multiply(Qu);   // the arm's rotation left after the swing: a turn about its rest axis
       // only for raised arms (from 60 deg up to fully overhead), so hanging and low-arm exercises keep their shoulders as signed off
-      const te_ = Math.min(Math.max((elev - rad(60)) / rad(60), 0), 1), TWS = (W_.__tw ?? 0.9) * te_ * te_ * (3 - 2 * te_);
-      for (const [n, f, l, ft] of [[`clav${s}`, 0.35 + CA * lk, 0.5, TWS * 0.4], [`shoulder${s}`, Math.min((W_.__sb ?? 0.75) + SA * lk, 1), 1, TWS]]) {
+      const te_ = Math.min(Math.max((elev - rad(60)) / rad(60), 0), 1), TWS = (W_.__tw ?? 0.9 * (1 - newS[s])) * te_ * te_ * (3 - 2 * te_);   /* with the new skinning the girdle takes none of the twist: blended rotations already carry it, and a share on top wrung the skin into creases from the neck to the shoulder blade */
+      for (const [n, f, l, ft] of [[`clav${s}`, 0.35 + CA * lk, 0.5, TWS * 0.4], [`shoulder${s}`, Math.min((W_.__sb ?? (0.75 + (0.67 - 0.75) * NEW_)) + SA * lk, 1), 1, TWS]]) {
         const qf = new Quaternion().slerp(q, f).multiply(new Quaternion().slerp(Tw, ft));
         set(n, new Matrix4().makeTranslation(lift.x * l, lift.y * l, lift.z * l).multiply(Mt.clone().multiply(rigid(new Matrix4().makeRotationFromQuaternion(qf), R[n], R[n]))));
       }
@@ -740,7 +848,10 @@ export function createBody(data, buildName, matcap, uniforms) {
         // curled down over it with the heel dropped below it.
         const fy = J.floorY || 0;
         const onFloor = Math.min(Math.max((fy + 0.06 - ball.y) / 0.03, 0), 1);
-        const ang = Math.min(Math.max(pitch, fy > 0 ? -rad(35) : 0), rad(80)) * onFloor * TOE_SIGN;
+        let ang = Math.min(Math.max(pitch, fy > 0 ? -rad(35) : 0), rad(80)) * onFloor * TOE_SIGN;
+        // `toeAim` (deg, the foot-angle convention: 0 forward, 90 up): the toes lie along this direction in the side plane (a
+        // platform the ball of the foot presses on), bending back from the foot as the ankle points
+        if (J.toeAim != null) ang = Math.min(Math.max(rad(J.toeAim) - Math.atan2(L.fDir.y, L.fDir.x), -rad(35)), rad(80)) * TOE_SIGN;
         const lat = L.fDir.clone().cross(L.fN).normalize();
         set(`toe${s}`, ang ? rotAbout(lat, ang, ball).multiply(Mf) : Mf);
       }
@@ -749,11 +860,27 @@ export function createBody(data, buildName, matcap, uniforms) {
       // plain linear-blend skinning of the region and its neighbours (with the morph shapes), from the bones just set
       const { reg, act, alpha, si0, sw0, rest, delta, n } = MUSH, P = new Float32Array(n * 3), v = V(), acc = V(), Mb = new Matrix4();
       const mats = bones.map((b, k) => Mb.clone().multiplyMatrices(b.matrix, inverses[k]));
-      const infl = mesh.morphTargetInfluences, mA = geo.morphAttributes.position || [], morph0 = MUSH.morph0;
+      const infl = mesh.morphTargetInfluences, mA = geo.morphAttributes.position || [], morph0 = MUSH.morph0; let quats = null; const CK = (typeof window !== 'undefined' && window.__cork != null) ? window.__cork : 0.4; const W_dbg = (typeof window !== 'undefined' && window.__cordbg) ? (window.__cordbg = {}) : null;
       for (const i of act) {
         v.set(rest[i * 3], rest[i * 3 + 1], rest[i * 3 + 2]);
         for (let m = 0; m < morph0.length; m++) if (infl[m]) v.x += morph0[m][i * 3] * infl[m], v.y += morph0[m][i * 3 + 1] * infl[m], v.z += morph0[m][i * 3 + 2] * infl[m];
         acc.set(0, 0, 0);
+        const C_ = MUSH.cor;
+        if (C_ && C_[i * 3] === C_[i * 3]) {
+          // centre-of-rotation skinning: the centre moves by the ordinary blend, the vertex turns about it by the blended rotation
+          if (!quats) quats = mats.map((M) => { const q_ = new Quaternion(); M.decompose(V(), q_, V()); return q_; });
+          const c0 = v.clone().set(C_[i * 3], C_[i * 3 + 1], C_[i * 3 + 2]); let qx = 0, qy = 0, qz = 0, qw = 0, ref = null, bw = 0;
+          for (let k = 0; k < 4; k++) { const w = sw0[i * 4 + k]; if (w > bw) { bw = w; ref = quats[si0[i * 4 + k]]; } }
+          for (let k = 0; k < 4; k++) { const w = sw0[i * 4 + k]; if (!w) continue; const j = si0[i * 4 + k], q_ = quats[j], sg = q_.dot(ref) < 0 ? -w : w;
+            qx += q_.x * sg; qy += q_.y * sg; qz += q_.z * sg; qw += q_.w * sg; acc.addScaledVector(c0.clone().applyMatrix4(mats[j]), w); }
+          const qb = new Quaternion(qx, qy, qz, qw).normalize(); acc.add(v.clone().sub(c0).applyQuaternion(qb));
+          /* volume dial: plain blending collapses, turning about the centre keeps (and at this angle overfills) the volume; mix them */
+          const CKs = CK * newS[rest[i * 3 + 2] > 0 ? 1 : 0];
+          if (CKs < 1) { const l = V(); for (let k = 0; k < 4; k++) { const w = sw0[i * 4 + k]; if (w) l.addScaledVector(v.clone().applyMatrix4(mats[si0[i * 4 + k]]), w); } acc.lerpVectors(l, acc, CKs); }
+          const eK = MUSH.extI.get(i); if (eK != null) MUSH.extQ.set([qb.x, qb.y, qb.z, qb.w], eK * 4);
+          if (W_dbg && bw > 0.97) { const l = V(); for (let k = 0; k < 4; k++) { const w = sw0[i * 4 + k]; if (w) l.addScaledVector(v.clone().applyMatrix4(mats[si0[i * 4 + k]]), w); }
+            const nm = NAMES[si0[i * 4 + [0, 1, 2, 3].reduce((p, k) => (sw0[i * 4 + k] > sw0[i * 4 + p] ? k : p), 0)]], d = l.distanceTo(acc); const o = (W_dbg[nm] = W_dbg[nm] || { n: 0, max: 0, cd: 0 }); o.n++; o.max = Math.max(o.max, +d.toFixed(4)); o.cd = Math.max(o.cd, +v.distanceTo(c0).toFixed(3)); }
+        } else
         for (let k = 0; k < 4; k++) { const w = sw0[i * 4 + k]; if (!w) continue; acc.addScaledVector(v.clone().applyMatrix4(mats[si0[i * 4 + k]]), w); }
         P[i * 3] = acc.x; P[i * 3 + 1] = acc.y; P[i * 3 + 2] = acc.z;
       }
@@ -810,6 +937,10 @@ export function createBody(data, buildName, matcap, uniforms) {
           nx += na[k * 3] * w; ny += na[k * 3 + 1] * w; nz += na[k * 3 + 2] * w; }
         pa[c * 3] = P[c * 3] + dx; pa[c * 3 + 1] = P[c * 3 + 1] + dy; pa[c * 3 + 2] = P[c * 3 + 2] + dz;   // the skin's change already carries its own fade
         const l = Math.hypot(nx, ny, nz) || 1; na[c * 3] = nx / l; na[c * 3 + 1] = ny / l; na[c * 3 + 2] = nz / l; }
+      /* arm-led skin beside the region: drawn where the centre-of-rotation pass put it, normal turned by its blended rotation */
+      { const E = MUSH.ext, Q = MUSH.extQ, n0 = MUSH.nrm0, q_ = new Quaternion(), nv = V();
+        for (let k = 0; k < E.length; k++) { const i = E[k]; pa[i * 3] = P[i * 3]; pa[i * 3 + 1] = P[i * 3 + 1]; pa[i * 3 + 2] = P[i * 3 + 2];
+          q_.set(Q[k * 4], Q[k * 4 + 1], Q[k * 4 + 2], Q[k * 4 + 3]); if (q_.lengthSq() < 0.5) continue; nv.set(n0[i * 3], n0[i * 3 + 1], n0[i * 3 + 2]).applyQuaternion(q_); na[i * 3] = nv.x; na[i * 3 + 1] = nv.y; na[i * 3 + 2] = nv.z; } }
       geo.attributes.position.needsUpdate = true; geo.attributes.normal.needsUpdate = true;
       set('mush', new Matrix4());
     }

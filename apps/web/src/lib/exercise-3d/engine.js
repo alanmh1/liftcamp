@@ -176,7 +176,7 @@ export function createStage(wrap, opts = {}) {
   controls.autoRotate = !matchMedia('(prefers-reduced-motion: reduce)').matches; controls.autoRotateSpeed = 1.2;
   renderer.domElement.addEventListener('pointerdown', () => { controls.autoRotate = false; });
   const dbgJ = [], dbgAxis = [], dbgL = [];
-  window.__dbg = { camera, controls, scene, joints: dbgJ, legs: dbgL, qa: () => (MB ? MB.qa() : null), foot: () => (MB ? MB.footMinY() : null), step: (u) => { solve(u); scene.updateMatrixWorld(true); return MB ? MB.qa() : null; }, mb: () => MB };
+  window.__dbg = { rack: () => rackNow, camera, controls, scene, joints: dbgJ, legs: dbgL, qa: () => (MB ? MB.qa() : null), foot: () => (MB ? MB.footMinY() : null), step: (u) => { solve(u); scene.updateMatrixWorld(true); return MB ? MB.qa() : null; }, mb: () => MB };
 
   const shared = {
     uMat: { value: makeMatcap() }, uOn: { value: 1 }, uPulse: { value: 0 },
@@ -205,7 +205,7 @@ export function createStage(wrap, opts = {}) {
   // World holds body + equipment; scaled per build so one exercise file fits every body.
   const world = new Group(); scene.add(world);
   const bodyRoot = new Group(); world.add(bodyRoot);
-  const equipRoot = new Group(); world.add(equipRoot); window.__dbg.equip = equipRoot; window.__dbg.world = world;
+  const equipRoot = new Group(); world.add(equipRoot); window.__dbg.equip = equipRoot; window.__dbg.wclr = () => wClr && { N: wClr.N, tab: wClr.tab.map((T) => T.map((v) => [+v.x.toFixed(4), +v.z.toFixed(4)])) }; window.__dbg.world = world;
   const fixed = (m) => { m.matrixAutoUpdate = false; return m; };
   function seg(parent, r1, r2, len, o = {}) {
     const { bulge = 0, peak = 0.4, color = BODY, part, scale = [1, 1, 1], outline = true } = o;
@@ -352,11 +352,64 @@ export function createStage(wrap, opts = {}) {
   function dynRod(parent, r, color) {
     const g = new Group(); parent.add(g); g.userData.dyn = r;
     g.add(new Mesh(new CylinderGeometry(r + OUT * 0.6, r + OUT * 0.6, 1, 12), outlineMat), new Mesh(new CylinderGeometry(r, r, 1, 12), clayMat(color)));
-    return (a, b) => {
+    return Object.assign((a, b) => {
       const d = b.clone().sub(a), L = Math.max(d.length(), 1e-4);
       g.position.copy(a).add(b).multiplyScalar(0.5); g.scale.set(1, L, 1);
       g.quaternion.setFromUnitVectors(UP, d.divideScalar(L));
-    };
+    }, { g });
+  }
+  // A rubber band segment that can bend once round a limb: two soft strips meeting at a waypoint
+  function bandSeg(parent, r, color) {
+    const S = Array.from({ length: 14 }, () => dynRod(parent, r, color)); S.forEach((f) => { f.g.userData.soft = true; f.g.userData.bend = true; });
+    // w: one waypoint, or a list of up to six (a band pressed along a body); unused pieces hide
+    return Object.assign((a, b, w) => { const P = [a, ...(Array.isArray(w) ? w : w ? [w] : []).slice(0, 13), b];
+      S.forEach((f, k) => { if (k < P.length - 1) { f(P[k], P[k + 1]); f.g.visible = true; } else f.g.visible = false; }); }, { g: S[0].g });
+  }
+  // A taut band laid over the body and equipment: a string of points pulled straight between its ends and pushed out of every
+  // capsule it would cut into, relaxed a few dozen times from a straight line each frame (so it never jumps between bends)
+  function relaxPath(a, b, caps, w, n = 12, it = 40, prev = null) {
+    // warm start from last frame's shape (moved with the ends), so the band slides over a limb instead of flipping sides
+    const P = prev && prev.length === n - 1 ? prev.map((p, k) => p.clone().add(a.clone().lerp(b, (k + 1) / n).sub(prev.a.clone().lerp(prev.b, (k + 1) / n)))) : Array.from({ length: n - 1 }, (_, k) => a.clone().lerp(b, (k + 1) / n));
+    const push = (p) => { for (const [c0, c1, r] of caps) { const d = c1.clone().sub(c0), L2 = d.lengthSq(); const t = L2 > 1e-9 ? Math.min(Math.max(p.clone().sub(c0).dot(d) / L2, 0), 1) : 0;
+      const q = c0.clone().addScaledVector(d, t), v = p.clone().sub(q), dl = v.length(), need = r + w + 0.004; if (dl < need) { if (dl < 1e-6) v.set(0, 0, Math.sign(p.z) || 1); else v.divideScalar(dl); p.copy(q).addScaledVector(v, need); } } };
+    for (let k = 0; k < it; k++) {
+      for (let i = 0; i < P.length; i++) { const pr = i ? P[i - 1] : a, nx = i < P.length - 1 ? P[i + 1] : b; P[i].lerp(pr.clone().add(nx).multiplyScalar(0.5), 0.6); }
+      P.forEach(push);
+    }
+    P.a = a.clone(); P.b = b.clone();
+    return P;
+  }
+  const relaxMem = new Map();
+  const relaxKeep = (key, a, b, caps, w) => { const pv = relaxMem.get(key), P = relaxPath(a, b, caps, w, 12, pv ? (window.__rit ?? 150) : 600, pv); relaxMem.set(key, P); return P; };
+  // up to three bends: bend round the worst limb, then check each half again
+  function wrapPath(a, b, caps, w, depth = 2) { const m = wrapPoint(a, b, caps, w); if (!m) return []; if (!depth) return [m];
+    return [...wrapPath(a, m, caps, w, depth - 1), m, ...wrapPath(m, b, caps, w, depth - 1)].slice(0, 7); }
+  // closest points between segments p1-q1 and p2-q2
+  function segSeg(p1, q1, p2, q2) {
+    const d1 = q1.clone().sub(p1), d2 = q2.clone().sub(p2), r = p1.clone().sub(p2), a = d1.dot(d1), e = d2.dot(d2), f = d2.dot(r);
+    let s_ = 0, t = 0; const c = d1.dot(r), b = d1.dot(d2), den = a * e - b * b;
+    s_ = den > 1e-9 ? Math.min(Math.max((b * f - c * e) / den, 0), 1) : 0;
+    t = (b * s_ + f) / e; if (t < 0) { t = 0; s_ = Math.min(Math.max(-c / a, 0), 1); } else if (t > 1) { t = 1; s_ = Math.min(Math.max((b - c) / a, 0), 1); }
+    return [p1.clone().addScaledVector(d1, s_), p2.clone().addScaledVector(d2, t), s_];
+  }
+  // the solved limbs as capsules [p, q, r]: thighs, shins, upper arms, forearms
+  function limbCaps(legs) {
+    const c = []; (legs || []).forEach((L) => { if (L) c.push([L.hip, L.knee, window.__thr ?? 0.108], [L.knee, L.ankle, 0.066], [L.ankle.clone().addScaledVector(L.fN, -0.03), L.ankle.clone().addScaledVector(L.fDir, 0.16).addScaledVector(L.fN, -0.05), 0.045]); });
+    if (legs && legs[0] && legs[1] && dbgJ[0] && dbgJ[1]) { const Hm = legs[0].hip.clone().add(legs[1].hip).multiplyScalar(0.5), Sm = V(...dbgJ[0].shoulder).add(V(...dbgJ[1].shoulder)).multiplyScalar(0.5);
+      c.push([Hm.clone().lerp(Sm, 0.1), Hm.clone().lerp(Sm, window.__tt ?? 1.0), window.__tor ?? 0.2]); }
+    dbgJ.forEach((J) => { if (J) { const S_ = V(...J.shoulder), E_ = V(...J.elbow); c.push([S_.clone(), S_.clone().addScaledVector(E_.clone().sub(S_), 0.15), window.__dr ?? 0.085], [S_.clone().addScaledVector(E_.clone().sub(S_), -0.25), E_, window.__uar ?? 0.085],   /* the deltoid cap, then the upper arm */ [E_, V(...J.wrist).addScaledVector(V(...J.wrist).sub(E_).normalize(), window.__fx ?? 0), window.__far ?? 0.052]); } });
+    return c;
+  }
+  // where a straight band a-b would cut into a limb, the point it should bend round instead (null if it clears)
+  function wrapPoint(a, b, caps, w) {
+    let best = null, bd = 0;
+    for (const [p, q, r] of caps) {
+      const [c1, c2, t] = segSeg(a, b, p, q), d = c1.distanceTo(c2), need = r + w + 0.006;
+      if (d >= need || t < 0.04 || t > (window.__wt ?? 0.99) || need - d <= bd) continue;
+      let n = c1.clone().sub(c2); if (n.length() < 1e-5) n = V(0, 0, Math.sign(c2.z) || 1);
+      bd = need - d; best = c2.clone().addScaledVector(n.normalize(), need);
+    }
+    return best;
   }
   const COL = () => ({ pad: padC, frame: frameC, steel: steelC, plate: plateC, block: '#9aa2ad' });
   // Selectorized weight stack: a column of plates on two guide rods. The top `k` plates (the selected weight)
@@ -410,7 +463,7 @@ export function createStage(wrap, opts = {}) {
         for (let i = 0; i < P_.length - 1; i++) rod(g, V(P_[i][0], 0, P_[i][1]), V(P_[i + 1][0], 0, P_[i + 1][1]), 0.016, steelC);
       } else rod(g, V(0, 0, -HL), V(0, 0, HL), 0.016, steelC);
       if (!e.plain) for (const s of [-1, 1]) {
-        const PZ = e.plateZ || 0.58;
+        const PZ = e.plateZ || (e.smith ? 0.68 : 0.58);   // (Alan 8 Dec) Smith: plates sit outside the rails and back uprights (z 0.6)
         (e.plates || [0.225, 0.2]).forEach((r, i) => disc(g, r, 0.045, s * (PZ + i * 0.055), plateC));
         disc(g, 0.03, 0.04, s * (PZ - 0.05), steelC);
       }
@@ -427,11 +480,22 @@ export function createStage(wrap, opts = {}) {
       let railX = null, railG = null;
       if (e.smith) {
         const fr = new Group(); equipRoot.add(fr); railX = e.smith.x; railG = fr;
-        for (const sz of [-1, 1]) { rod(fr, V(railX, 0.02, sz * 0.5), V(railX, e.smith.top, sz * 0.5), 0.025, frameC);
-          rod(fr, V(railX - 0.45, 0.02, sz * 0.5), V(railX + 0.45, 0.02, sz * 0.5), 0.03, frameC); }
-        rod(fr, V(railX, e.smith.top, -0.53), V(railX, e.smith.top, 0.53), 0.03, frameC);
+        // (Alan 7 Dec) a real Smith machine: the two guide rails stand straight up; a base frame runs back from them, joined by a
+        // cross bar at the back; from the two back corners an upright leans forward to the top, where a short bar joins it to the
+        // rail; a cross bar joins the rail tops. `back`: which way the base runs from the rails (-1 = behind the lifter).
+        const T = e.smith.top, RZ = 0.55, BZ = 0.6, bk = e.smith.back ?? -1, BL = e.smith.depth ?? 0.8, FR = 0.25, LN = 0.3;
+        const xb = railX + bk * BL, xt = railX + bk * LN, xf = railX - bk * FR;
+        for (const sz of [-1, 1]) {
+          rod(fr, V(railX, 0.03, sz * RZ), V(railX, T, sz * RZ), 0.025, steelC);                       // guide rail
+          rod(fr, V(xf, 0.03, sz * BZ), V(xb, 0.03, sz * BZ), 0.035, frameC);                           // base side
+          rod(fr, V(railX, 0.03, sz * RZ), V(railX, 0.03, sz * BZ), 0.03, frameC);                     // rail foot to base
+          rod(fr, V(xb, 0.03, sz * BZ), V(xt, T, sz * BZ), 0.035, frameC);                              // back upright, leaning forward
+          rod(fr, V(railX, T, sz * RZ), V(xt, T, sz * BZ), 0.03, frameC);                               // short top bar
+        }
+        rod(fr, V(xb, 0.03, -BZ), V(xb, 0.03, BZ), 0.035, frameC);   // open at the front, where the lifter stands
+        rod(fr, V(railX, T, -RZ - 0.03), V(railX, T, RZ + 0.03), 0.03, frameC); rod(fr, V(xt, T, -BZ), V(xt, T, BZ), 0.03, frameC);
         // the carriage hooks on each rail
-        for (const sz of [-1, 1]) box(g, 0.07, 0.12, 0.05, frameC).position.set(0, 0, sz * 0.5);
+        for (const sz of [-1, 1]) box(g, 0.07, 0.12, 0.05, frameC).position.set(0, 0, sz * 0.55);
       }
       return {
         update(s) {
@@ -449,6 +513,7 @@ export function createStage(wrap, opts = {}) {
             } else if (B.torsoW) { const h = B.torso - 0.04, T = B.torsoW; let i = 0; while (i < T.length - 2 && h > T[i + 1][0]) i++;
               const f = Math.min(Math.max((h - T[i][0]) / (T[i + 1][0] - T[i][0]), 0), 1); off = Math.max(off, T[i][3] + (T[i + 1][3] - T[i][3]) * f + 0.03); }
             g.position.copy(s.H).addScaledVector(s.ax, hb).addScaledVector(s.back, off);
+            if (railX !== null && !window.__nopin) { if (railG.userData.x == null) railG.userData.x = railG.position.x = g.position.x - railX; g.position.x = railG.userData.x + railX; }   // Smith squat: the rails are placed under the bar once and stay put; the bar only moves up and down them
           } else if (e.attach === 'front') {
             // front rack: the bar rests across the front delts, against the throat, just above the shoulder joints
             // per-body adjustment (`male` / `female`: {up, offset} added on top), so the bar clears each neck
@@ -456,7 +521,12 @@ export function createStage(wrap, opts = {}) {
             const fy = (B.torso - 0.05) + (e.up ?? 0.03) + (pb.up || 0), ff = (B.shFwd ?? 0.035) + (e.offset ?? 0.085) + BAR_R + (pb.offset || 0);
             g.position.copy(s.H).addScaledVector(s.ax, fy).addScaledVector(s.front, ff);
           }
-          else { g.position.copy(s.bar); if (railX !== null) railG.position.x = s.bar.x - railX;
+          else { g.position.copy(s.bar); if (railX !== null) { if (railG.userData.x == null) railG.userData.x = railG.position.x = s.bar.x - railX; g.position.x = railG.userData.x + railX; }
+            // key `rack` (0..1): blend a free bar into the front-rack position (same placement as attach 'front', from this
+            // body's own shoulders), so a clean's catch lands where a front squat holds the bar on every body
+            if (s.k.rack) { const R_ = e.rack || {}, pb = (B === BODIES.male ? R_.male : R_.female) || {};
+              const fy = (B.torso - 0.05) + (R_.up ?? 0.03) + (pb.up || 0), ff = (B.shFwd ?? 0.035) + (R_.offset ?? 0.085) + BAR_R + (pb.offset || 0);
+              const rp = s.H.clone().addScaledVector(s.ax, fy).addScaledVector(s.front, ff); rp.z = 0; g.position.lerp(rp, Math.min(Math.max(s.k.rack, 0), 1)); }
             // EZ bar: the hands stay where the keys put them, so the bar sits back by the angled grips' offset
             if (e.ez) g.position.x -= (e.ezBend || 0.03) * Math.min(Math.max(((e.width || 0.33) - 0.14) / 0.08, 0), 1); }
         },
@@ -467,6 +537,8 @@ export function createStage(wrap, opts = {}) {
             return { p: g.position.clone().add(V(B_ * t, 0, sd * w)), axis: V(sd * B_, 0, 0.08).normalize().multiplyScalar(e.grip === 'under' ? -1 : 1) }; }
           return { p: g.position.clone().add(V(0, 0, sd * w)), axis: V(0, 0, e.grip === 'under' ? -1 : 1) };
         }),
+        clr: () => (!e.attach && railX === null ? [{ g, bar: true }] : []),
+        freeBar: () => !e.attach && railX === null,   /* held in the hands and free to move: see buildReach */   /* free bar held in the hands: see clearWeights */
       };
     },
     // A pair of dumbbells held in the hands; handle axis 'z' (pronated) or 'x' (neutral).
@@ -504,6 +576,7 @@ export function createStage(wrap, opts = {}) {
           apply: (a) => bells[i].quaternion.setFromUnitVectors(V(0, 0, 1), a.clone().normalize()),
         })),
         init() { if (e.side) bells['lr'.indexOf(e.side) ^ 1].visible = false; },
+        clr: () => bells.map((g, i) => ({ g, hand: i })).filter((c) => c.g.visible),
       };
     },
     // Flat bench, or an adjustable bench when `incline` (degrees above horizontal) and the seated `hip` are given.
@@ -512,8 +585,10 @@ export function createStage(wrap, opts = {}) {
       if (e.incline) {
         const H0 = V(...e.hip, 0), phi = -rad(90 - e.incline);
         const ax = V(Math.sin(phi), Math.cos(phi), 0), back = V(-Math.cos(phi), Math.sin(phi), 0);
-        const bp = new Group(); g.add(bp); box(bp, 0.07, 0.74, 0.3, padC);
-        orient(bp, back.clone().negate(), ax, H0.clone().addScaledVector(ax, 0.38).addScaledVector(back, 0.135));
+        // `backLen`: a shorter backrest (seated overhead triceps work, where the weight drops behind the head); same bottom edge
+        const BL = e.backLen || 0.74;
+        const bp = new Group(); g.add(bp); box(bp, 0.07, BL, 0.3, padC);
+        orient(bp, back.clone().negate(), ax, H0.clone().addScaledVector(ax, 0.38 - (0.74 - BL) / 2).addScaledVector(back, 0.135));
         const seat = box(g, 0.42, 0.08, 0.32, padC); seat.position.set(H0.x + 0.1, H0.y - 0.145, 0);
         const foot = H0.clone().addScaledVector(ax, 0.2).addScaledVector(back, 0.18);
         rod(g, V(H0.x + 0.1, 0.03, 0), V(H0.x + 0.1, H0.y - 0.19, 0), 0.035, frameC);
@@ -521,13 +596,13 @@ export function createStage(wrap, opts = {}) {
         rod(g, V(Math.min(foot.x, H0.x) - 0.25, 0.03, 0), V(H0.x + 0.45, 0.03, 0), 0.035, frameC);
         // cross feet at both ends of the base rail, so the bench stands on a |---| footprint
         for (const x of [Math.min(foot.x, H0.x) - 0.22, H0.x + 0.42]) rod(g, V(x, 0.03, -0.17), V(x, 0.03, 0.17), 0.035, frameC);
-        return { update() {} };
+        return { update() {}, fitSeat(dy) { seat.position.y = H0.y - 0.145 - dy; } };
       }
       const len = e.length || 1.15, top = e.top ?? 0.44;
       const pad = box(g, len, 0.08, 0.3, padC);
       pad.position.set((e.x ?? -0.2), top - 0.04, 0);
       for (const x of [-0.45, 0.35]) rod(g, V((e.x ?? -0.2) + x, 0.02, 0), V((e.x ?? -0.2) + x, top - 0.08, 0), 0.035, frameC);
-      rod(g, V((e.x ?? -0.2) - 0.6, 0.03, 0), V((e.x ?? -0.2) + 0.5, 0.03, 0), 0.035, frameC);
+      rod(g, V((e.x ?? -0.2) - 0.6, e.railY ?? 0.03, 0), V((e.x ?? -0.2) + 0.5, e.railY ?? 0.03, 0), 0.035, frameC);   // `railY`: base rail raised on the cross feet (a band can pass under it)
       // cross feet under each leg (a |---| footprint, not a single rail)
       for (const x of [-0.45, 0.35]) rod(g, V((e.x ?? -0.2) + x, 0.03, -0.17), V((e.x ?? -0.2) + x, 0.03, 0.17), 0.035, frameC);
       return { update() {} };
@@ -772,7 +847,7 @@ export function createStage(wrap, opts = {}) {
     leverArms(e) {
       const g = new Group(); equipRoot.add(g);
       const piv = [-1, 1].map((sd) => V(e.pivot[0], e.pivot[1], e.pivot[2] * sd));
-      const hs = [0, 1].map(() => { const h = new Group(); g.add(h); rod(h, V(0, 0, -(e.hl || 0.075)), V(0, 0, e.hl || 0.075), 0.017, steelC); return h; });
+      const hs = [0, 1].map(() => { const h = new Group(); g.add(h); rod(h, V(0, 0, -(e.hl || 0.075)), V(0, 0, e.hl || 0.075), BAR_R, steelC); return h; });   // the hand closes round BAR_R
       const roller = e.roller ? dynRod(g, e.roller.r || 0.05, padC) : null;
       const shPads = e.shPads ? [0, 1].map(() => dynRod(g, 0.05, padC)) : null;
       const drops = e.drop ? [0, 1].map(() => dynRod(g, e.armR || 0.022, frameC)) : null;
@@ -783,7 +858,7 @@ export function createStage(wrap, opts = {}) {
       // to the handle, carrying plates of radius `r` (a list, inner first)
       const horns = e.plates ? [-1, 1].map((sd) => { const pg = new Group(); g.add(pg);
         (e.plates.r || [0.225, 0.2]).forEach((r, k) => disc(pg, r, 0.045, sd * (0.1 + k * 0.055), plateC)); disc(pg, 0.03, 0.04, sd * 0.05, steelC);
-        return { pg, rod: dynRod(g, 0.022, steelC) }; }) : null;
+        return { pg, rod: dynRod(g, 0.022, steelC), ext: (e.plates.at ?? 0.45) < 0 ? dynRod(g, e.armR || 0.026, frameC) : null }; }) : null;   // ext: the lever carried on past its pivot to a horn behind it (plates.at < 0)
       const pivAxis = V(...(e.pivAxis || [0, 0, 1])).normalize();
       return {
         update(s) {
@@ -823,7 +898,8 @@ export function createStage(wrap, opts = {}) {
           } else if (e.rigid === false) arms[i](piv[i], end);
           else { const d_ = end.clone().sub(piv[i]); if (!L0[i]) L0[i] = d_.length(); arms[i](piv[i], piv[i].clone().addScaledVector(d_.normalize(), L0[i]));
             if (horns) { const sd = i ? 1 : -1, hp = piv[i].clone().addScaledVector(d_, L0[i] * (e.plates.at ?? 0.45));
-              horns[i].rod(hp, hp.clone().add(V(0, 0, sd * 0.26))); horns[i].pg.position.copy(hp); } }
+              horns[i].rod(hp, hp.clone().add(V(0, 0, sd * 0.26))); horns[i].pg.position.copy(hp); horns[i].pg.position.z += sd * 0.13;
+              if (horns[i].ext) horns[i].ext(piv[i], hp); } }
         } })),
       };
     },
@@ -872,14 +948,24 @@ export function createStage(wrap, opts = {}) {
       const pads = [0, 1].map(() => { const p = new Group(); g.add(p); box(p, 0.16, 0.13, 0.05, padC); return p; });
       const arms = [0, 1].map(() => dynRod(g, 0.022, frameC)), pegs = [0, 1].map(() => dynRod(g, 0.022, padC)), struts = [0, 1].map(() => dynRod(g, 0.018, frameC));
       const stk = e.stack ? weightStack(g, e.stack.x, e.stack.z, { w: 0.18, d: 0.26, n: 12, k: 5 }) : null, stkCab = e.stack ? dynRod(g, 0.005, '#2f3440') : null;
-      let w0 = null;
+      let w0 = null; const padOut = [0, 0];
       return {
         update() {},
+        // (9 Dec) the pads were placed a fixed 7.5 cm from the thigh bone, which is inside the skin on the inner thigh. At
+        // load, each pad backs off along its own direction until this body's thigh only presses 3 mm into it.
+        fitBody() {
+          if (!MB) return; legSkinIdx();
+          for (let it = 0; it < 6; it++) { const worst = [0, 0];
+            for (let j = 0; j <= 8; j++) { solve(j / 8); scene.updateMatrixWorld(true); legSkin(); pads.forEach((p, i) => { worst[i] = Math.max(worst[i], weightDepth(p, false, i)[0]); }); }
+            let moved = false; worst.forEach((d, i) => { if (d > 0.004 && padOut[i] < 0.04) { padOut[i] += d - 0.003; moved = true; } });
+            this._rig = null; w0 = null; if (!moved) break; }
+          solve(0);
+        },
         post(legs) {
           legs.forEach((L, i) => {
             const sd = i ? 1 : -1, td = L.knee.clone().sub(L.hip).normalize();
             let n = V(0, 0, sd * (e.mode === 'in' ? -1 : 1)); n.addScaledVector(td, -n.dot(td)).normalize();
-            const c = L.hip.clone().lerp(L.knee, 0.8).addScaledVector(n, (e.r || 0.075) + 0.025);
+            const c = L.hip.clone().lerp(L.knee, 0.8).addScaledVector(n, (e.r || 0.075) + 0.025 + padOut[i]);
             orient(pads[i], td, V(0, 1, 0).addScaledVector(td, -td.y).normalize(), c);
             // `hub`: the carriage turns on a vertical post under the hip joint: a level arm out to under the pad, a strut up
             // into it (rigid, since the leg turns about the same axis)
@@ -990,7 +1076,7 @@ export function createStage(wrap, opts = {}) {
     kettlebell(e) {
       const KB = '#2f3440', R = e.r || 0.095, HW = e.hw || 0.075;
       const mk = () => { const g = new Group(); equipRoot.add(g);
-        const body = new Group(); g.add(body); body.add(new Mesh(new SphereGeometry(R + OUT, 28, 20), outlineMat), new Mesh(new SphereGeometry(R, 28, 20), clayMat(KB)));
+        const body = new Group(); g.add(body); body.add(new Mesh(new SphereGeometry(R + OUT, 28, 20), outlineMat), new Mesh(new SphereGeometry(R, 28, 20), clayMat(KB))); body.children[1].userData.qaSphere = true;   /* the bell itself: QA checks skin against it */
         // handle: a bar across the top with two posts down into the bell
         const bar = new Group(); g.add(bar); rod(bar, V(0, 0, -HW), V(0, 0, HW), 0.014, KB);
         const posts = [dynRod(g, 0.013, KB), dynRod(g, 0.013, KB)];
@@ -1011,26 +1097,64 @@ export function createStage(wrap, opts = {}) {
             place(bells[0], c, V(0, 0, 1), dir);
             return [-1, 1].map((sd) => ({ p: c.clone().add(V(0, 0, sd * 0.042)), axis: V(0, 0, 1) }));
           }
-          return s.hands.map((p, i) => ({ p, free: true, axis: V(0, 0, 1), apply: (a) => {
+          // `side` 'l' | 'r' with n: 2: one bell, held in that hand only (the other hand is free), as with dumbbells
+          return s.hands.map((p, i) => (e.side && 'lr'[i] !== e.side ? null : { p, free: true, axis: V(0, 0, 1), apply: (a, fore) => {
             const kb = s.k.kb ? V(...(i ? s.k.kb.r : s.k.kb.l)) : V(0, -1, 0);
             if (s.k.kb && i === 0) kb.z = -kb.z;   // authored for the right hand; mirrored for the left
+            // `free: degrees` on the equipment with key `kbTurn` {l: [w], r: [w]} 0..1 (cleans): the bell is placed relative to the
+            // hand, not the world. At 0 it hangs out past the fist along the line of the forearm; as w goes to 1 it turns about
+            // the handle, over the back of the hand, by up to `free` degrees, to rest against the back of the forearm (the rack).
+            // A keyed world direction cannot do this: the forearm turns right over under the fist on the way to the rack, and a
+            // bell left pointing "down" ends up inside it.
+            if (e.free && fore) {
+              const w = s.k.kbTurn ? (i ? s.k.kbTurn.r : s.k.kbTurn.l)[0] : 0, phi = rad(Array.isArray(e.free) ? e.free[B === BODIES.male ? 0 : 1] : e.free) * w, ax = a.clone().normalize();   /* `free` [male, female]: each body's own angle, so the racked bell rests on its shoulder */
+              const f = fore.clone().addScaledVector(ax, -fore.dot(ax)).normalize(), dors = ax.clone().cross(f);   /* the grip axis is already mirrored for the left hand, so one rule serves both */
+              kb.copy(f).multiplyScalar(Math.cos(phi)).addScaledVector(dors, Math.sin(phi));
+            }
             place(bells[i], p, a, kb);
           } }));
         },
+        init() { if (e.side && bells[1]) bells['lr'.indexOf(e.side) ^ 1].g.visible = false; },
+        clr: () => ((e.n || 1) === 2 ? bells.map((b, i) => ({ g: b.body, hand: i })).filter((c) => !e.side || 'lr'[c.hand] === e.side) : []),   /* a bell in each hand: kept clear of the legs like dumbbells */
       };
     },
     // Resistance bands: each band runs from a fixed anchor [x, y, z] to a hand (`hand` 0 | 1) or to the bar (`bar` z offset
     // along it), drawn as a stretched strip; `handles`: the hands hold band handles (free grips).
     band(e) {
       const g = new Group(); equipRoot.add(g);
-      const strips = (e.bands || []).map(() => dynRod(g, e.w || 0.011, e.color || '#c9502c'));
+      // `loop` {x, z}: one closed loop band (Alan 7 Dec): flat under both soles between x, +-z, up each side to a fist, and across
+      // the top from fist to fist. All of it is soft rubber; the fists close round it.
+      if (e.loop) {
+        const L = e.loop, w = e.w || 0.014, col = e.color || '#c9502c', S = [0, 1, 2, 3].map(() => bandSeg(g, w, col)), ends = []; let cur = null;
+        const A = [V(L.x, L.y ?? -0.01, -L.z), V(L.x, L.y ?? -0.01, L.z)], up = V(...(L.top || [0.075, 0.02, 0])), out = L.out ?? 0.05;
+        return {
+          // the sides leave the outer edge of each fist (down the outside of the forearm); the top runs over the front of the knuckles
+          // (Alan 7 Dec) the band runs through each fist (held in a C grip like a bar): the sides leave the little-finger edge of the
+          // fist, the top runs fist to fist, bending round the face rather than through it
+          update(s) { if (!s.hands) return; cur = s; const h0 = s.hands[0], h1 = s.hands[1];
+            ends[1] = [A[0], h0.clone().add(V(0, 0, -out))]; ends[2] = [A[1], h1.clone().add(V(0, 0, out))]; ends[3] = [h0.clone(), h1.clone()];
+            S[0](A[0], A[1]); S[1](...ends[1]); S[2](...ends[2]); S[3](...ends[3]); },
+          post: (legs) => { const caps = limbCaps(legs);
+            if (legs && legs[0] && legs[1] && dbgJ[0] && dbgJ[1]) { const Sm = V(...dbgJ[0].shoulder).add(V(...dbgJ[1].shoulder)).multiplyScalar(0.5), Hm = legs[0].hip.clone().add(legs[1].hip).multiplyScalar(0.5), up_ = Sm.clone().sub(Hm).normalize();
+              const fw = cur && cur.hands ? cur.hands[0].clone().add(cur.hands[1]).multiplyScalar(0.5).sub(Sm) : V(1, 0, 0); fw.y = 0; fw.z = 0; if (fw.lengthSq() < 1e-6) fw.set(1, 0, 0); fw.normalize();
+              caps.push([Sm.clone().addScaledVector(up_, 0.1).addScaledVector(fw, window.__hf ?? 0.03), Sm.clone().addScaledVector(up_, 0.32).addScaledVector(fw, window.__hf ?? 0.03), window.__hr ?? 0.15]); }   // neck and head (face toward the hands)
+            [1, 2, 3].forEach((j) => { if (ends[j]) S[j](ends[j][0], ends[j][1], relaxKeep(S[j], ends[j][0], ends[j][1], caps, w)); }); },
+          grips: (s) => s.hands.map((p) => ({ p, free: true, axis: V(0, 0, 1), apply: () => {} })),
+        };
+      }
+      const strips = (e.bands || []).map(() => (e.wrap ? bandSeg : dynRod)(g, e.w || 0.011, e.color || '#c9502c')), ends = [];
+      strips.forEach((f) => { f.g.userData.soft = true; });
+      // `foot`: the band runs down to under that foot's sole; `footLoop`: the piece joining the two under the soles (feet in the loop)
+      const under = e.footLoop ? dynRod(g, e.w || 0.011, e.color || '#c9502c') : null; if (under) under.g.userData.soft = true;
+      const soleOf = (L) => L.ankle.clone().addScaledVector(L.fDir, 0.045).addScaledVector(L.fN, -((window.__soleD ?? 0.125) + (e.w || 0.011) + 0.002));   // rubber: it stretches and rests on skin (QA treats it as a pad, not steel)
       // `under`: the band runs along the floor under the foot first (fixed points), then up from `a` to the bar or hand
       for (const b of e.bands || []) if (b.under) { const pts = [b.a, ...b.under]; for (let k = 0; k < pts.length - 1; k++) rod(g, V(...pts[k]), V(...pts[k + 1]), e.w || 0.011, e.color || '#c9502c'); }
       // `handles`: triangle (stirrup) handles: a foam grip with a strap from each end to a ring, the band clipped to the ring
       const GRIP = '#25282e', STRAP = '#3a3d44', HL = 0.065, APEX = 0.13;
-      const hs = e.handles ? [0, 1].map(() => { const h = new Group(); g.add(h); rod(h, V(0, 0, -HL), V(0, 0, HL), 0.02, GRIP);
-        return { h, straps: [dynRod(g, 0.007, STRAP), dynRod(g, 0.007, STRAP)], ring: disc(g, 0.016, 0.006, 0, steelC), apex: null }; }) : null;
+      const hs = e.handles ? [0, 1].map(() => { const h = new Group(); g.add(h); rod(h, V(0, 0, -HL), V(0, 0, HL), BAR_R, GRIP);   // the hand closes round BAR_R
+        return { h, straps: [0, 1].map(() => (e.wrap ? bandSeg : dynRod)(g, 0.007, STRAP)), sEnds: [], ring: disc(g, 0.016, 0.006, 0, steelC), apex: null }; }) : null;
       const draw = (s) => (e.bands || []).forEach((b, j) => {
+        if (b.knee != null) return;
         let end = b.hand != null ? (s.hands ? s.hands[b.hand] : null) : s.bar ? s.bar.clone().add(V(0, 0, b.bar)) : null;
         if (hs && b.hand != null && hs[b.hand].apex) end = hs[b.hand].apex;
         if (end) strips[j](V(...b.a), end);
@@ -1038,14 +1162,56 @@ export function createStage(wrap, opts = {}) {
       let cur = null;
       return {
         update(s) { cur = s; draw(s); },
+        // `knee`: a loop round the knees (band-assisted pull-up), drawn once the legs are solved
+        post: (e.bands || []).some((b) => b.knee != null || b.foot != null) || e.wrap ? (legs) => { if (e.wrap && hs) {
+            // `ringForearm` (Alan 8 Dec, band squat): the strap triangle's ring rides on the back of the forearm, halfway down it, and the
+            // band runs from there down past the back of the elbow; the short fabric straps lie along the forearm to the handle ends
+            if (e.ringForearm) hs.forEach((H, i) => { const J = dbgJ[i]; if (!J || !H.sEnds[0]) return; const E_ = V(...J.elbow), W_ = V(...J.wrist), fa = W_.clone().sub(E_).normalize();
+              const bk = V(...e.ringForearm.dir); bk.addScaledVector(fa, -bk.dot(fa)).normalize(); const ring = E_.clone().lerp(W_, e.ringForearm.at ?? 0.5).addScaledVector(bk, (e.ringForearm.r ?? 0.045) + 0.01);
+              H.apex = ring; H.ring.position.copy(ring); H.sEnds.forEach((se) => { se[1] = ring.clone(); });
+              (e.bands || []).forEach((b, j) => { if (b.hand === i && ends[j]) ends[j][1] = ring.clone(); }); });
+            const cp = limbCaps(legs); hs.forEach((H) => H.sEnds.forEach((se, k) => { if (se) H.straps[k](se[0], se[1], relaxKeep(H.straps[k], se[0], se[1], cp, 0.007)); })); }   // the fabric straps lie over a limb too
+          (e.bands || []).forEach((b, j) => {
+          if (b.foot != null) { if (!legs[b.foot]) return; const L = legs[b.foot], P = soleOf(L), A = V(...b.a), w = e.w || 0.011;
+            // down the front of the knee and shin, round the toes, under the sole; above the knee it bends round whatever it meets
+            // (Alan 7 Dec) down the front of the leg and the outside of the foot, then flat under the sole (no hook round the toes)
+            const lat = L.fDir.clone().cross(L.fN).normalize(); if (lat.z * Math.sign(L.ankle.z || 1) < 0) lat.negate();
+            const kf = L.knee.clone().addScaledVector(L.kneeFront, (window.__kf ?? 0.095) + w).addScaledVector(lat, window.__kl ?? 0.03);
+            const sideF = L.ankle.clone().addScaledVector(lat, (window.__fl ?? 0.06) + w).addScaledVector(L.fDir, window.__ff ?? 0.08).addScaledVector(L.fN, -(window.__fd ?? 0.07));
+            const caps = limbCaps(legs);
+            const Hm = legs[0] && legs[1] ? legs[0].hip.clone().add(legs[1].hip).multiplyScalar(0.5) : L.hip.clone(), upD = A.clone().sub(Hm).normalize();
+            const fr = L.kneeFront.clone().addScaledVector(upD, -L.kneeFront.dot(upD)).normalize();
+            const chestV = Hm.clone().addScaledVector(upD, window.__bcu ?? 0.3).addScaledVector(fr, window.__bcf ?? 0.19).addScaledVector(lat, 0.03);   // in front of the belly: the band hangs down the front of the body
+            // (Alan 8 Dec) taut: one straight pull from the bar to the outside of the foot, touching the body only where it presses on
+            // it. First time round it starts bowed out in front of the body, so it settles over the front, not the back.
+            const capsH = caps.slice(); if (dbgJ[0] && dbgJ[1]) { const Sm = V(...dbgJ[0].shoulder).add(V(...dbgJ[1].shoulder)).multiplyScalar(0.5); capsH.push([Sm.clone().addScaledVector(upD, 0.1).addScaledVector(fr, window.__hfo ?? -0.04), Sm.clone().addScaledVector(upD, 0.3).addScaledVector(fr, window.__hfo ?? -0.04), window.__hrr ?? 0.13]); }
+            if (!relaxMem.has(strips[j])) { const n = 12, seed = Array.from({ length: n - 1 }, (_, k) => { const t = (k + 1) / n; return A.clone().lerp(sideF, t).addScaledVector(fr, 0.35 * Math.sin(Math.PI * t)); }); seed.a = A.clone(); seed.b = sideF.clone(); relaxMem.set(strips[j], seed); }
+            const run = relaxKeep(strips[j], A, sideF, capsH, w);
+            strips[j](A, P, [...run, sideF]);
+            if (under && j === (e.bands || []).length - 1 && legs[0] && legs[1]) under(soleOf(legs[0]), soleOf(legs[1])); return; }
+          if (e.wrap && b.knee == null) { if (ends[j]) { const caps = limbCaps(legs).concat((e.edges || []).map(([p, q, r]) => [V(...p), V(...q), r]));   // `edges`: equipment edges it can bend round [p, q, r]
+            if (b.edgeY != null) {   // (Alan 8 Dec) one bend point at the pad's edge height: on the straight line when the band clears the pad, pushed out round the edge only when it would cut in, so it never zig-zags
+              const a0 = ends[j][0], b0 = ends[j][1], t = (b.edgeY - a0.y) / ((b0.y - a0.y) || 1e-6), Vp = a0.clone().lerp(b0, Math.min(Math.max(t, 0), 1)), sz = Math.sign(b.a[2]) || 1;
+              if (Vp.z * sz < b.edgeZ) Vp.z = sz * b.edgeZ; const lc = limbCaps(legs);
+              for (const [c0, c1, r] of lc) { const d = c1.clone().sub(c0), t2 = Math.min(Math.max(Vp.clone().sub(c0).dot(d) / Math.max(d.lengthSq(), 1e-9), 0), 1), q = c0.clone().addScaledVector(d, t2), v = Vp.clone().sub(q), need = r + (e.w || 0.011) + 0.004;
+                if (v.length() < need) Vp.copy(q).addScaledVector(v.lengthSq() > 1e-12 ? v.normalize() : V(0, 0, sz), need); }   // an elbow dropped beside the pad pushes the bend out round it
+              const lo = relaxPath(a0, Vp, lc, e.w || 0.011, 4, 40); strips[j](a0, b0, [...lo, Vp, ...relaxKeep(strips[j], Vp, b0, lc, e.w || 0.011).filter((_, k) => k % 2 === 0)]); } else
+            if (b.via) { const Vp = V(...b.via); strips[j](ends[j][0], ends[j][1], [Vp, ...relaxKeep(strips[j], Vp, ends[j][1], limbCaps(legs), e.w || 0.011)]); } else   // `via`: a fixed corner the band always bends over (a bench pad edge)
+            { if (e.seed && !relaxMem.has(strips[j])) { const a0 = ends[j][0], b0 = ends[j][1], n = 12, sd = V(e.seed[0], e.seed[1], Math.sign(b0.z) * (e.seed[2] || 0)), seed = Array.from({ length: n - 1 }, (_, k) => { const t = (k + 1) / n; return a0.clone().lerp(b0, t).addScaledVector(sd, Math.sin(Math.PI * t)); }); seed.a = a0.clone(); seed.b = b0.clone(); relaxMem.set(strips[j], seed); }   // `seed`: which side of the body the band first settles on
+            strips[j](ends[j][0], ends[j][1], relaxKeep(strips[j], ends[j][0], ends[j][1], caps, e.w || 0.011)); } } return; }
+          if (b.knee == null || !legs[b.knee]) return; const L = legs[b.knee];
+          strips[j](V(...b.a), L.knee.clone().addScaledVector(L.kneeFront, 0.065).addScaledVector(L.knee.clone().sub(L.hip).normalize(), 0.06));   // over the front of the knee, just past the kneecap so it clears the thigh
+        }); } : undefined,
         grips: e.handles ? (s) => s.hands.map((p, i) => ({ p, free: true, axis: V(0, 0, 1), apply: (a) => {
           const H = hs[i], d = a.clone().normalize(); H.h.position.copy(p); H.h.quaternion.setFromUnitVectors(V(0, 0, 1), d);
           const b = (e.bands || []).find((x) => x.hand === i), A = b ? V(...b.a) : p.clone().add(V(0, 1, 0));
-          const toA = A.clone().sub(p); toA.addScaledVector(d, -toA.dot(d)).normalize();
-          H.apex = p.clone().addScaledVector(toA, APEX);
-          [1, -1].forEach((sg, j) => H.straps[j](p.clone().addScaledVector(d, sg * (HL - 0.004)), H.apex));
+          const toA = A.clone().sub(p); if (e.apexSide) toA.normalize().add(Array.isArray(e.apexSide) ? V(e.apexSide[0], e.apexSide[1], Math.sign(p.z) * (e.apexSide[2] || 0)) : V(0, 0, Math.sign(p.z) * e.apexSide));   // [x, y, out]: out is away from the midline on each side toA.addScaledVector(d, -toA.dot(d)).normalize();   // `apexSide`: the ring leans out to the outside of the arm
+          // the band leaves from the outer end of the handle (toward its anchor), clear of the forearm
+          const sgA = Math.min(Math.max(A.clone().sub(p).dot(d) / 0.05, -1), 1);   // which end faces the anchor, blended through the middle (a hard sign made it hop ends)
+          H.apex = p.clone().addScaledVector(toA, e.apexLen ?? APEX).addScaledVector(d, sgA * (e.apexOut ?? HL * 0.9));
+          [1, -1].forEach((sg, j) => { H.sEnds[j] = [p.clone().addScaledVector(d, sg * (HL - 0.004)), H.apex.clone()]; H.straps[j](...H.sEnds[j]); });
           H.ring.position.copy(H.apex); H.ring.quaternion.setFromUnitVectors(V(0, 1, 0), d);
-          if (b) strips[(e.bands || []).indexOf(b)](A, H.apex);
+          if (b) { const j = (e.bands || []).indexOf(b); ends[j] = [A, H.apex.clone()]; strips[j](A, H.apex); }
         } })) : undefined,
       };
     },
@@ -1195,6 +1361,8 @@ export function createStage(wrap, opts = {}) {
         const c0 = rail.clone().multiplyScalar(0.06).add(V(0, 0, z * 0.3));
         rod(sled, c0.clone().addScaledVector(plateUp, 0.22), c0.clone().addScaledVector(plateUp, -0.22), 0.022, frameC);
       }
+      // `ballEdge` (calf press): slide the platform up so its lower edge sits under the balls of the feet, heels hanging off it
+      if (e.ballEdge) sled.children.forEach((c) => c.position.addScaledVector(plateUp, e.ballEdge));
       const handle = H0.clone().add(V(0.02, -0.04, 0));
       for (const z of [-1, 1]) {
         rod(g, handle.clone().add(V(0, 0, z * 0.21)), handle.clone().add(V(0, 0, z * 0.37)), 0.016, steelC);
@@ -1202,7 +1370,7 @@ export function createStage(wrap, opts = {}) {
       }
       const w = e.handleWidth || 0.27;
       return {
-        update(s) { sled.position.copy(s.ankles[0]).add(s.ankles[1]).multiplyScalar(0.5).setZ(0).addScaledVector(rail, 0.085); },
+        update(s) { sled.position.copy(s.ankles[0]).add(s.ankles[1]).multiplyScalar(0.5).setZ(0).addScaledVector(rail, 0.085 + (s.k.sled || 0)); /* `sled`: calf press, the platform rides on the balls of the feet */ },
         grips: () => [-1, 1].map((sd) => ({ p: handle.clone().add(V(0, 0, sd * w)), axis: V(0, 0, 1) })),
       };
     },
@@ -1222,15 +1390,40 @@ export function createStage(wrap, opts = {}) {
   // Seat settling: authored seat heights fit one body; a body whose hips or back sit higher above the joint floats over
   // the seat. At load, measure the gap between the lowest trunk skin (torso and upper thighs) and the equipment surface
   // straight below it over the rep, and lower the hips by it so the body rests on the pad (2 mm into the foam).
-  let seatDrop = 0, trunkIdx = null, trunkMB = null;
+  let headC = null, headCMB = null, headV = null;
+  let seatDrop = 0, trunkIdx = null, trunkMB = null, backDrop = null, backIdx = null, backMB = null, backFlex = null, flexAdd = 0;
   const _ray = new Raycaster(), _dn = V(0, -1, 0);
   function settleSeat() {
-    seatDrop = 0;
+    seatDrop = 0; backDrop = null; backFlex = null; flexAdd = 0;
     if (!MB || !EX) return;
+    if (EX.settle === 'floor' && EX.backFloor) {
+      // (Alan 8 Dec) lying ab work: the back itself rests on the floor all rep. Per frame, lower the body until its lowest
+      // back skin (torso, low back, shoulder blades, on the back half) just presses into the floor; hands and feet don't
+      // count (they sit on the floor by their own targets), so the whole back never hovers.
+      backDrop = null;
+      if (backMB !== MB) { backMB = MB; backIdx = [];
+        const si = MB.geo.attributes.skinIndex.array, P = MB.pos, R = MB.R;
+        for (let i = 0; i < P.length / 3; i += 2) { const b = MB.names[si[i * 4]];
+          if (/^(torso|lumbar|clav\d|shoulder\d|lat\d|mush)$/.test(b) && P[i * 3] < R.torso.x - 0.02) backIdx.push(i); } }
+      // Upper back and glutes both down: where the upper back (above the lumbar pivot) hovers while the glutes touch, tuck the
+      // pelvis a little more (extra flex) until both rest on the floor; then lower the body onto it.
+      const v = V(), N = 24, tab = [], ftab = [], hS = MB.R.uarm1.y - MB.R.torso.y, yP = MB.R.torso.y + (EX.flexAt ?? 0.38) * hS;
+      for (let j = 0; j <= N; j++) { let add = 0, lo = Infinity;
+        for (let it = 0; it < 6; it++) {
+          flexAdd = add; solve(j / N); scene.updateMatrixWorld(true); let up = Infinity, dn = Infinity;
+          for (const i of backIdx) { const y = MB.mesh.getVertexPosition(i, v).applyMatrix4(MB.mesh.matrixWorld).y; if (MB.pos[i * 3 + 1] > yP) up = Math.min(up, y); else dn = Math.min(dn, y); }
+          lo = Math.min(up, dn); const gap = up - dn;
+          if (gap < 0.002 || !EX.keys.some((k) => k.flex != null)) break;
+          add += Math.min(gap / 0.2, 0.15) * 180 / Math.PI;
+        }
+        ftab.push(add); tab.push((lo + (EX.backPress ?? 0.003)) / (B.scale || 1)); }
+      flexAdd = 0; backDrop = tab; backFlex = ftab;
+      return;
+    }
     if (EX.settle === 'floor') {
       // lying on the floor (superman): set this body's lowest skin on the floor over the rep (thicker bodies rise, thinner ones sink)
       const v = V(); let lo = Infinity;
-      for (const u of [0, 0.5, 1]) { solve(u); scene.updateMatrixWorld(true);
+      for (const u of [0, 0.25, 0.5, 0.75, 1]) { solve(u); scene.updateMatrixWorld(true);   // quarter points too: a dead bug's glutes dip lowest at full reach
         for (let i = 0; i < MB.pos.length / 3; i += 4) lo = Math.min(lo, MB.mesh.getVertexPosition(i, v).applyMatrix4(MB.mesh.matrixWorld).y); }
       if (lo !== Infinity) seatDrop = (lo + 0.002) / (B.scale || 1);
       return;
@@ -1261,6 +1454,139 @@ export function createStage(wrap, opts = {}) {
     }
     // only settle a body that floats (never lift one), and never by more than 5 cm
     if (gap !== Infinity && gap > 0.004) seatDrop = Math.min(gap + 0.002, 0.05) / (B.scale || 1);
+    // (9 Dec) an adjustable bench's seat sits a fixed distance under the hip joint, which fits the male; the female's glutes
+    // and thighs reach further below her hip joint, so she sat 2.5 cm inside the seat with her thighs cut by its edges.
+    // Her legs set where she sits (feet on the floor), so the seat comes down to meet her, as an adjustable seat would:
+    // a seat more than 8 mm inside the body is lowered until the body rests 4 mm into the foam. The body doesn't move.
+    else if (gap !== Infinity && gap < -0.008 && !window.__nolift) EQ.forEach((q) => q.fitSeat && q.fitSeat(Math.min(-gap - 0.004, 0.05)));
+  }
+  // Weight clearance (9 Dec): motions are authored against the solver's leg capsules, but the skinned thighs are thicker
+  // (and the female's hips are wider under narrower shoulders), so a hanging dumbbell or bar sank up to 2.5 cm into the
+  // legs. At load, per body: step through the rep, find how deep this body's own leg skin sits inside each hand-held weight,
+  // and store a small sideways/forward offset per point in the rep that moves the weight (and the hand holding it) just
+  // clear. Only switched on when the weight is more than 3 mm inside the leg somewhere in the rep, so exercises that were
+  // already clear are untouched. Off for weights that ride on the hips, contact hands and racked bars.
+  // Reach limit (9 Dec): hand and bar targets are authored on the male body and re-placed for each build. Where a target
+  // ends up further from the shoulder than the arm is long, the forearm stretched to get there (the female at the hang on
+  // deadlifts, shrugs and upright rows, up to 10%; both bodies at lockout on kickbacks and overhead rope work, 7%). At load,
+  // per body: step through the rep, read how much each forearm is stretched, and store how far to pull that hand's target
+  // (or the bar) back toward the shoulder at each point in the rep. Only switched on when a forearm is stretched more than
+  // 5 mm somewhere; a target that pulling doesn't help (a fixed machine handle) is left alone.
+  let rTab = null;
+  // Shoulder rise (9 Dec): when the arm goes overhead the shoulder blade turns up and the collarbone lifts, so the shoulder
+  // joint itself rises several centimetres toward the ear. The solver kept the joint where it sits with the arm hanging, so an
+  // overhead arm pivoted about a point that was too low: the deltoid pinched and a V opened between the trapezius and the
+  // arm. At load, per body and per side: read how far the upper arm is raised through the rep and store how far the joint
+  // rises along the spine (nothing below 80 degrees, 4.5 cm with the arm straight up; the mesh adds its own 3 cm). The
+  // hand, and whatever it holds, rises with it, so the elbow keeps its angle and a lockout stays locked out. Only for free
+  // hands and free bars; hands on a fixed handle or bar, or planted on the floor, keep the old behaviour.
+  let aSh = null; const gFree = [false, false], SH_IN = window.__ain ?? 0;   /* SH_IN: how far the joint moves toward the neck per metre it rises */
+  const armElev = (i) => { const J = dbgJ[i]; if (!J) return 0; const d = V(...J.elbow).sub(V(...J.shoulder)).normalize(); return Math.acos(Math.max(-1, Math.min(1, -d.dot(V(...J.ax))))); };
+  function buildShrug() {
+    aSh = null;
+    const AMT = window.__ash ?? 0.045;
+    if (!EX || !AMT) return;
+    if (EX.keys.some((k) => k.rel || k.contact || k.anchor || k.rack)) return;
+    const bar = EQ.some((q) => q.freeBar && q.freeBar());
+    const N = 24, tab = [0, 1].map(() => new Array(N + 1).fill(0));
+    for (let j = 0; j <= N; j++) { solve(j / N); solve(j / N);
+      [0, 1].forEach((i) => { if (!bar && !gFree[i]) return; const t = Math.min(Math.max((armElev(i) - 80 * Math.PI / 180) / (90 * Math.PI / 180), 0), 1); tab[i][j] = AMT * t * t * (3 - 2 * t); }); }
+    if (bar) for (let j = 0; j <= N; j++) tab[0][j] = tab[1][j] = (tab[0][j] + tab[1][j]) / 2;   /* one bar: both shoulders rise together */
+    if (tab.every((T) => T.every((v) => v < 0.002))) return;
+    const blur = (T) => T.map((_, j) => (T[Math.max(j - 1, 0)] + 2 * T[j] + T[Math.min(j + 1, N)]) / 4);
+    aSh = { bar, tab: tab.map(blur) };
+  }
+  const shrugOf = (k, i, u) => (k.shrug || 0) + (aSh ? _tabAt(aSh.tab[i], u) : 0);
+  const armOver = (i) => { const J = dbgJ[i]; return J ? V(...J.elbow).distanceTo(V(...J.wrist)) - B.forearm : 0; };
+  const _smooth = (T) => { const N = T.length - 1, D = T.map((_, j) => Math.max(T[Math.max(j - 1, 0)], T[j], T[Math.min(j + 1, N)]));
+    return D.map((_, j) => Math.max((D[Math.max(j - 1, 0)] + 2 * D[j] + D[Math.min(j + 1, N)]) / 4, D[j] * 0.9)); };
+  const _tabAt = (T, u) => { const N = T.length - 1, x = Math.min(Math.max(u, 0), 1) * N, j = Math.min(Math.floor(x), N - 1), f = x - j;
+    return Math.max(_cr(T[Math.max(j - 1, 0)], T[j], T[j + 1], T[Math.min(j + 2, N)], f), 0); };
+  function buildReach() {
+    rTab = null;
+    if (!EX || window.__noreach) return;
+    if (EX.keys.some((k) => k.rel || k.contact || k.anchor || k.rack)) return;
+    const bar = EQ.some((q) => q.freeBar && q.freeBar()), hands = !bar && EX.keys.some((k) => k.hand);
+    if (!bar && !hands) return;
+    const N = 24; let worst = 0;
+    for (let j = 0; j <= N; j += 2) { solve(j / N); solve(j / N); worst = Math.max(worst, armOver(0), armOver(1)); }
+    if (worst < 0.005) return;
+    const tab = [0, 1].map(() => new Array(N + 1).fill(0)), dead = [false, false];
+    rTab = { bar, tab };
+    for (let j = 0; j <= N; j++) { let prev = [Infinity, Infinity];
+      for (let it = 0; it < 6; it++) { solve(j / N); solve(j / N); let moved = false;
+        const o = bar ? [Math.max(armOver(0), armOver(1)), 0] : [armOver(0), armOver(1)];
+        o.forEach((d, i) => { if (dead[i] || (bar && i) || d < 0.001) return;
+          if (it && d > prev[i] - 0.0003) { dead[i] = true; return; }   /* pulling the target didn't shorten the arm */
+          prev[i] = d; if (tab[i][j] < 0.06) { tab[i][j] += d; moved = true; } });
+        if (!moved) break; } }
+    dead.forEach((x, i) => { if (x) tab[i].fill(0); });
+    if (tab.every((T) => T.every((v) => v === 0))) { rTab = null; return; }
+    rTab.tab = tab.map(_smooth);
+  }
+  let wClr = null, legIdx = null, legMB = null, legW = null;
+  let legSide = null;
+  function legSkinIdx() { if (legMB !== MB) { legMB = MB; legIdx = []; legSide = []; const si = MB.geo.attributes.skinIndex.array;
+      for (let i = 0; i < MB.pos.length / 3; i += 2) { const nm = MB.names[si[i * 4]]; if (/^(uleg|lleg)\d$/.test(nm)) { legIdx.push(i); legSide.push(+nm.slice(-1)); } } } }
+  function legSkin() {   /* this frame's leg skin, worked out once and shared by every weight part */
+    if (!legW || legW.length !== legIdx.length * 3) legW = new Float32Array(legIdx.length * 3);
+    for (let q = 0; q < legIdx.length; q++) { MB.mesh.getVertexPosition(legIdx[q], _wv).applyMatrix4(MB.mesh.matrixWorld); legW[q * 3] = _wv.x; legW[q * 3 + 1] = _wv.y; legW[q * 3 + 2] = _wv.z; }
+  }
+  const _wv = V(), _wl = V(), _wi = new Matrix4();
+  function weightDepth(g, long, side) {   /* side 0/1: only that leg's skin */   // deepest leg-skin vertex inside this weight: [depth m, direction to move the weight (level)]
+    let best = 0, dir = null;
+    g.traverse((o) => {
+      if (!o.isMesh || !o.visible) return; const t = o.geometry.type; if (t !== 'BoxGeometry' && t !== 'CylinderGeometry' && !(t === 'SphereGeometry' && o.userData.qaSphere)) return;
+      const P = o.geometry.parameters, m = o.matrixWorld.elements, sx = Math.hypot(m[0], m[1], m[2]), sy = Math.hypot(m[4], m[5], m[6]), sz = Math.hypot(m[8], m[9], m[10]);
+      _wi.copy(o.matrixWorld).invert();
+      const c = V().setFromMatrixPosition(o.matrixWorld), R = (t === 'BoxGeometry' ? Math.hypot(P.width * sx, P.height * sy, P.depth * sz) / 2 : t === 'SphereGeometry' ? P.radius * sx : Math.hypot(Math.max(P.radiusTop, P.radiusBottom) * sx, P.height * sy / 2)) + 0.002;
+      for (let q = 0; q < legIdx.length; q++) {
+        const i = legIdx[q]; if (side != null && legSide[q] !== side) continue; _wv.set(legW[q * 3], legW[q * 3 + 1], legW[q * 3 + 2]);
+        if (_wv.distanceToSquared(c) > R * R) continue;
+        _wl.copy(_wv).applyMatrix4(_wi); let d, n;
+        if (t === 'BoxGeometry') { const f = [(P.width / 2 - Math.abs(_wl.x)) * sx, (P.height / 2 - Math.abs(_wl.y)) * sy, (P.depth / 2 - Math.abs(_wl.z)) * sz];
+          d = Math.min(...f); const a = f.indexOf(d); n = V().setComponent(a, Math.sign(_wl.getComponent(a)) || 1); }
+        else if (t === 'SphereGeometry') { d = (P.radius - _wl.length()) * sx; n = _wl.clone().normalize(); }
+        else { const r = Math.max(P.radiusTop, P.radiusBottom), fr = (r - Math.hypot(_wl.x, _wl.z)) * sx, fy = (P.height / 2 - Math.abs(_wl.y)) * sy;
+          d = Math.min(fr, fy); n = fr < fy ? V(_wl.x, 0, _wl.z).normalize() : V(0, Math.sign(_wl.y) || 1, 0); }
+        if (d > best) { best = d; const nm = MB.names[MB.geo.attributes.skinIndex.array[i * 4]], sd = nm.slice(-1);
+          /* push level, straight away from the leg bone the skin belongs to (the nearest face can point through the leg) */
+          const a = V().setFromMatrixPosition(MB.bones[MB.idx[nm]].matrixWorld), b = V().setFromMatrixPosition(MB.bones[MB.idx[(nm[0] === 'u' ? 'lleg' : 'foot') + sd]].matrixWorld);
+          const ab = b.clone().sub(a), tt = Math.min(Math.max(c.clone().sub(a).dot(ab) / ab.lengthSq(), 0), 1);
+          dir = (long ? c.clone().setZ(_wv.z) : c.clone()).sub(a.addScaledVector(ab, tt)); if (long) dir.z = 0; }   /* a bar only moves forward or back, measured where it crosses the leg */
+      }
+    });
+    if (dir) { dir.y = 0; if (dir.length() < 0.005) dir = null; else dir.normalize(); }
+    return [best / (B.scale || 1), dir];
+  }
+  function clearWeights() {
+    wClr = null;
+    if (!MB || !EX || window.__noclr) return;
+    if (EX.keys.some((k) => k.rel || k.contact || k.anchor || k.rack || k.keepZ)) return;
+    const W = []; EQ.forEach((q) => { if (q.clr) W.push(...q.clr()); });
+    if (!W.length) return;
+    legSkinIdx();
+    const N = EX.loop ? 48 : 24, tab = W.map(() => Array.from({ length: N + 1 }, () => V())); let worst = 0;   /* loops pack two or more strokes into the cycle */
+    /* quick look first (9 points): most exercises are clear and stop here */
+    for (let j = 0; j <= N; j += 3) { solve(j / N); scene.updateMatrixWorld(true); legSkin(); W.forEach((w) => { worst = Math.max(worst, weightDepth(w.g, w.bar)[0]); }); }
+    if (worst < 0.003) return;
+    wClr = { W, tab, N };
+    for (let j = 0; j <= N; j++) for (let it = 0; it < 10; it++) {
+      solve(j / N); solve(j / N); scene.updateMatrixWorld(true); legSkin(); let moved = false;   /* two passes: the arm solve eases toward its answer */
+      W.forEach((w, q) => { const [d, dir] = weightDepth(w.g, w.bar);
+        if (d > 0.002 && dir && tab[q][j].length() < 0.09) { tab[q][j].addScaledVector(dir, d - 0.001); moved = true; } });   /* rests against the leg (up to 2 mm into the skin), no gap */
+      if (!moved) break;
+    }
+    // never less than a neighbouring point needs, then smoothed, so the weight eases out and back instead of twitching
+    wClr.tab = tab.map((T) => { const D = T.map((_, j) => [T[Math.max(j - 1, 0)], T[j], T[Math.min(j + 1, N)]].reduce((a, b) => (b.lengthSq() > a.lengthSq() ? b : a)).clone());
+      const S = D.map((_, j) => D[Math.max(j - 1, 0)].clone().addScaledVector(D[j], 2).add(D[Math.min(j + 1, N)]).multiplyScalar(0.25));
+      return S.map((v, j) => (v.lengthSq() > D[j].lengthSq() * 0.81 ? v : D[j].clone().multiplyScalar(0.9).lerp(v, 0.5))); });
+  }
+  const _cr = (p0, p1, p2, p3, t) => 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t * t * t);
+  function wClrAt(q, u) {
+    const T = wClr.tab[q], N = wClr.N, x = Math.min(Math.max(u, 0), 1) * N, j = Math.min(Math.floor(x), N - 1), f = x - j;
+    const a = T[Math.max(j - 1, 0)], b = T[j], c = T[j + 1], d = T[Math.min(j + 2, N)];
+    return V(_cr(a.x, b.x, c.x, d.x, f), 0, _cr(a.z, b.z, c.z, d.z, f));
   }
   function load(ex, muscles) {
     EX = ex;
@@ -1272,9 +1598,13 @@ export function createStage(wrap, opts = {}) {
     EQ.forEach((q) => q.init && q.init());
     gripSrc = EQ.find((q) => q.grips) || null;
     // one quiet pass through the rep (from the contracted end) so moving parts like weight stacks know their range
-    seatDrop = 0;
+    seatDrop = 0; wClr = null; rTab = null; aSh = null;
     for (let j = 0; j <= 24; j++) solve(j / 24);
     settleSeat();
+    buildShrug();
+    buildReach();
+    clearWeights();
+    if (!window.__nofit) EQ.forEach((q) => q.fitBody && q.fitBody());
     const T = ex.tempo || [1.6, 0.3, 1.2, 0.6];
     cycle = T.reduce((a, b) => a + b, 0);
     target.set(...(ex.cam || [0, 0.8, 0]));
@@ -1306,16 +1636,30 @@ export function createStage(wrap, opts = {}) {
     };
     const mix2 = (va, vb) => va.map((x, j) => lerp(x, vb[j], f));
     return {
-      hip: mix('hip', [0, 0.95]), torso: mix('torso', 0), roll: mix('roll', 0),
+      hip: mix('hip', [0, 0.95]), torso: mix('torso', 0), roll: mix('roll', 0), flex: mix('flex', 0),
       ankle: mix('ankle', [0, 0.085, 0.15]), foot: mix('foot', 0),
       hand: mix('hand', null), bar: mix('bar', null), shrug: mix('shrug', 0), barR: a.barR, armRef: a.armRef, air: mix('air', null), railX: a.railX, bellR: a.bellR, bellTouch: a.bellTouch,
-      kneePole: mix('kneePole', null), toeOut: mix('toeOut', 0), elbow: mix('elbow', [1, 0.3, 0.3]),
-      rel: a.rel, relax: a.relax, axisPull: a.axisPull, pw: a.pw != null ? mix('pw', 0) : null, head: mix('head', [0, 0]), wristExt: mix('wristExt', 0), gripRoll: mix('gripRoll', 0), elbowW: mix('elbowW', 0), grip: a.grip || 'pro', neuRef: a.neuRef, handAxis: a.handAxis ? ((h) => [h, h])(mix('handAxis', null)) : null,
+      kneePole: mix('kneePole', null), toeOut: mix('toeOut', 0), elbow: mix('elbow', [1, 0.3, 0.3]), wristAng: a.wristAng != null ? mix('wristAng', null) : null, foreVert: mix('foreVert', 0), rack: mix('rack', 0), toeAim: a.toeAim ?? null,
+      rel: a.rel, relax: a.relax, axisPull: a.axisPull, pw: a.pw != null ? mix('pw', 0) : null, sled: a.sled != null ? mix('sled', 0) : null, head: mix('head', [0, 0]), wristExt: mix('wristExt', 0), gripRoll: mix('gripRoll', 0), elbowW: mix('elbowW', 0), grip: a.grip || 'pro', neuRef: a.neuRef, handAxis: a.handAxis ? ((h) => [h, h])(mix('handAxis', null)) : null,
       // batch 2: flat palms on a surface [palm-facing xyz, fingers xyz] (right side; left mirrors z),
       // contact hands keep their authored height, legs by angle [thigh deg from straight down toward the
       // front, knee flex deg], a prop dumbbell position, and which point other bodies are anchored to.
-      flat: mix('flat', null), contact: a.contact, fkSide: a.fkSide, line: a.line, pivot: a.pivot, plant: a.plant, thumbC: a.thumbC, thumbZ: a.thumbZ, fist: a.fist, cup: a.cup, bulk: a.bulk, fill: a.fill, kb: a.kb ? mix('kb', null) : null, cupT: a.cupT, cupF: a.cupF, keepZ: a.keepZ, fk: mix('fk', null), bell: mix('bell', null), bellRel: mix('bellRel', null), bellAxis: mix('bellAxis', null), anchor: a.anchor, deltFade: a.deltFade, heelFloor: a.heelFloor, heelY: a.heelY, heelX: a.heelX,
+      flat: mix('flat', null), handHead: a.handHead ? mix('handHead', null) : null, contact: a.contact, fkSide: a.fkSide, line: a.line, pivot: a.pivot, plant: a.plant, ballPin: a.ballPin, toePivot: a.toePivot || b.toePivot, thumbC: a.thumbC, thumbZ: a.thumbZ, fist: a.fist, cup: a.cup, bulk: a.bulk, fill: a.fill, kb: a.kb ? mix('kb', null) : null, kbTurn: a.kbTurn ? mix('kbTurn', null) : null, cupT: a.cupT, cupF: a.cupF, keepZ: a.keepZ, fk: mix('fk', null), bell: mix('bell', null), bellRel: mix('bellRel', null), bellAxis: mix('bellAxis', null), anchor: a.anchor, deltFade: a.deltFade, heelFloor: a.heelFloor, heelY: a.heelY, heelX: a.heelX,
     };
+  }
+  // per body, per side: ankle -> toe-joint offset in the foot frame [along, normal, lateral], read from posed bones
+  const ballOffCache = new Map(), lastFoot = [{}, {}];
+  let rackNow = false;   // this frame holds a barbell in the front rack (QA checks those wrists against the rack limit)
+  function measureBallOff() {
+    if (!MB || !MB.bones || !MB.idx) return; const c = ballOffCache.get(MB) || [null, null];
+    // re-measured every frame (bones from the previous frame); a reading taken across an exercise or body switch is
+    // nonsense, so only a plausible foot is kept
+    [0, 1].forEach((i) => { if (!lastFoot[i].ankle) return; const tb = MB.bones[MB.idx[`toe${i}`]]; if (!tb) return;
+      const d = V().setFromMatrixPosition(tb.matrixWorld).sub(lastFoot[i].ankle), F = lastFoot[i], o = [d.dot(F.fDir), d.dot(F.fN), d.dot(F.lat)];
+      if (o[0] > 0.08 && o[0] < 0.2 && Math.abs(o[1]) < 0.12 && Math.abs(o[2]) < 0.06) c[i] = o; });
+    ballOffCache.set(MB, c);
+    if (typeof window !== 'undefined' && window.__boDebug) { const tb = MB.bones[MB.idx.toe0]; if (tb && lastFoot[0].ankle) { const d = V().setFromMatrixPosition(tb.matrixWorld).sub(lastFoot[0].ankle), F = lastFoot[0];
+      (window.__boLog = window.__boLog || []).push([d.dot(F.fDir), d.dot(F.fN), d.dot(F.lat)].map((x) => +x.toFixed(3))); } }
   }
   const sideVal = (v, i) => {
     if (v && !Array.isArray(v)) return V(...(i === 0 ? v.l : v.r));
@@ -1348,7 +1692,10 @@ export function createStage(wrap, opts = {}) {
   }
 
   function solve(u) {
+    measureBallOff();
     const k = sample(u);
+    if (flexAdd) k.flex = (k.flex || 0) + flexAdd;
+    else if (backFlex) { const N = backFlex.length - 1, x = Math.min(Math.max(u, 0), 1) * N, j = Math.min(Math.floor(x), N - 1), f = x - j; k.flex = (k.flex || 0) + backFlex[j] + (backFlex[j + 1] - backFlex[j]) * f; }
     const JM = { legs: [], arms: [] };
     // Straight body pivoting on the toes (pushups, plank): each body gets its own angle off the floor, so its
     // shoulders sit as high as its own arms reach (authored on the male; arm lengths differ per body).
@@ -1384,8 +1731,45 @@ export function createStage(wrap, opts = {}) {
     // feet mid-rep; the floor correction then fades out smoothly for a foot lifting off or rising onto its toes.
     // `pw` (0 = left foot, 1 = right): which foot other bodies are scaled toward, blended smoothly (walking lunge: the weight moves
     // from the back foot to the front one while both are down, so the reference foot can't switch in one frame)
+    // `ballPin` {l|r: [x, y, z]}: hold this foot's ball (the toe joint) at x, z while the heel rises or drops, on every
+    // body: the ankle is placed from this body's own ankle-to-ball offset (measured once from its posed bones), before the
+    // hips are fitted to the feet, so a longer foot doesn't get pulled back in by the reach limits and slide the ball.
+    // symmetric feet (push-ups, planks): `ballPin` [x, y, z] pins both balls the same way (z mirrored)
+    if (k.ballPin && !split && Array.isArray(k.ballPin)) {
+      const c = ballOffCache.get(MB) || [null, null], o = c[1] || c[0] || [0.135, -0.065, 0], bp = k.ballPin;
+      const fa = rad(Array.isArray(k.foot) ? k.foot[1] : k.foot || 0), to = rad(Array.isArray(k.toeOut) ? k.toeOut[1] : k.toeOut || 0);
+      const fD = [Math.cos(fa) * Math.cos(to), Math.sin(fa), Math.cos(fa) * Math.sin(to)], fNn = [-Math.sin(fa) * Math.cos(to), Math.cos(fa), -Math.sin(fa) * Math.sin(to)];
+      const by = (B.ankleH ?? 0.085) + o[1] + (bp[1] || 0);
+      k.ankle = [bp[0] - (fD[0] * o[0] + fNn[0] * o[1]), by - (fD[1] * o[0] + fNn[1] * o[1]), Math.abs(bp[2] - (fD[2] * o[0] + fNn[2] * o[1] + o[2]))];
+    }
+    if (k.ballPin && split) {
+      const c = ballOffCache.get(MB) || [null, null], an = { l: k.ankle.l.slice(), r: k.ankle.r.slice() };
+      [0, 1].forEach((i) => { const sd = 'lr'[i], bp = k.ballPin[sd]; if (!bp) return;
+        const side = i ? 1 : -1, fa = rad(Array.isArray(k.foot) ? k.foot[i] : k.foot || 0), to = rad(Array.isArray(k.toeOut) ? k.toeOut[i] : k.toeOut || 0);
+        const fD = [Math.cos(fa) * Math.cos(to), Math.sin(fa), side * Math.cos(fa) * Math.sin(to)], fNn = [-Math.sin(fa) * Math.cos(to), Math.cos(fa), -side * Math.sin(fa) * Math.sin(to)];
+        const o = c[i] || [0.135, -0.065, 0];
+        an[sd][0] = bp[0] - (fD[0] * o[0] + fNn[0] * o[1]); an[sd][2] = bp[2] - (fD[2] * o[0] + fNn[2] * o[1] + side * o[2]);
+        // height: the ball stays at the height it has with this body's foot flat on the floor (plus bp[1] if lifted)
+        const by = (B.ankleH ?? 0.085) + o[1] + (bp[1] || 0); an[sd][1] = by - (fD[1] * o[0] + fNn[1] * o[1]); });
+      if (typeof window !== 'undefined' && window.__boDebug) (window.__pinLog = window.__pinLog || []).push([k.ankle.l.map((x) => +x.toFixed(3)), an.l.map((x) => +x.toFixed(3)), (ballOffCache.get(MB) || [])[0]]);
+      k.ankle = an;
+    }
+    // `toePivot` [along, below] (push press, Alan 9 Dec): the key lifts the heel by turning the foot about its toe joint, written
+    // for a foot whose ankle sits `along` behind and `below` above that joint. Each body's own foot is a different length, so the
+    // ankle is moved to where this body's foot keeps the same joint on the floor (a shorter foot's toes would hang in the air).
+    let toeDone = false;
+    if (k.toePivot && !split && k.foot) {
+      const fa = rad(k.foot), to = rad(k.toeOut || 0), own = B === BODIES.male ? [0.143, 0.047] : [0.12, 0.046], da = own[0] - k.toePivot[0], db = own[1] - k.toePivot[1];
+      const al = da * (1 - Math.cos(fa)) - db * Math.sin(fa);
+      // plus this body's ankle height, added here for every heel-up frame (the flat-foot rule below is skipped for them: it
+      // only works within 10 mm of flat and would let go with a 3 mm step)
+      const y0 = k.ankle[1] - da * Math.sin(fa) - db * (1 - Math.cos(fa)), aH = B.ankleH != null ? B.ankleH - 0.085 : 0, dy = y0 + aH - k.ankle[1];
+      k.ankle = [k.ankle[0] + al * Math.cos(to), y0 + aH, k.ankle[2] + al * Math.sin(to)];
+      toeDone = true;
+      H.y += dy;   // the body rides on the feet: a straight leg would otherwise carry the foot up with the hips
+    }
     const floorAnk = split ? (k.pw != null ? [0, 1, 2].map((q) => lerp(k.ankle.l[q], k.ankle.r[q], Math.min(Math.max(k.pw, 0), 1))) : k.plant ? k.ankle[k.plant] : k.ankle.l[1] <= k.ankle.r[1] ? k.ankle.l : k.ankle.r) : k.ankle;
-    const ankleShift = B.ankleH != null && (k.plant || Math.abs(floorAnk[1] - 0.085) < 0.01) ? B.ankleH - 0.085 : 0;
+    const ankleShift = !toeDone && B.ankleH != null && (k.plant || Math.abs(floorAnk[1] - 0.085) < 0.01) ? B.ankleH - 0.085 : 0;
     if (ankleShift && k.plant) {
       const sh_ = (a) => [a[0], a[1] + ankleShift * Math.min(Math.max(1 - (a[1] - 0.085) / 0.12, 0), 1), a[2]];
       k.ankle = { l: sh_(k.ankle.l), r: sh_(k.ankle.r) };
@@ -1414,11 +1798,22 @@ export function createStage(wrap, opts = {}) {
       const sh0 = (b) => ax.clone().multiplyScalar(b.torso - 0.05).addScaledVector(front, b.shFwd ?? 0.035);
       H.copy(Hauth).add(sh0(AUTHOR)).sub(sh0(B));
     }
+        // (after the shoulder anchor, which re-places the hips from the authored ones)
+    if (backDrop) { const N = backDrop.length - 1, x = Math.min(Math.max(u, 0), 1) * N, j = Math.min(Math.floor(x), N - 1), f = x - j; H.y -= backDrop[j] + (backDrop[j + 1] - backDrop[j]) * f; }
     if (B !== AUTHOR && k.anchor === 'hands') {
       const MB = AUTHOR, armR = (B.upperArm + B.forearm + (B.gripR || 0.072)) / (MB.upperArm + MB.forearm + 0.072), legR = (B.thigh + B.shin) / (MB.thigh + MB.shin);
       const g0 = k.bar ? V(k.bar[0], k.bar[1], 0) : V(k.hand[0], k.hand[1], 0);
       const shOf = (b, h) => h.clone().addScaledVector(ax, b.torso - 0.05).addScaledVector(front, b.shFwd ?? 0.035);
       const sh1 = g0.clone().add(shOf(MB, Hauth).sub(g0).multiplyScalar(armR));
+      // `foreVert` (0..1): put this body's shoulder at the height where its elbow sits straight above the wrist (dips: forearms
+      // vertical at the bottom). Scaling from the hands by whole-arm length kept the author's upper-arm to forearm split,
+      // which tipped a differently built body's forearms off vertical.
+      if (k.foreVert) {
+        const hz = k.hand ? Math.abs(sideVal(k.hand, 1).z) : 0.25, dz = hz - B.shoulderZ, Lu = Math.sqrt(Math.max(B.upperArm ** 2 - dz * dz, 1e-6));
+        const E = g0.clone().add(V(0, B.forearm + (B.gripR || 0.072) * 0.9, 0)), dx = sh1.x - E.x;
+        const yT = E.y - Math.sqrt(Math.max(Lu * Lu - dx * dx, 0));
+        sh1.y += (yT - sh1.y) * Math.min(Math.max(k.foreVert, 0), 1);
+      }
       H.copy(sh1).sub(shOf(B, V(0, 0, 0)));
       const mv = (a) => { const r = V(a[0], a[1], 0).sub(Hauth).multiplyScalar(legR).add(H); return [r.x, r.y, a[2]]; };
       k.ankle = split ? { l: mv(k.ankle.l), r: mv(k.ankle.r) } : mv(k.ankle);
@@ -1451,9 +1846,20 @@ export function createStage(wrap, opts = {}) {
       const ratio = (B.thigh + B.shin) / (AUTHOR.thigh + AUTHOR.shin);
       k.ankle = [H.x + (k.ankle[0] - H.x) * ratio, H.y + (k.ankle[1] - H.y) * ratio, k.ankle[2]];
     }
+    // `flex` (deg): the lower back rounds (lumbar flexion, Alan 8 Dec: reverse crunch, hip raise). The key's hip and torso
+    // set the upper back; the pelvis turns about a pivot `flexAt` of the way up the spine (fraction of hip to shoulder), so
+    // the hips and glutes curl up and in toward the chest while everything above the pivot keeps its place. HL = real hips.
+    let HL = H, flexJ = null;
+    if (k.flex) {
+      const Lp = (EX.flexAt ?? 0.38) * (B.torso - 0.05), f = rad(k.flex), P_ = H.clone().addScaledVector(ax, Lp);
+      HL = P_.clone().addScaledVector(ax, -Lp * Math.cos(f)).addScaledVector(front, Lp * Math.sin(f));
+      flexJ = { P: P_, n: front.clone().cross(ax).normalize(), f };
+    }
+    JM.flex = flexJ;
     const Sh = H.clone().addScaledVector(ax, B.torso);
     const fo = front.clone().multiplyScalar(B.shFwd ?? 0.035);
     const ankles = [0, 1].map((i) => sideVal(k.ankle, i));
+    rackNow = (k.rack || 0) >= 0.5 || (EX.equipment || []).some((q) => q.type === 'barbell' && q.attach === 'front');
     const s = { H, ax, back, front, Sh, ankles, k, B, bellOff: null, bellRemap: null, bar: k.bar ? V(k.bar[0], k.bar[1], 0) : null, hands: k.hand ? [0, 1].map((i) => sideVal(k.hand, i)) : null };
     // Motion files are authored on the male body. For other builds, hand and bar targets are moved with
     // the shoulders and scaled to the arm length, so the elbows bend the same way on every body.
@@ -1481,6 +1887,18 @@ export function createStage(wrap, opts = {}) {
     // `keepZ`: both hands on one object whose size doesn't change with the body (one dumbbell held overhead): keep the
     // authored distance between the hands, or a narrower body's hands closed in on the handle
     if (k.keepZ && s.hands && k.hand) s.hands.forEach((p, i) => { p.z = sideVal(k.hand, i).z; });
+    /* shoulder rise: the hand (or bar) goes up with its shoulder (table built at load, see buildShrug) */
+    if (aSh) { if (aSh.bar) { if (s.bar) s.bar.addScaledVector(ax, _tabAt(aSh.tab[0], u)); } else if (s.hands && k.bell == null) s.hands.forEach((p, i) => { const d = _tabAt(aSh.tab[i], u); p.addScaledVector(ax, d); p.z -= (i ? 1 : -1) * d * SH_IN; }); }   /* a prop held in both hands stays where the key puts it: the shoulders rise, the elbows take it up */
+    /* reach limit: pull a target the arm can't reach back toward the shoulder (table built at load, see buildReach) */
+    if (rTab) { const shAt = (z) => Sh.clone().addScaledVector(ax, -0.05 + (k.shrug || 0)).addScaledVector(front, B.shFwd ?? 0.035).add(V(0, 0, z));
+      if (rTab.bar) { if (s.bar) { const d = _tabAt(rTab.tab[0], u), sh = shAt(s.bar.z); if (d > 0) s.bar.addScaledVector(sh.sub(s.bar).normalize(), d); } }
+      else if (s.hands) s.hands.forEach((p, i) => { const d = _tabAt(rTab.tab[i], u); if (d > 0) p.addScaledVector(shAt((i ? 1 : -1) * B.shoulderZ).sub(p).normalize(), d); }); }
+    /* weight clearance: move a hand-held weight just clear of this body's legs (table built at load, see clearWeights) */
+    /* the weight swings out about the shoulder (same reach as authored), so a straight arm is never asked to grow */
+    if (wClr) wClr.W.forEach((w, q) => { const o = wClrAt(q, u), p = w.bar ? s.bar : s.hands && s.hands[w.hand]; if (!p) return;
+      const sh = Sh.clone().addScaledVector(ax, -0.05).addScaledVector(front, B.shFwd ?? 0.035).add(V(0, 0, w.bar ? 0 : (w.hand ? 1 : -1) * B.shoulderZ));
+      if (w.bar) { o.z = 0; sh.z = p.z; }
+      const r = p.distanceTo(sh); p.add(o).sub(sh).setLength(r).add(sh); });
     // Contact hands (palms on the floor or a bench) keep their authored height on every body.
     if (s.hands && k.contact && k.hand) s.hands.forEach((p, i) => { p.y = sideVal(k.hand, i).y + (k.flat ? 0.012 : 0); });   // flat fingers rest on the floor, not in it
     // Legs set by angle (machines, lying): thigh angle from straight down toward the front, knee flex
@@ -1491,7 +1909,7 @@ export function createStage(wrap, opts = {}) {
       [0, 1].forEach((i) => {
         if (k.fkSide && 'lr'[i] !== k.fkSide) return;   // one leg by angle, the other reaches its ankle target
         const z = (i ? 1 : -1) * B.hipZ;
-        const kn = V(H.x + Math.sin(ta) * B.thigh, H.y - Math.cos(ta) * B.thigh, z);
+        const kn = V(HL.x + Math.sin(ta) * B.thigh, HL.y - Math.cos(ta) * B.thigh, z);
         fkKnee[i] = kn; s.ankles[i] = kn.clone().add(V(Math.sin(sa) * B.shin, -Math.cos(sa) * B.shin, 0));
       });
       s.fkKnee = fkKnee;
@@ -1535,12 +1953,44 @@ export function createStage(wrap, opts = {}) {
     }
     // Left hand mirrors the right across the body's midline (kept pointing +z so the grip stays right-handed).
     if (k.handAxis) s.handAxis = k.handAxis.map((a, i) => (i ? V(a[0], a[1], a[2]) : V(-a[0], -a[1], a[2])));
+    // `handHead` [ca, rh, up, wrap] (Alan 8 Dec, reverse crunch): palms cup the back and sides of the skull. Each palm's middle
+    // is placed on this body's own head (same head frame the head is drawn with, so it follows the head's tilt): `rh` out from
+    // the head's centre in the back/side plane (`ca` of it toward the back, the rest out to the side) plus `up` toward the
+    // crown; palm facing the head's centre, fingers wrapping round toward the midline (tipped `wrap` toward the crown)
+    let headHands = null;
+    if (k.handHead && s.hands) {
+      const tw_ = Math.min(Math.max((Math.abs(k.torso) - 40) / 45, 0), 1), bw_ = tw_ * tw_ * (3 - 2 * tw_), hk_ = k.head || [0, 0];
+      let nd = ax.clone().add(V(0, 0.9, 0)).normalize().lerp(ax.clone().addScaledVector(front, 0.2).normalize(), bw_).normalize();
+      if (hk_[0]) nd = nd.clone().multiplyScalar(Math.cos(rad(hk_[0]))).addScaledVector(back, Math.sin(rad(hk_[0]))).normalize();
+      // the skull's centre on this body's own mesh, carried the way the body poses it (torso stretched to the solved shoulders,
+      // head turned about the neck joint along the neck direction)
+      let hc = Sh.clone().addScaledVector(nd, 0.2).addScaledVector(front, lerp(0.025, 0.01, bw_)).add(fo).addScaledVector(back, hk_[1]);
+      if (MB && MB.R && MB.R.neck) {
+        if (headCMB !== MB) { headCMB = MB; const si = MB.geo.attributes.skinIndex.array, hI = MB.names.indexOf('head'); headC = V(); let c = 0;
+          for (let i = 0; i < MB.pos.length / 3; i++) if (si[i * 4] === hI) { headC.x += MB.pos[i * 3]; headC.y += MB.pos[i * 3 + 1]; c++; }
+          headC.multiplyScalar(1 / c); headC.z = 0;
+          headV = []; for (let i = 0; i < MB.pos.length / 3; i++) if (si[i * 4] === hI) headV.push(V(MB.pos[i * 3], MB.pos[i * 3 + 1], MB.pos[i * 3 + 2]).sub(headC)); }
+        const R_ = MB.R, sy = (B.torso - 0.05) / (R_.uarm1.y - R_.torso.y), dn = R_.neck.clone().sub(R_.torso), dh = headC.clone().sub(R_.neck);
+        const fr = front.clone().addScaledVector(ax, -front.dot(ax)).normalize(), f2 = front.clone().addScaledVector(nd, -front.dot(nd)).normalize();
+        hc = H.clone().addScaledVector(ax, dn.y * sy).addScaledVector(fr, dn.x).addScaledVector(nd, dh.y).addScaledVector(f2, dh.x);
+      }
+      // `rh` below 0.06 means a gap beyond this body's own skull surface in that direction (measured on its mesh)
+      const rel = k.handHead[1] < 0.06;
+      const hb = back.clone().addScaledVector(nd, -back.dot(nd)).normalize(), [ca, rh, up, wr] = k.handHead, cb = Math.sqrt(Math.max(1 - ca * ca, 0));
+      headHands = [0, 1].map((i) => { const sd = i ? 1 : -1, z = V(0, 0, sd);
+        const r = hb.clone().multiplyScalar(ca).addScaledVector(z, cb);
+        let rr = rh;
+        if (rel && headV) { const rr0 = V(-ca, 0, cb * sd); let m = 0; for (const v of headV) m = Math.max(m, v.dot(rr0)); rr = m + rh; }
+        s.hands[i] = hc.clone().addScaledVector(r, rr).addScaledVector(nd, up);
+        return { pn: r.clone().negate(), fd: hb.clone().multiplyScalar(cb).addScaledVector(z, -ca).addScaledVector(nd, wr).normalize() }; });
+    }
     EQ.forEach((q) => q.update(s));
     const grips = gripSrc ? gripSrc.grips(s) : null;
 
     place(P.torso, Sh.clone().addScaledVector(ax, -0.06).add(fo), H.clone().addScaledVector(ax, 0.16).add(fo), front);
     if (P.top) place(P.top, Sh.clone().addScaledVector(ax, -0.06).add(fo), H.clone().addScaledVector(ax, 0.16).add(fo), front);
-    setFrame(P.pelvis, H.clone().addScaledVector(ax, 0.04).addScaledVector(front, 0.005), ax, front);
+    { const aP = flexJ ? ax.clone().multiplyScalar(Math.cos(flexJ.f)).addScaledVector(front, -Math.sin(flexJ.f)) : ax, fP = flexJ ? front.clone().multiplyScalar(Math.cos(flexJ.f)).addScaledVector(ax, Math.sin(flexJ.f)) : front;
+      setFrame(P.pelvis, HL.clone().addScaledVector(aP, 0.04).addScaledVector(fP, 0.005), aP, fP); }
     const perSide = (v, i) => (Array.isArray(v) ? v[i] : v);
 
     [0, 1].forEach((i) => {
@@ -1550,7 +2000,11 @@ export function createStage(wrap, opts = {}) {
       const fDir = V(Math.cos(fa) * Math.cos(to), Math.sin(fa), side * Math.cos(fa) * Math.sin(to));
       const fN = V(-Math.sin(fa) * Math.cos(to), Math.cos(fa), -side * Math.sin(fa) * Math.sin(to));
       // Legs
-      const hip = V(H.x, H.y, side * B.hipZ), ankle = ankles[i];
+      const hip = V(HL.x, HL.y, side * B.hipZ), ankle = ankles[i];
+      // `ballPin` {l|r: [x, y, z]}: hold this foot's ball (the toe joint) at x, z while the heel rises or drops, on every
+      // body. The ankle-to-ball offset in the foot's own frame is this body's own (measured once from its posed bones), so
+      // a different foot length no longer slides the ball along the floor.
+      lastFoot[i] = { fDir: fDir.clone(), fN: fN.clone(), lat: lat.clone(), ankle: null };
       if (!fkKnee[i]) { const d_ = ankle.clone().sub(hip), Lr = B.thigh + B.shin - 0.002; if (d_.length() > Lr) ankle.copy(hip).addScaledVector(d_.normalize(), Lr); }
       const knee = fkKnee[i] || twoBone(hip, ankle, B.thigh, B.shin, k.kneePole ? sideVal(k.kneePole, i) : fDir.clone().add(V(0, 0.1, 0)), LEG_SOFT);
       {
@@ -1558,6 +2012,7 @@ export function createStage(wrap, opts = {}) {
         const bend = kf.length(); const fd = fDir.clone().addScaledVector(la, -fDir.dot(la)).normalize();
         kf = bend > 1e-5 ? kf.normalize().multiplyScalar(Math.min(bend / 0.03, 1)).addScaledVector(fd, Math.max(0, 1 - bend / 0.03)) : fd;
         JM.legs[i] = { hip, knee, ankle, fDir, fN, kneeFront: kf.normalize() };
+        lastFoot[i].ankle = ankle.clone();
       }
       const tdir = knee.clone().sub(hip).normalize(), qDir = sagFront(hip, knee).normalize();
       place(P.thighs[i], hip, knee, qDir); dbgL[i] = { hip: hip.toArray(), knee: knee.toArray(), ankle: ankle.toArray() };
@@ -1574,7 +2029,7 @@ export function createStage(wrap, opts = {}) {
       const gDir = back.clone().multiplyScalar(0.8).addScaledVector(thighBack, 1.2).normalize();
       setFrame(P.glutes[i], hip.clone().addScaledVector(lat, -0.035).addScaledVector(gDir, 0.045).addScaledVector(tdir, 0.06), gDir, ax);
       // Torso detail
-      const shoulder = Sh.clone().addScaledVector(ax, -0.05 + (k.shrug || 0)).add(fo).addScaledVector(lat, B.shoulderZ);
+      const shoulder = Sh.clone().addScaledVector(ax, -0.05 + shrugOf(k, i, u)).add(fo).addScaledVector(lat, B.shoulderZ - (aSh ? _tabAt(aSh.tab[i], u) * SH_IN : 0));
       setFrame(P.delts[i], shoulder, ax, front);
       const C = B.chest;
       setFrame(P.chest[i], Sh.clone().addScaledVector(ax, -C.at).add(fo).addScaledVector(front, C.depth).addScaledVector(lat, C.out),
@@ -1641,18 +2096,40 @@ export function createStage(wrap, opts = {}) {
         return a;
       };
       let wrist, elbow, hinge, flatF = null;
+      gFree[i] = !grips || !grips[i] || !!grips[i].free;   /* nothing fixed in this hand: see buildShrug */
       if (grips && grips[i]) {
         const gp = grips[i];
         let w = prevElbow[i].clone().sub(gp.p);
+        // `wristAng` (deg): where the forearm leaves the bar, as an angle round it in the side view (0 = toward the front,
+        // 90 = straight up). Normally that comes from where the elbow ends up, which depends on the wrist in turn; with the
+        // hand right by the shoulder (a clean's catch) that loop has several answers and the wrist jumped between them.
+        // Set by the key, the wrist goes where it says and the elbow follows.
+        let WA = null;
+        if (k.wristAng != null) {
+          // search near the keyed angle for one the arm agrees with (the forearm the IK gives points along it), the keyed
+          // value breaking ties: always the answer nearest the key, so it moves smoothly from frame to frame
+          const ax0 = gp.free ? null : gp.axis.clone().multiplyScalar(k.grip === 'sup' ? -1 : 1), SPAN = window.__was ?? 40;
+          let best = null, bestC = 1e9;
+          for (let da = -SPAN; da <= SPAN; da += 1) {
+            const a_ = rad(k.wristAng + da), wv = V(Math.cos(a_), Math.sin(a_), 0);
+            const wr = handFrame(P.hands[i], gp.p, ax0 || gripAxis(wv.clone().negate()), wv.clone().multiplyScalar(0.3), k.wristExt);
+            const el = twoBone(shoulder, wr, B.upperArm, B.forearm, pole, ARM_SOFT), fv = el.clone().sub(wr);
+            const fa = Math.atan2(fv.y, fv.x), dm = Math.atan2(Math.sin(fa - a_), Math.cos(fa - a_));
+            const c = dm * dm + (window.__wak ?? 0.15) * rad(da) ** 2;
+            if (c < bestC) { bestC = c; best = wv; }
+          }
+          WA = best;
+        }
+        if (WA) w = WA.clone().multiplyScalar(0.3);
         let axis = gp.axis;
-        for (let it = 0; it < 12; it++) {
+        for (let it = 0; it < (WA ? 1 + (window.__war ?? 0) : 12); it++) {
           hinge = hingeFor(gp.p.clone().addScaledVector(w.clone().normalize(), 0.07));
           const want = gripAxis(w.clone().negate());
           if (gp.free) axis = want;
           else axis = gp.axis.clone().multiplyScalar(k.grip === 'sup' ? -1 : 1);
           wrist = handFrame(P.hands[i], gp.p, axis, w, k.wristExt);
           elbow = twoBone(shoulder, wrist, B.upperArm, B.forearm, pole, ARM_SOFT);
-          w = elbow.clone().sub(wrist);
+          w = elbow.clone().sub(wrist);   // with wristAng: one refinement from the keyed start (a single step stays continuous)
         }
         // Optional key `elbowW`: hold the elbows this many shoulder-widths apart (1 = straight under the
         // shoulders) by rolling the elbow around the shoulder-to-wrist line; of the rolls that do it, take the
@@ -1679,7 +2156,8 @@ export function createStage(wrap, opts = {}) {
         }
         // Clear the torso once, after the grip has settled; then re-seat the hand on the moved forearm.
         const cleared = clearElbow(target, shoulder, wrist, H, ax, front, lat);
-        if (cleared !== elbow) {
+        if (cleared !== elbow && WA) elbow = twoBone(shoulder, wrist, B.upperArm, B.forearm, cleared.clone().sub(shoulder.clone().lerp(wrist, 0.5)), ARM_SOFT);
+        else if (cleared !== elbow) {
           for (let it = 0; it < 2; it++) {
             w = cleared.clone().sub(wrist);
             wrist = handFrame(P.hands[i], gp.p, gp.free ? gripAxis(w.clone().negate()) : axis, w, k.wristExt);
@@ -1689,12 +2167,12 @@ export function createStage(wrap, opts = {}) {
           if (gp.free) axis = gripAxis(elbow.clone().sub(wrist).negate());
         }
         prevElbow[i].copy(elbow);
-        if (gp.apply) gp.apply(axis);
+        if (gp.apply) gp.apply(axis, wrist.clone().sub(elbow).normalize());   /* second argument: the forearm's direction, elbow to wrist */
         dbgAxis[i] = axis;
       } else if (k.flat && s.hands) {
         // Flat palm pressed on a surface: the contact point is the middle of the palm; the wrist sits behind it
         // (against the fingers' direction) and a palm's thickness off the surface.
-        const pn = V(k.flat[0], k.flat[1], k.flat[2] * side).normalize(), fd = V(k.flat[3], k.flat[4], k.flat[5] * side);
+        const pn = headHands ? headHands[i].pn.clone() : V(k.flat[0], k.flat[1], k.flat[2] * side).normalize(), fd = headHands ? headHands[i].fd.clone() : V(k.flat[3], k.flat[4], k.flat[5] * side);
         fd.addScaledVector(pn, -fd.dot(pn)).normalize();
         wrist = s.hands[i].clone().addScaledVector(fd, -0.045).addScaledVector(pn, -0.016);
         elbow = clearElbow(twoBone(shoulder, wrist, B.upperArm, B.forearm, pole, ARM_SOFT), shoulder, wrist, H, ax, front, lat);
@@ -1772,7 +2250,7 @@ export function createStage(wrap, opts = {}) {
     }
     shadow.position.set(H.x * B.scale, 0.001, 0);
     if (MB) {
-      const { headM, rest } = MB.pose({ H, ax, front, neckDir, B, floorY: blockTop(), shrug: k.shrug || 0, deltFade: !!k.deltFade, bulk: k.bulk || null, fill: k.fill ?? null, ...JM });
+      const { headM, rest } = MB.pose({ H, ax, front, neckDir, B, floorY: blockTop(), toeAim: k.toeAim ?? null, shrug: [shrugOf(k, 0, u), shrugOf(k, 1, u)], deltFade: !!k.deltFade, bulk: k.bulk || null, fill: k.fill ?? null, ...JM });
       if (P.pony) {
         // Ponytail hangs from the back of the mesh head.
         // high ponytail gathered at the crown/back of the head with a teal tie, hanging down past the nape
