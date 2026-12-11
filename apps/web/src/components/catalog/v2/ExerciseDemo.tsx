@@ -14,7 +14,7 @@ type Hint = "on" | "fading" | "off";
 const HINT_MS = 4000;
 const HINT_TOUCH = "Press and drag to rotate. Pinch to zoom.";
 const HINT_MOUSE = "Click and drag to rotate. Scroll to zoom.";
-type Muscles = { primary: string[]; secondary: string[] };
+type Muscles = { primary: string[]; secondary: string[]; sub?: string[] };
 
 function readBuild(): DemoBuild | null {
   try {
@@ -159,7 +159,7 @@ export function ExerciseDemo({ slug, name, demo }: { slug: string; name: string;
         getExerciseMotion({ data: { slug } }),
       ]);
       if (!motion || !hostRef.current) throw new Error("No motion for this exercise");
-      musclesRef.current = { primary: motion.primary, secondary: motion.secondary };
+      musclesRef.current = { primary: motion.primary, secondary: motion.secondary, sub: motion.sub };
       stageRef.current = viewer.mountViewer(
         hostRef.current,
         mesh,

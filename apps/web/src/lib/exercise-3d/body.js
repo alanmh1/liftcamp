@@ -23,8 +23,12 @@ const LAT_K = (typeof window !== 'undefined' && window.__latK != null) ? window.
 // Muscle ids baked into the mesh (see build_body.py).
 export const MUSCLE_IDS = {
   quads: [1], hamstrings: [2], glutes: [3], 'lower back': [4], 'upper back': [5, 6], traps: [6], lats: [7], chest: [8], abs: [9],
-  shoulders: [10], biceps: [11], triceps: [12], forearms: [13], calves: [14], neck: [15], abductors: [16, 3],
+  shoulders: [10, 18], biceps: [11], triceps: [12], forearms: [13], calves: [14], neck: [15], abductors: [16, 3],
+  // muscle map 2 (tools/muscle_patch.py): adductors are in the library; the other three are ready for when it names them
+  adductors: [17], 'rear delts': [18], obliques: [19], 'hip flexors': [20],
+  'front delts': [10],   // the front and side of the cap share one region; rear delts have their own
 };
+export const MUSCLE_N = 21;   // ids 0..20
 // Paint ids: 0 skin, 1 shorts, 2 top, 3 shoe, 4 hair, 5 eye white, 6 iris, 7 sole, 8 brow, 9 lips
 const PAINT = {
   // Squatch / Squatchette look: warm tan clay skin, white eyes with a dark brown iris, strong dark brows;
@@ -89,7 +93,8 @@ export function createBody(data, buildName, matcap, uniforms) {
   // arm pulled away from it and the side of the back looked scooped out. A helper bone per side (latN) turns about the
   // shoulder joint by part of the arm's swing, and the back/side skin below the armpit takes some of its weight from the
   // torso, most near the armpit and fading out toward the waist and the spine.
-  const NAMES = [...data.names, 'lat0', 'lat1', 'mush', 'lumbar'];
+  const NAMES = [...data.names, 'lat0', 'lat1', 'mush', 'lumbar', 'hip0', 'hip1'];
+  R.hip0 = R.uleg0.clone(); R.hip1 = R.uleg1.clone();
   for (const sd of [0, 1]) { const C = R[`uarm${sd}`], W0 = typeof window !== 'undefined' ? window : {}; R[`lat${sd}`] = V(C.x - (W0.__lox ?? 0.07), C.y - (W0.__loy ?? 0.4), C.z * (W0.__loz ?? 0.55)); }
   { const si = geo.attributes.skinIndex.array, tI = data.names.indexOf('torso'), W0 = typeof window !== 'undefined' ? window : {};
     const LW = W0.__lw ?? 0, ss = (a, b, x) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
@@ -124,6 +129,25 @@ export function createBody(data, buildName, matcap, uniforms) {
       const moved = swf[i * 4 + k] * w; swf[i * 4 + k] -= moved; si[i * 4 + f] = lI; swf[i * 4 + f] = moved;
     }
   }
+  // Glute half-angle helper (Alan 11 Dec, #239): glute and upper-hamstring skin is split between the pelvis ('lumbar') and the
+  // thigh. In a deep hinge plain blending averages two frames about 140 degrees apart, so that skin falls in toward the hip
+  // joint and the glute goes flat and angular. A helper bone per hip ('hipN') takes an equal share from both. Its transform is
+  // the plain average of the two below about 45 degrees of hip flexion (so the mesh is exactly as before there) and turns into
+  // the pelvis turned half way to the thigh about the hip joint by 75 degrees, which keeps the volume on the arc.
+  { const si = geo.attributes.skinIndex.array, lI = NAMES.indexOf('lumbar'), W0 = typeof window !== 'undefined' ? window : {};
+    const GK = W0.__ghk ?? 0.4, ss = (a, b, x) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
+    for (let i = 0; i < pos.length / 3 && GK > 0; i++) {
+      const sd = pos[i * 3 + 2] > 0 ? 1 : 0, H = R[`uleg${sd}`], uI = data.names.indexOf(`uleg${sd}`);
+      let kL = -1, kT = -1; for (let j = 0; j < 4; j++) { if (si[i * 4 + j] === lI && swf[i * 4 + j] > 0) kL = j; if (si[i * 4 + j] === uI && swf[i * 4 + j] > 0) kT = j; }
+      if (kL < 0 || kT < 0) continue;
+      const x = pos[i * 3], y = pos[i * 3 + 1];
+      const fb = ss(H.x + (W0.__gfb0 ?? 0.12), H.x - (W0.__gfb1 ?? 0.0), x) * ss(H.y - (W0.__gy0 ?? 0.3), H.y - (W0.__gy1 ?? 0.2), y);   // back of the hip and the top of the hamstrings only
+      const m = GK * Math.min(swf[i * 4 + kL], swf[i * 4 + kT]) * fb; if (m < 1e-3) continue;
+      let f = -1; for (let j = 0; j < 4; j++) if (swf[i * 4 + j] === 0) { f = j; break; }
+      if (f < 0) { let mn = 9; for (let j = 0; j < 4; j++) if (j !== kL && j !== kT && swf[i * 4 + j] < mn) { mn = swf[i * 4 + j]; f = j; } if (f < 0 || mn > (W0.__gfm ?? 0)) continue; swf[i * 4 + kL] += swf[i * 4 + f]; swf[i * 4 + f] = 0; }
+      swf[i * 4 + kL] -= m; swf[i * 4 + kT] -= m; si[i * 4 + f] = NAMES.indexOf(`hip${sd}`); swf[i * 4 + f] = 2 * m;
+    }
+  }
   // Side of the torso below the armpit: some of that skin is partly weighted to the upper arm, so a raised arm dragged it out
   // into a wide lat 'wing'. Hand that share back to the torso, fully from a hand's width below the armpit, fading out toward
   // the armpit itself (where the skin does have to follow the arm).
@@ -148,6 +172,25 @@ export function createBody(data, buildName, matcap, uniforms) {
   paint.forEach((p, i) => { col[i * 3] = cols[p].r; col[i * 3 + 1] = cols[p].g; col[i * 3 + 2] = cols[p].b; });
   geo.setAttribute('color', new BufferAttribute(col, 3));
   geo.setAttribute('tintable', new BufferAttribute(tintable, 1));
+  // Muscle highlight, smoothed (Alan 9 Dec: the highlights looked pixelated). Each vertex belongs to one muscle, so a highlight's
+  // edge used to follow the mesh's triangles in a staircase. Here each muscle's coverage is spread over the surface a few
+  // edges wide (vertices that share a position count as one, so it crosses seams), and every vertex carries its four strongest
+  // muscles with their shares. The shader draws the edge where the summed share of the lit muscles passes about 40%, which
+  // sits where the old edge was but runs as a smooth line. `window.__musK` sets the number of smoothing passes (0 = the old look).
+  { const NV = mus.length, weld = new Int32Array(NV), seen = new Map(); let nW = 0;
+    for (let i = 0; i < NV; i++) { const k = Math.round(pos[i * 3] * 5e3) + ',' + Math.round(pos[i * 3 + 1] * 5e3) + ',' + Math.round(pos[i * 3 + 2] * 5e3); let w = seen.get(k); if (w === undefined) { w = nW++; seen.set(k, w); } weld[i] = w; }
+    const nb = Array.from({ length: nW }, () => new Set());
+    for (let t = 0; t < tris.length; t += 3) { const a = weld[tris[t]], c = weld[tris[t + 1]], e = weld[tris[t + 2]]; if (a !== c) { nb[a].add(c); nb[c].add(a); } if (c !== e) { nb[c].add(e); nb[e].add(c); } if (a !== e) { nb[a].add(e); nb[e].add(a); } }
+    const M = MUSCLE_N; let f = new Float32Array(nW * M), g = new Float32Array(nW * M);
+    for (let i = 0; i < NV; i++) if (mus[i] > 0) { const j = weld[i] * M + mus[i]; f[j] = Math.max(f[j], tintable[i]); }
+    const passes = typeof window !== 'undefined' && window.__musK != null ? window.__musK : 3;
+    for (let p = 0; p < passes; p++) { for (let v = 0; v < nW; v++) { const n = nb[v], o = v * M; if (!n.size) { for (let m = 1; m < M; m++) g[o + m] = f[o + m]; continue; }
+        for (let m = 1; m < M; m++) { let s = 0; for (const u of n) s += f[u * M + m]; g[o + m] = 0.5 * f[o + m] + 0.5 * s / n.size; } } [f, g] = [g, f]; }
+    const mId = new Float32Array(NV * 4), mWt = new Float32Array(NV * 4);
+    for (let i = 0; i < NV; i++) { if (!(tf[i] > 0)) continue; const o = weld[i] * M, top = [];
+      for (let m = 1; m < M; m++) if (f[o + m] > 0.01) top.push([f[o + m], m]);
+      top.sort((a, c) => c[0] - a[0]); for (let k = 0; k < Math.min(4, top.length); k++) { mId[i * 4 + k] = top[k][1]; mWt[i * 4 + k] = top[k][0]; } }
+    geo.setAttribute('musId', new BufferAttribute(mId, 4)); geo.setAttribute('musW', new BufferAttribute(mWt, 4)); }
 
   const bones = NAMES.map(() => new Bone());
   bones.forEach((b) => { b.matrixAutoUpdate = false; });
@@ -171,7 +214,15 @@ export function createBody(data, buildName, matcap, uniforms) {
     }
     for (const [n, arr] of Object.entries(acc)) { arr.sort((x, y) => x - y); FT[n] = arr[Math.floor(arr.length * 0.8)]; }
   }
-  geo.setAttribute('olw', new BufferAttribute(Float32Array.from(olw, (v) => v / 255), 1));
+  // Glute cleft (Alan 11 Dec): the outline is a dark shell pushed out along the normals, and in a hinge the two cheeks close
+  // over the cleft, so one side's shell showed through the other as a dark diamond in the crease. No outline along the cleft
+  // (fading back in a few centimetres out to each side), from the top of the shorts down to the crotch.
+  { const W7 = typeof window !== 'undefined' ? window : {}, CZ = W7.__ocz ?? 0.045, hy = R.uleg1.y, hx = R.uleg1.x, ss = (a, b, x) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
+    const o = Float32Array.from(olw, (v) => v / 255);
+    for (let i = 0; i < o.length; i++) { const x = pos[i * 3], y = pos[i * 3 + 1] - hy, az = Math.abs(pos[i * 3 + 2]);
+      if (az > CZ || x > hx + 0.02 || y > 0.12 || y < -0.3) continue;
+      o[i] *= 1 - (1 - ss(CZ * 0.4, CZ, az)) * ss(hx + 0.02, hx - 0.02, x) * ss(0.12, 0.08, y); }
+    geo.setAttribute('olw', new BufferAttribute(o, 1)); }
   geo.setAttribute('zone', new BufferAttribute(new Float32Array(zone), 1));
   // Optional photo face texture (MakeHuman CC0 skin, head region only): per-vertex UVs into it and a blend weight
   const FT_ = d.bands.faceTex, faceTex = new Texture();
@@ -199,10 +250,10 @@ export function createBody(data, buildName, matcap, uniforms) {
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms, bandU);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec3 restPos; attribute float muscle; attribute float tintable; attribute float zone; attribute float wash; attribute vec2 fuv; attribute float fw; varying vec2 vFuv; varying float vFw; uniform float uMus[17]; varying float vMus; varying vec3 vRest; varying float vZone; varying float vWash;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMus = uMus[int(muscle + 0.5)] * tintable; vRest = restPos; vZone = zone; vWash = wash; vFuv = fuv; vFw = fw;');
+      .replace('#include <common>', '#include <common>\nattribute vec3 restPos; attribute float muscle; attribute float tintable; attribute vec4 musId; attribute vec4 musW; attribute float zone; attribute float wash; attribute vec2 fuv; attribute float fw; varying vec2 vFuv; varying float vFw; uniform float uMus[21]; varying float vMus; varying float vCov; varying vec3 vRest; varying float vZone; varying float vWash;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvec4 lit = vec4(uMus[int(musId.x + 0.5)], uMus[int(musId.y + 0.5)], uMus[int(musId.z + 0.5)], uMus[int(musId.w + 0.5)]); vMus = dot(musW, lit); vCov = dot(musW, step(0.001, lit)); vRest = restPos; vZone = zone; vWash = wash; vFuv = fuv; vFw = fw;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vMus; uniform float uOn; uniform float uPulse; uniform vec3 uDark; uniform vec3 uLight;\nvarying vec3 vRest; varying float vZone; varying float vWash; uniform vec2 uShorts; uniform vec2 uTop; uniform vec3 uShortsC; uniform vec3 uTopC; uniform vec3 uHairC; uniform vec2 uEye; uniform vec2 uEar; varying vec2 vFuv; varying float vFw; uniform sampler2D uFace; uniform float uFaceOn;')
+      .replace('#include <common>', '#include <common>\nvarying float vMus; varying float vCov; uniform float uOn; uniform float uPulse; uniform vec3 uDark; uniform vec3 uLight;\nvarying vec3 vRest; varying float vZone; varying float vWash; uniform vec2 uShorts; uniform vec2 uTop; uniform vec3 uShortsC; uniform vec3 uTopC; uniform vec3 uHairC; uniform vec2 uEye; uniform vec2 uEar; varying vec2 vFuv; varying float vFw; uniform sampler2D uFace; uniform float uFaceOn;')
       .replace('#include <color_fragment>', `#include <color_fragment>
         if (uFaceOn > 0.5 && vFw > 0.001) diffuseColor.rgb = mix(diffuseColor.rgb, pow(texture2D(uFace, vFuv).rgb, vec3(2.2)), vFw);
         // Clothing edges are cut per pixel along rest-pose heights, so the hems are clean lines.
@@ -227,9 +278,11 @@ export function createBody(data, buildName, matcap, uniforms) {
         float hw = fwidth(hd) + 1e-4;
         float hair = 0.0;
         diffuseColor.rgb = mix(diffuseColor.rgb, uHairC, hair);
-        float a = vMus * uOn;
+        // vCov: how much of this point belongs to lit muscles (the edge); vMus / vCov: how strongly they are lit (primary or
+        // secondary), kept apart so a primary muscle's soft edge does not pass through the secondary colour on its way out
+        float a = vMus / max(vCov, 1e-4);
         vec3 tint = mix(uLight, uDark, smoothstep(0.55, 0.95, a));
-        float w = (a > 0.0 ? 0.92 : 0.0) * (0.55 + 0.45 * uPulse) * smoothstep(0.0, 0.25, a) * vWash;
+        float w = 0.92 * (0.55 + 0.45 * uPulse) * smoothstep(0.28, 0.52, vCov * uOn) * vWash;
         diffuseColor.rgb = mix(diffuseColor.rgb, tint, w);`)
       .replace('#include <colorspace_fragment>', 'gl_FragColor.rgb *= 1.12;\n#include <colorspace_fragment>');
   };
@@ -304,7 +357,22 @@ export function createBody(data, buildName, matcap, uniforms) {
         const face = Math.min(Math.max(-nrm[i * 3] * 0.7 + nrm[i * 3 + 2] * sg * 0.7, 0), 1);   // skin facing back or out
         const w = g * face; for (let c = 0; c < 3; c++) rd[sd][i * 3 + c] = nrm[i * 3 + c] * w;
       } }
-    geo.morphAttributes.position = [...sh, ...lt, ...tp, ...rd].map((a) => new BufferAttribute(a, 3)); geo.morphTargetsRelative = true; }
+    // Glute fill (Alan 11 Dec): in a deep hinge the glute is stretched over the hip and reads flat even with the helper
+    // above. Push the glute skin back and a little down (never out to the side, so the hips don't widen), strongest on the
+    // lower half of the cheek and fading out at the cleft, the top of the shorts and the gluteal fold. Driven by hip flexion.
+    const gl = [new Float32Array(n * 3), new Float32Array(n * 3)];
+    { const W4 = typeof window !== 'undefined' ? window : {}, ss = (a, b, x) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
+      const GY = W4.__gly ?? -0.04, GDN = W4.__gdn ?? 0.35;
+      for (let i = 0; i < n; i++) {
+        const sd = pos[i * 3 + 2] > 0 ? 1 : 0, H = R[`uleg${sd}`], hz = Math.abs(H.z);
+        const x = pos[i * 3], y = pos[i * 3 + 1] - H.y, az = Math.abs(pos[i * 3 + 2]);
+        const back = ss(0.15, 0.6, -nrm[i * 3]) * ss(H.x - 0.02, H.x - 0.05, x);
+        const vert = y < GY ? ss(-0.17, GY, y) : ss(W4.__gtop ?? 0.04, GY, y);
+        const lat = ss(0.005, 0.035, az) * ss(hz + (W4.__glo ?? 0.07), hz + (W4.__glo ?? 0.07) - 0.06, az);
+        const w = back * vert * lat; if (w < 0.01) continue;
+        gl[sd][i * 3] = -w; gl[sd][i * 3 + 1] = -GDN * w; gl[sd][i * 3 + 2] = 0;
+      } }
+    geo.morphAttributes.position = [...sh, ...lt, ...tp, ...rd, ...gl].map((a) => new BufferAttribute(a, 3)); geo.morphTargetsRelative = true; }
   geo.setAttribute('restPos', new BufferAttribute(pos.slice(), 3));
   // ---- Delta mush around the shoulders ----
   // Linear blend skinning can't make an armpit: with the arms raised, the skin between the side of the back and the arm
@@ -524,7 +592,7 @@ export function createBody(data, buildName, matcap, uniforms) {
   }));
   const idxVert = [0, 1].map((s) => { const c = R[`f2_1${s}`].clone().lerp(R[`f2_2${s}`], 0.5); let best = -1, bd = 9;
     for (const i of handVerts[s]) { const dd = V(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]).distanceTo(c); if (dd < bd) { bd = dd; best = i; } } return best; });
-  const lastA = [null, null], K = {}, elevS = [0, 0], newS = [0, 0];   /* newS: how far each side has switched to the new shoulder (0 arm low .. 1 arm raised) */
+  const lastA = [null, null], K = {}, hipFlex = [0, 0], elevS = [0, 0], newS = [0, 0];   /* newS: how far each side has switched to the new shoulder (0 arm low .. 1 arm raised) */
   function qa() {
     const v = V(), out = [];
     for (let s = 0; s < 2; s++) {
@@ -856,6 +924,29 @@ export function createBody(data, buildName, matcap, uniforms) {
         set(`toe${s}`, ang ? rotAbout(lat, ang, ball).multiply(Mf) : Mf);
       }
     }
+    // Glute helpers and fill (see 'hipN' and the glute fill shape): hip flexion measured in the pelvis's own side plane
+    { const W6 = typeof window !== 'undefined' ? window : {}, ss = (a, b, x) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
+      const sk = (nm) => bones[idx[nm]].matrix.clone().multiply(new Matrix4().makeTranslation(-restOf(nm).x, -restOf(nm).y, -restOf(nm).z));
+      const ML = sk('lumbar'), lin = new Matrix4().copy(ML).setPosition(0, 0, 0), linI = lin.clone().invert();
+      for (let s = 0; s < 2; s++) {
+        const L = J.legs[s], MT = sk(`uleg${s}`), t0 = R[`lleg${s}`].clone().sub(R[`uleg${s}`]).normalize();
+        const t = L.knee.clone().sub(L.hip).applyMatrix4(linI).normalize();
+        const flex = Math.atan2(t.x, -t.y) - Math.atan2(t0.x, -t0.y);
+        hipFlex[s] = flex;
+        const g = W6.__ghg != null ? W6.__ghg : ss(rad(W6.__gg0 ?? 80), rad(W6.__gg1 ?? 110), flex);
+        const avg = new Matrix4(); for (let e = 0; e < 16; e++) avg.elements[e] = 0.5 * (ML.elements[e] + MT.elements[e]);
+        let M = avg;
+        if (g > 0) {
+          const qh = W6.__gsag === false ? new Quaternion().slerp(new Quaternion().setFromUnitVectors(t0, t), 0.5) : new Quaternion().setFromAxisAngle(V(0, 0, 1), flex / 2), H0 = R[`uleg${s}`];   // half the flexion only (a sumo stance's spread and turn stay out of it)
+          const half = ML.clone().multiply(rigid(new Matrix4().makeRotationFromQuaternion(qh), H0, H0)), hp = H0.clone().applyMatrix4(half);
+          half.premultiply(new Matrix4().makeTranslation(L.hip.x - hp.x, L.hip.y - hp.y, L.hip.z - hp.z));
+          M = new Matrix4(); for (let e = 0; e < 16; e++) M.elements[e] = (1 - g) * avg.elements[e] + g * half.elements[e];
+        }
+        set(`hip${s}`, M);
+        const gk = (W6.__glk != null ? W6.__glk : (buildName === 'male' ? 0.010 : 0.011)) * ss(rad(60), rad(120), flex);
+        for (const m_ of [mesh, line]) if (m_.morphTargetInfluences && m_.morphTargetInfluences.length > 8 + s) m_.morphTargetInfluences[8 + s] = gk;
+      }
+      }
     if (MUSH) {
       // plain linear-blend skinning of the region and its neighbours (with the morph shapes), from the bones just set
       const { reg, act, alpha, si0, sw0, rest, delta, n } = MUSH, P = new Float32Array(n * 3), v = V(), acc = V(), Mb = new Matrix4();
@@ -959,5 +1050,5 @@ export function createBody(data, buildName, matcap, uniforms) {
       const p = V(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]).sub(A), t = p.dot(ab) / ab.lengthSq(); if (t < 0 || t > 1) continue;
       bins[Math.min(5, Math.floor(t * 6))].push(p.sub(ab.clone().multiplyScalar(t)).length()); }
     return bins.map((b) => { b.sort((x, y) => x - y); return b.length ? b[Math.floor(b.length * 0.85)] : 0.06; }); })();
-  return { group, pose, R, qa, footMinY, K, mesh, bones, names: NAMES, idx, geo, pos, tris, thighProf, dispose() { geo.dispose(); mat.dispose(); outline.dispose(); } };
+  return { group, pose, R, qa, footMinY, K, mesh, bones, names: NAMES, idx, geo, pos, tris, thighProf, hipFlex, dispose() { geo.dispose(); mat.dispose(); outline.dispose(); } };
 }

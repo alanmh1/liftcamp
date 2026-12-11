@@ -117,7 +117,7 @@ export function meshBuilds(data) {
     // mesh is fitted onto it (limbs and torso stretched slightly where his proportions differ). He keeps his
     // own shoulder width; hand positions are placed relative to the shoulders, so the arm angles still match hers.
     const k = name === 'male' ? (m.thigh + m.shin) / (F.thigh + F.shin) : 1;
-    out[name] = { ...BUILDS[name], scale: 1, mesh: d, poleOut: 1, ...(name === 'male' ? { ...dims(F, k), ankleH: m.ankleH, shoulderZ: m.sh[2], gripR: m.palm * 0.86 } : dims(m)), meshDims: dims(m) };
+    out[name] = { ...BUILDS[name], bname: name, scale: 1, mesh: d, poleOut: 1, ...(name === 'male' ? { ...dims(F, k), ankleH: m.ankleH, shoulderZ: m.sh[2], gripR: m.palm * 0.86 } : dims(m)), meshDims: dims(m) };
   }
   return out;
 }
@@ -229,7 +229,7 @@ export function createStage(wrap, opts = {}) {
 
   // ---------- Body ----------
   let B = BODIES.male, P = null, MB = null;
-  const musU = { uMus: { value: new Array(17).fill(0) } };
+  const musU = { uMus: { value: new Array(21).fill(0) } };
   function buildBody() {
     bodyRoot.clear();
     const r = bodyRoot;
@@ -270,7 +270,7 @@ export function createStage(wrap, opts = {}) {
     if (B.mesh) {
       // Realistic body: hide the procedural parts (hands are kept as grip frames) and add the skinned mesh.
       bodyRoot.traverse((o) => { if (o.isMesh) o.visible = false; });
-      const ids = Array(17).fill(0);
+      const ids = Array(21).fill(0);
       for (const [m, list] of Object.entries(MUSCLE_IDS)) { const a = muscleOf(m); if (a) list.forEach((id) => { ids[id] = Math.max(ids[id], a); }); }
       musU.uMus.value = ids;
       MB = createBody(opts.mesh, B === BODIES.male ? 'male' : 'female', shared.uMat.value, { ...shared, ...musU });
@@ -573,7 +573,7 @@ export function createStage(wrap, opts = {}) {
         grips: (s) => s.hands.map((p, i) => (e.side && 'lr'[i] !== e.side ? null : {
           p, free: true, level: !!e.level, sign: e.grip === 'under' ? -1 : 1,
           axis: (s.handAxis ? s.handAxis[i].clone() : V(0, 0, 1)).multiplyScalar(e.grip === 'under' ? -1 : 1),
-          apply: (a) => bells[i].quaternion.setFromUnitVectors(V(0, 0, 1), a.clone().normalize()),
+          apply: (a) => { bells[i].position.copy(p); bells[i].quaternion.setFromUnitVectors(V(0, 0, 1), a.clone().normalize()); },   /* position too: `wristPin` moves the grip point after update() */
         })),
         init() { if (e.side) bells['lr'.indexOf(e.side) ^ 1].visible = false; },
         clr: () => bells.map((g, i) => ({ g, hand: i })).filter((c) => c.g.visible),
@@ -582,6 +582,16 @@ export function createStage(wrap, opts = {}) {
     // Flat bench, or an adjustable bench when `incline` (degrees above horizontal) and the seated `hip` are given.
     bench(e) {
       const g = new Group(); equipRoot.add(g);
+      // The one standard bench, placed for other uses than sitting or lying back on it (10 Dec, Alan: use this bench everywhere, not
+      // one-off pads). `z`: moved sideways. `flip`: mirrored front to back about the hip point, so the backrest rises toward the
+      // lifter's head for chest-down work. `fit` (deg): the bench follows this body's shoulder, as `shFit` does for fixed parts, for
+      // a torso leaning that many degrees, so a taller body's chest or arm meets the pad where the author's does.
+      // `adj` { male: [dx, dy], female: [dx, dy] }: a last nudge per body, for contact the shoulder fit cannot place (a forehead resting on the pad)
+      // `turn` (flat bench built at x 0): turned to run across in front of the lifter, centred at x = `tx`
+      const place = () => { if (e.z) g.position.z = e.z; if (e.turn) { g.rotation.y = Math.PI / 2; g.position.x = e.tx || 0; } if (e.adj && B.bname && e.adj[B.bname]) { g.position.x += e.adj[B.bname][0]; g.position.y += e.adj[B.bname][1]; }
+        if (e.flip) { g.scale.x = -1; g.position.x = 2 * (e.hip ? e.hip[0] : (e.x ?? -0.2)); g.traverse((o) => { if (o.material) o.material.side = DoubleSide; }); }
+        if (e.fit != null && B !== AUTHOR) { const p = rad(e.fit); const d = V(Math.sin(p), Math.cos(p), 0).multiplyScalar(B.torso - AUTHOR.torso).add(V(Math.cos(p), -Math.sin(p), 0).multiplyScalar((B.shFwd ?? 0.035) - (AUTHOR.shFwd ?? 0.035))); if (e.turn) d.y = 0;   /* a bench standing on the floor only slides along it */
+          g.position.add(d); } };
       if (e.incline) {
         const H0 = V(...e.hip, 0), phi = -rad(90 - e.incline);
         const ax = V(Math.sin(phi), Math.cos(phi), 0), back = V(-Math.cos(phi), Math.sin(phi), 0);
@@ -596,24 +606,36 @@ export function createStage(wrap, opts = {}) {
         rod(g, V(Math.min(foot.x, H0.x) - 0.25, 0.03, 0), V(H0.x + 0.45, 0.03, 0), 0.035, frameC);
         // cross feet at both ends of the base rail, so the bench stands on a |---| footprint
         for (const x of [Math.min(foot.x, H0.x) - 0.22, H0.x + 0.42]) rod(g, V(x, 0.03, -0.17), V(x, 0.03, 0.17), 0.035, frameC);
+        place();
         return { update() {}, fitSeat(dy) { seat.position.y = H0.y - 0.145 - dy; } };
       }
-      const len = e.length || 1.15, top = e.top ?? 0.44;
+      // `topAdj` { male, female }: a few centimetres of pad height per body, for a bench a body has to just touch (squat to a bench)
+      const len = e.length || 1.15, top = (e.top ?? 0.44) + ((e.topAdj && B.bname && e.topAdj[B.bname]) || 0);
       const pad = box(g, len, 0.08, 0.3, padC);
       pad.position.set((e.x ?? -0.2), top - 0.04, 0);
       for (const x of [-0.45, 0.35]) rod(g, V((e.x ?? -0.2) + x, 0.02, 0), V((e.x ?? -0.2) + x, top - 0.08, 0), 0.035, frameC);
       rod(g, V((e.x ?? -0.2) - 0.6, e.railY ?? 0.03, 0), V((e.x ?? -0.2) + 0.5, e.railY ?? 0.03, 0), 0.035, frameC);   // `railY`: base rail raised on the cross feet (a band can pass under it)
       // cross feet under each leg (a |---| footprint, not a single rail)
       for (const x of [-0.45, 0.35]) rod(g, V((e.x ?? -0.2) + x, 0.03, -0.17), V((e.x ?? -0.2) + x, 0.03, 0.17), 0.035, frameC);
+      place();
       return { update() {} };
     },
     // Static machine parts: boxes [x, y, z, w, h, d, rotZ deg, color] and rods [x1, y1, z1, x2, y2, z2, r, color].
     // `seat: true` marks a seated/lying machine (bodies keep the authored hip position).
     parts(e) {
       const g = new Group(); equipRoot.add(g); const C = COL();
-      for (const b of e.boxes || []) { const bx = box(g, b[3], b[4], b[5], C[b[7]] || b[7] || padC); bx.position.set(b[0], b[1], b[2]); bx.rotation.z = rad(b[6] || 0); }
-      for (const r of e.rods || []) rod(g, V(r[0], r[1], r[2]), V(r[3], r[4], r[5]), r[6] || 0.03, C[r[7]] || r[7] || frameC);
-      return { update() {} };
+      // `shFit` { phi, boxes: [i, ...], rods: [[i, 'a' | 'b' | 'ab'], ...] }: parts that support the arm near the shoulder (preacher pad,
+      // the top of an incline bench an arm lies over) are authored against the author body's shoulder. A taller torso lifted the arms
+      // off them and pushed the chest into them (Alan 10 Dec), so those parts move by the difference between this body's shoulder and
+      // the author's, for a torso leaning `phi` degrees. Rod ends not listed stay where they are, so legs still reach the floor.
+      const sf = e.shFit, sd = V(0, 0, 0);
+      if (sf && B !== AUTHOR) { const p = rad(sf.phi || 0); sd.set(Math.sin(p), Math.cos(p), 0).multiplyScalar(B.torso - AUTHOR.torso).add(V(Math.cos(p), -Math.sin(p), 0).multiplyScalar((B.shFwd ?? 0.035) - (AUTHOR.shFwd ?? 0.035))); }
+      (e.boxes || []).forEach((b, i) => { const bx = box(g, b[3], b[4], b[5], C[b[7]] || b[7] || padC); bx.position.set(b[0], b[1], b[2]); if (sf && (sf.boxes || []).includes(i)) bx.position.add(sd); bx.rotation.z = rad(b[6] || 0); });
+      (e.rods || []).forEach((r, i) => { const A_ = V(r[0], r[1], r[2]), B_ = V(r[3], r[4], r[5]), m = sf && (sf.rods || []).find((q) => q[0] === i);
+        if (m) { if (m[1].includes('a')) A_.add(sd); if (m[1].includes('b')) B_.add(sd); }
+        rod(g, A_, B_, r[6] || 0.03, C[r[7]] || r[7] || frameC); });
+      // `atHands` (authored x of the hands' midpoint): the whole prop sits under this body's hands
+      return { update(s) { if (e.atHands != null && s && s.hands) g.position.x = (s.hands[0].x + s.hands[1].x) / 2 - e.atHands; } };
     },
     // Fixed handles gripped by both hands: right-side [x, y, z, axis x, y, z] (left mirrors z).
     handles(e) {
@@ -838,7 +860,7 @@ export function createStage(wrap, opts = {}) {
           wst.set(c.y - lo);
           pin(wst.top(), V(cx - 0.05, ty - 0.1, 0.0));
         },
-        grips: (s) => { const { c, w } = at(s); return [-1, 1].map((sd) => ({ p: V(c.x + 0.07 + HL * 0.6, c.y + HY, sd * (w + HZ)), axis: V(GA, 0, 0) })); },
+        grips: (s) => { const { c, w } = at(s); return [-1, 1].map((sd) => ({ p: V(c.x + 0.07 + HL * 0.6, c.y + HY, sd * (w + HZ)), axis: V(sd * GA, 0, 0) })); },   /* 10 Dec: mirrored per hand. With the same axis for both, the left palm faced straight out (found by the new palm_out check) */
       };
     },
     // Machine handles on lever arms (shoulder press, chest fly, machine row, ab crunch): a handle at each hand, held
@@ -955,9 +977,13 @@ export function createStage(wrap, opts = {}) {
         // load, each pad backs off along its own direction until this body's thigh only presses 3 mm into it.
         fitBody() {
           if (!MB) return; legSkinIdx();
-          for (let it = 0; it < 6; it++) { const worst = [0, 0];
+          // (9 Dec, Alan: the adductor's pads weren't touching) it works both ways now: a pad standing clear of the thigh for
+          // the whole rep steps in 4 mm at a time until it touches, then settles to the same 3 mm press
+          for (let it = 0; it < 24; it++) { const worst = [0, 0];
             for (let j = 0; j <= 8; j++) { solve(j / 8); scene.updateMatrixWorld(true); legSkin(); pads.forEach((p, i) => { worst[i] = Math.max(worst[i], weightDepth(p, false, i)[0]); }); }
-            let moved = false; worst.forEach((d, i) => { if (d > 0.004 && padOut[i] < 0.04) { padOut[i] += d - 0.003; moved = true; } });
+            let moved = false; worst.forEach((d, i) => {
+              if (d > 0.004 && padOut[i] < 0.04) { padOut[i] += d - 0.003; moved = true; }
+              else if (d < 0.0015 && padOut[i] > -0.06) { padOut[i] -= 0.004; moved = true; } });
             this._rig = null; w0 = null; if (!moved) break; }
           solve(0);
         },
@@ -1088,7 +1114,10 @@ export function createStage(wrap, opts = {}) {
         const c = h.clone().addScaledVector(d, R + 0.075); b.body.position.copy(c);
         [-1, 1].forEach((sg, j) => b.posts[j](h.clone().addScaledVector(ax, sg * HW), c.clone().addScaledVector(ax, sg * R * 0.55).addScaledVector(d, -R * 0.6)));
       };
-      let last = null;
+      // `prop`: one bell placed at the key `bell` (its centre), not gripped: held by its body in cupped hands (goblet hold). Key `kb` is the
+      // direction from the handle to the bell (default up: the handle hangs below it)
+      if (e.prop) return { update(s) { if (!s.bell) return; const d = s.k.kb ? V(...s.k.kb).normalize() : V(0, 1, 0); place(bells[0], s.bell.clone().addScaledVector(d, -(R + 0.075)), V(0, 0, 1), d); } };
+      let last = null, curSide = e.side, restP = null;
       return {
         update(s) { last = s; },
         grips: (s) => {
@@ -1098,7 +1127,14 @@ export function createStage(wrap, opts = {}) {
             return [-1, 1].map((sd) => ({ p: c.clone().add(V(0, 0, sd * 0.042)), axis: V(0, 0, 1) }));
           }
           // `side` 'l' | 'r' with n: 2: one bell, held in that hand only (the other hand is free), as with dumbbells
-          return s.hands.map((p, i) => (e.side && 'lr'[i] !== e.side ? null : { p, free: true, axis: V(0, 0, 1), apply: (a, fore) => {
+          // key `kbSide` 'l' | 'r' (hand-to-hand passes): which hand holds the one bell at this key, overriding `side`. Key `kbShift`
+          // {l: [x, y, z], r: [...]}: the bell's handle centre offset from the holding hand, so two hands side by side on one handle
+          // hold the same bell and it does not move when it changes hands.
+          const sideNow = s.k.kbSide || e.side; curSide = sideNow;
+          // kbSide 'none' with key `kbAt` [x, y, z] (handle centre): nobody holds the bell at this key; it stands at kbAt (plyo push-up, hands in the air)
+          if (sideNow === 'none') { bells.forEach((b, i) => { b.g.visible = i === 1; }); const at = restP || (s.k.kbAt ? V(s.k.kbAt[0], s.k.kbAt[1], s.k.kbAt[2]) : null); if (at) bells.forEach((b) => place(b, at, e.axisFix ? V(...e.axisFix) : V(0, 0, 1), V(0, -1, 0))); return [null, null]; }   /* both placed (one shown), so neither jumps when a hand takes it */
+          if (s.k.kbSide) bells.forEach((b, i) => { b.g.visible = 'lr'[i] === sideNow; });
+          return s.hands.map((p, i) => (sideNow && 'lr'[i] !== sideNow ? null : { p, free: true, axis: V(0, 0, 1), apply: (a, fore) => {
             const kb = s.k.kb ? V(...(i ? s.k.kb.r : s.k.kb.l)) : V(0, -1, 0);
             if (s.k.kb && i === 0) kb.z = -kb.z;   // authored for the right hand; mirrored for the left
             // `free: degrees` on the equipment with key `kbTurn` {l: [w], r: [w]} 0..1 (cleans): the bell is placed relative to the
@@ -1107,15 +1143,17 @@ export function createStage(wrap, opts = {}) {
             // A keyed world direction cannot do this: the forearm turns right over under the fist on the way to the rack, and a
             // bell left pointing "down" ends up inside it.
             if (e.free && fore) {
-              const w = s.k.kbTurn ? (i ? s.k.kbTurn.r : s.k.kbTurn.l)[0] : 0, phi = rad(Array.isArray(e.free) ? e.free[B === BODIES.male ? 0 : 1] : e.free) * w, ax = a.clone().normalize();   /* `free` [male, female]: each body's own angle, so the racked bell rests on its shoulder */
+              const w = s.k.kbTurn ? (i ? s.k.kbTurn.r : s.k.kbTurn.l)[0] : 0, bi = B === BODIES.male ? 0 : 1, fr = Array.isArray(e.free) ? e.free[bi] : e.free, fo = e.freeOver ? (Array.isArray(e.freeOver) ? e.freeOver[bi] : e.freeOver) : fr, phi = rad(w <= 1 ? fr * w : fr + (fo - fr) * Math.min(w - 1, 1)), ax = a.clone().normalize();   /* `freeOver`: kbTurn 1..2 carries on from the rack angle to this one (overhead, where the bell rests on the back of the hand, not the shoulder) */   /* `free` [male, female]: each body's own angle, so the racked bell rests on its shoulder */
               const f = fore.clone().addScaledVector(ax, -fore.dot(ax)).normalize(), dors = ax.clone().cross(f);   /* the grip axis is already mirrored for the left hand, so one rule serves both */
               kb.copy(f).multiplyScalar(Math.cos(phi)).addScaledVector(dors, Math.sin(phi));
             }
-            place(bells[i], p, a, kb);
+            const shf = s.k.kbShift ? (i ? s.k.kbShift.r : s.k.kbShift.l) : null;
+            { const bp = shf ? p.clone().add(V(shf[0], shf[1], shf[2])) : p.clone(), ba = e.axisFix ? V(...e.axisFix) : a; if (e.restZ != null) bp.z = e.restZ; if (s.k.kbLoose && restP) bp.copy(restP); else if (s.k.kbSide) restP = bp.clone();   /* key `kbLoose`: this hand is closing on the handle but is not on it yet (reaching for a bell on the floor): the hand takes its grip shape, the bell stays where it stands */   /* `restZ`: the bell stands on this line whichever hand is on it (each body's hands land a little differently). With nobody holding it (kbSide 'none') it stays where it was last held: each body's hands are placed under its own shoulders, so a fixed spot would not be under them */
+            place(bells[i], bp, ba, kb); if (s.k.kbSide && bells[1 - i]) place(bells[1 - i], bp, ba, kb); }   /* with kbSide the hidden twin rides along, so it is already in place when the bell changes hands */   /* `axisFix`: the handle keeps this direction whatever the hand does (a bell standing on the floor while the hands are in the air) */
           } }));
         },
         init() { if (e.side && bells[1]) bells['lr'.indexOf(e.side) ^ 1].g.visible = false; },
-        clr: () => ((e.n || 1) === 2 ? bells.map((b, i) => ({ g: b.body, hand: i })).filter((c) => !e.side || 'lr'[c.hand] === e.side) : []),   /* a bell in each hand: kept clear of the legs like dumbbells */
+        clr: () => (e.noClr ? [] : (e.n || 1) === 2 ? bells.map((b, i) => ({ g: b.body, hand: i })).filter((c) => !curSide || 'lr'[c.hand] === curSide) : []),   /* a bell in each hand: kept clear of the legs like dumbbells */
       };
     },
     // Resistance bands: each band runs from a fixed anchor [x, y, z] to a hand (`hand` 0 | 1) or to the bar (`bar` z offset
@@ -1305,7 +1343,7 @@ export function createStage(wrap, opts = {}) {
       return {
         update(s) {
           const k = s.k, kn = [0, 1].map((i) => {
-            const side = i ? 1 : -1, hip = V(s.H.x, s.H.y, side * B.hipZ), an = s.ankles[i].clone(), d = an.clone().sub(hip), Lr = B.thigh + B.shin - 0.002;
+            const side = i ? 1 : -1, hip = V(s.H.x, s.H.y, (s.H.z || 0) + side * B.hipZ), an = s.ankles[i].clone(), d = an.clone().sub(hip), Lr = B.thigh + B.shin - 0.002;
             if (d.length() > Lr) an.copy(hip).addScaledVector(d.normalize(), Lr);
             return twoBone(hip, an, B.thigh, B.shin, k.kneePole ? sideVal(k.kneePole, i) : V(1, 0.1, 0), LEG_SOFT);
           });
@@ -1393,6 +1431,7 @@ export function createStage(wrap, opts = {}) {
   let headC = null, headCMB = null, headV = null;
   let seatDrop = 0, trunkIdx = null, trunkMB = null, backDrop = null, backIdx = null, backMB = null, backFlex = null, flexAdd = 0;
   const _ray = new Raycaster(), _dn = V(0, -1, 0);
+  let upMB = null, upIdx = [];
   function settleSeat() {
     seatDrop = 0; backDrop = null; backFlex = null; flexAdd = 0;
     if (!MB || !EX) return;
@@ -1428,6 +1467,17 @@ export function createStage(wrap, opts = {}) {
       if (lo !== Infinity) seatDrop = (lo + 0.002) / (B.scale || 1);
       return;
     }
+    if (EX.settle === 'knees') {
+      // (11 Dec, Alan: "knees just need to touch floor") kneeling with the feet placed by their own targets: the knee's height came from
+      // each body's leg lengths, so one body's knees hovered. The hips come down (or up) until the lowest knee skin rests on the floor.
+      const v = V(), si = MB.geo.attributes.skinIndex.array, idx = [];
+      for (let i = 0; i < MB.pos.length / 3; i += 2) if (/^(uleg|lleg)\d$/.test(MB.names[si[i * 4]])) idx.push(i);
+      for (let it = 0; it < 4; it++) { let lo = Infinity;
+        for (const u of [0, 0.5, 1]) { solve(u); scene.updateMatrixWorld(true); for (const i of idx) lo = Math.min(lo, MB.mesh.getVertexPosition(i, v).applyMatrix4(MB.mesh.matrixWorld).y); }
+        if (lo === Infinity || Math.abs(lo + 0.002) < 0.001) break;
+        seatDrop += (lo + 0.002) / (B.scale || 1); }
+      return;
+    }
     const seated = (EX.equipment || []).some((e) => (e.type === 'bench' && !e.stand) || e.type === 'legPress45' || e.seat);
     if (!seated || EX.keys.some((k) => k.anchor)) return;
     if (trunkMB !== MB) {
@@ -1442,16 +1492,25 @@ export function createStage(wrap, opts = {}) {
       }
     }
     const surf = []; equipRoot.traverse((o) => { if (o.isMesh && o.material.uniforms && o.material.uniforms.uColor) surf.push(o); });
-    const v = V(); let gap = Infinity;
+    const v = V(); let gap = Infinity, gapUp = Infinity;
+    // (11 Dec, Alan: "her back is floating an inch off bench") lying flat on the back, the glutes touched first on the female and
+    // held her upper back off the pad. The upper back is measured separately so it can be brought down too (below).
+    const lying = EX.keys.every((k) => k.torso != null && k.torso <= -80 && k.torso >= -100), hS = MB.R.uarm1.y - MB.R.torso.y, yUp = MB.R.torso.y + 0.45 * hS;
     for (const u of [0, 0.25, 0.5, 0.75, 1]) {
       solve(u); scene.updateMatrixWorld(true);
-      const pts = trunkIdx.map((i) => MB.mesh.getVertexPosition(i, v).applyMatrix4(MB.mesh.matrixWorld).clone()).sort((a, b) => a.y - b.y).slice(0, 40);
-      for (const p of pts) {
+      const all = trunkIdx.map((i) => { const q = MB.mesh.getVertexPosition(i, v).applyMatrix4(MB.mesh.matrixWorld).clone(); return q; }).sort((a, b) => a.y - b.y);
+      const pts = all.slice(0, 40); let ups = [];
+      if (lying) { if (upMB !== MB) { upMB = MB; upIdx = []; const si = MB.geo.attributes.skinIndex.array, P = MB.pos;
+          for (let i = 0; i < P.length / 3; i += 2) if (/^(torso|lumbar|clav\d|shoulder\d|lat\d|mush)$/.test(MB.names[si[i * 4]]) && P[i * 3] < MB.R.torso.x - 0.02 && P[i * 3 + 1] > yUp) upIdx.push(i); }
+        ups = upIdx.map((i) => { const q = MB.mesh.getVertexPosition(i, v).applyMatrix4(MB.mesh.matrixWorld).clone(); q.up = true; return q; }).sort((a, b) => a.y - b.y).slice(0, 30); }
+      for (const p of pts.concat(ups)) {
         _ray.set(V(p.x, p.y + 0.04, p.z), _dn); _ray.far = 0.3;
         const h = _ray.intersectObjects(surf, false).find((x) => x.face && x.face.normal.clone().transformDirection(x.object.matrixWorld).y > 0.8);
-        if (h) gap = Math.min(gap, p.y - h.point.y);
+        if (h) { if (pts.includes(p)) gap = Math.min(gap, p.y - h.point.y); if (p.up) gapUp = Math.min(gapUp, p.y - h.point.y); }
       }
     }
+    // the glutes may press up to 2 cm into the foam so the upper back rests on the pad
+    if (lying && gap !== Infinity && gapUp !== Infinity && gapUp > gap + 0.005) { const g = Math.min(gapUp, gap + (EX.gluteSink ?? 0.014)); if (g > 0.004) { seatDrop = Math.min(g + 0.002, 0.05) / (B.scale || 1); return; } }
     // only settle a body that floats (never lift one), and never by more than 5 cm
     if (gap !== Infinity && gap > 0.004) seatDrop = Math.min(gap + 0.002, 0.05) / (B.scale || 1);
     // (9 Dec) an adjustable bench's seat sits a fixed distance under the hip joint, which fits the male; the female's glutes
@@ -1480,6 +1539,7 @@ export function createStage(wrap, opts = {}) {
   // rises along the spine (nothing below 80 degrees, 4.5 cm with the arm straight up; the mesh adds its own 3 cm). The
   // hand, and whatever it holds, rises with it, so the elbow keeps its angle and a lockout stays locked out. Only for free
   // hands and free bars; hands on a fixed handle or bar, or planted on the floor, keep the old behaviour.
+  let pinH = null;   /* hands held where they first land (equipment option `pinHands`) */
   let aSh = null; const gFree = [false, false], SH_IN = window.__ain ?? 0;   /* SH_IN: how far the joint moves toward the neck per metre it rises */
   const armElev = (i) => { const J = dbgJ[i]; if (!J) return 0; const d = V(...J.elbow).sub(V(...J.shoulder)).normalize(); return Math.acos(Math.max(-1, Math.min(1, -d.dot(V(...J.ax))))); };
   function buildShrug() {
@@ -1591,14 +1651,19 @@ export function createStage(wrap, opts = {}) {
   function load(ex, muscles) {
     EX = ex;
     const pri = new Set(muscles?.primary || []), sec = new Set(muscles?.secondary || []);
+    // `muscles.sub` (the exercises table's sub_muscles): when it names delt heads, "shoulders" lights only those heads.
+    // rear-delts -> the rear delt region; front-delts and side-delts -> the front and side of the cap (one region).
+    { const sub = new Set(muscles?.sub || []), rear = sub.has('rear-delts'), fs = sub.has('front-delts') || sub.has('side-delts');
+      if (rear || fs) for (const set of [pri, sec]) if (set.has('shoulders')) { set.delete('shoulders'); if (rear) set.add('rear delts'); if (fs) set.add('front delts'); } }
     muscleOf = (m) => (pri.has(m) ? 1 : sec.has(m) ? 0.5 : 0);
+    if (typeof window !== 'undefined' && window.__mus) muscleOf = (m) => window.__mus[m] || 0;   /* debug: light any muscles, e.g. __mus = { adductors: 1, obliques: 0.5 } */
     buildBody();
     equipRoot.clear();
     EQ = (ex.equipment || []).map((e) => EQUIPMENT[e.type](e));
     EQ.forEach((q) => q.init && q.init());
     gripSrc = EQ.find((q) => q.grips) || null;
     // one quiet pass through the rep (from the contracted end) so moving parts like weight stacks know their range
-    seatDrop = 0; wClr = null; rTab = null; aSh = null;
+    seatDrop = 0; wClr = null; rTab = null; aSh = null; pinH = null;
     for (let j = 0; j <= 24; j++) solve(j / 24);
     settleSeat();
     buildShrug();
@@ -1640,11 +1705,11 @@ export function createStage(wrap, opts = {}) {
       ankle: mix('ankle', [0, 0.085, 0.15]), foot: mix('foot', 0),
       hand: mix('hand', null), bar: mix('bar', null), shrug: mix('shrug', 0), barR: a.barR, armRef: a.armRef, air: mix('air', null), railX: a.railX, bellR: a.bellR, bellTouch: a.bellTouch,
       kneePole: mix('kneePole', null), toeOut: mix('toeOut', 0), elbow: mix('elbow', [1, 0.3, 0.3]), wristAng: a.wristAng != null ? mix('wristAng', null) : null, foreVert: mix('foreVert', 0), rack: mix('rack', 0), toeAim: a.toeAim ?? null,
-      rel: a.rel, relax: a.relax, axisPull: a.axisPull, pw: a.pw != null ? mix('pw', 0) : null, sled: a.sled != null ? mix('sled', 0) : null, head: mix('head', [0, 0]), wristExt: mix('wristExt', 0), gripRoll: mix('gripRoll', 0), elbowW: mix('elbowW', 0), grip: a.grip || 'pro', neuRef: a.neuRef, handAxis: a.handAxis ? ((h) => [h, h])(mix('handAxis', null)) : null,
+      rel: a.rel, relax: a.relax, axisPull: a.axisPull, pw: a.pw != null ? mix('pw', 0) : null, sled: a.sled != null ? mix('sled', 0) : null, head: mix('head', [0, 0]), wristExt: mix('wristExt', 0), wristPin: a.wristPin, handKnee: a.handKnee, gripRoll: mix('gripRoll', 0), elbowW: mix('elbowW', 0), grip: a.grip || 'pro', neuRef: a.neuRef, handAxis: a.handAxis ? ((h) => [h, h])(mix('handAxis', null)) : null,
       // batch 2: flat palms on a surface [palm-facing xyz, fingers xyz] (right side; left mirrors z),
       // contact hands keep their authored height, legs by angle [thigh deg from straight down toward the
       // front, knee flex deg], a prop dumbbell position, and which point other bodies are anchored to.
-      flat: mix('flat', null), handHead: a.handHead ? mix('handHead', null) : null, contact: a.contact, fkSide: a.fkSide, line: a.line, pivot: a.pivot, plant: a.plant, ballPin: a.ballPin, toePivot: a.toePivot || b.toePivot, thumbC: a.thumbC, thumbZ: a.thumbZ, fist: a.fist, cup: a.cup, bulk: a.bulk, fill: a.fill, kb: a.kb ? mix('kb', null) : null, kbTurn: a.kbTurn ? mix('kbTurn', null) : null, cupT: a.cupT, cupF: a.cupF, keepZ: a.keepZ, fk: mix('fk', null), bell: mix('bell', null), bellRel: mix('bellRel', null), bellAxis: mix('bellAxis', null), anchor: a.anchor, deltFade: a.deltFade, heelFloor: a.heelFloor, heelY: a.heelY, heelX: a.heelX,
+      flat: mix('flat', null), handHead: a.handHead ? mix('handHead', null) : null, contact: a.contact, fkSide: a.fkSide, line: a.line, lineY: a.lineY, freeLeg: a.freeLeg, pivot: a.pivot, plant: a.plant, ballPin: a.ballPin, toePivot: a.toePivot || b.toePivot, thumbC: a.thumbC, thumbZ: a.thumbZ, fist: a.fist, cup: a.cup, bulk: a.bulk, fill: a.fill, kb: a.kb ? mix('kb', null) : null, kbTurn: a.kbTurn ? mix('kbTurn', null) : null, kbSide: a.kbSide, kbLoose: a.kbLoose, kbAt: a.kbAt, kbShift: a.kbShift ? mix('kbShift', null) : null, cupT: a.cupT, cupF: a.cupF, keepZ: a.keepZ, fk: mix('fk', null), bell: mix('bell', null), bellRel: mix('bellRel', null), bellAxis: mix('bellAxis', null), anchor: a.anchor, deltFade: a.deltFade, heelFloor: a.heelFloor, heelY: a.heelY, heelX: a.heelX,
     };
   }
   // per body, per side: ankle -> toe-joint offset in the foot frame [along, normal, lateral], read from posed bones
@@ -1702,15 +1767,15 @@ export function createStage(wrap, opts = {}) {
     let authAxF = null;
     if (k.line && B !== AUTHOR) {
       // `pivot`: the body pivots on the knees instead of the toes (knee pushups)
-      const A = k.pivot || k.ankle, L0 = rad(90 - k.torso), d0 = Math.hypot(k.hip[0] - A[0], k.hip[1] - A[1]);
+      const A = k.pivot || (Array.isArray(k.ankle) ? k.ankle : [(k.ankle.l[0] + k.ankle.r[0]) / 2, (k.ankle.l[1] + k.ankle.r[1]) / 2]), L0 = rad(90 - k.torso)   /* per-side ankles allowed in a plank (feet that shuffle sideways): pivot about their midpoint */, d0 = Math.hypot(k.hip[0] - A[0], k.hip[1] - A[1]);
       authAxF = { hip: V(k.hip[0], k.hip[1], 0), phi: rad(k.torso) };
       const legR = k.pivot ? B.thigh / AUTHOR.thigh : (B.thigh + B.shin) / (AUTHOR.thigh + AUTHOR.shin), armR = (B.upperArm + B.forearm) / (AUTHOR.upperArm + AUTHOR.forearm);
       const shY = (b, L, d) => A[1] + (d + b.torso - 0.05) * Math.sin(L) - (b.shFwd ?? 0.035) * Math.cos(L);
-      const handY = sideVal(k.hand, 1).y, target = handY + (shY(AUTHOR, L0, d0) - handY) * armR, d = d0 * legR;
+      const handY = k.lineY ?? sideVal(k.hand, 1).y, target = handY + (shY(AUTHOR, L0, d0) - handY) * armR, d = d0 * legR;
       let lo = -rad(40), hi = rad(60);   // negative: feet higher than the hands (decline push-up)
       for (let it = 0; it < 40; it++) { const m = (lo + hi) / 2; if (shY(B, m, d) < target) lo = m; else hi = m; }
       const L = (lo + hi) / 2;
-      k.torso = 90 - (L * 180) / Math.PI; k.hip = [A[0] + Math.cos(L) * d, A[1] + Math.sin(L) * d];
+      k.torso = 90 - (L * 180) / Math.PI; k.hip = [A[0] + Math.cos(L) * d, A[1] + Math.sin(L) * d, k.hip[2] || 0];   /* keeps a sideways hip offset (plyo push-up crossing a bell); it used to be dropped here, so the plank never left the centre line */
       // kneeling (pivot on the knees): the thigh turns with the body, and the shin keeps its angle to the floor
       if (k.pivot && k.fk) { const dd = ((L - L0) * 180) / Math.PI; k.fk = [k.fk[0] + dd, k.fk[1] + dd]; }
     }
@@ -1718,12 +1783,21 @@ export function createStage(wrap, opts = {}) {
     let ax = V(Math.sin(phi), Math.cos(phi), 0), back = V(-Math.cos(phi), Math.sin(phi), 0), front = back.clone().negate();
     const H = V(k.hip[0], k.hip[1], k.hip[2] || 0);
     const Hauth = H.clone();   // hip as authored (on the author body), before any per-body adjustment
+    // A bell standing on a fixed line (equipment `restZ`) with the body crossing over it from side to side (plyo push-up): hand
+    // targets are re-fitted to each body's shoulder width and arm length, so a narrower body's hand came down beside the handle
+    // (Alan 10 Dec: the female's fist sat 6 cm off it). Slide that body sideways until the hand nearer the line lands where it
+    // was authored. The correction fades out as the body passes over the line, where it would change sign.
+    { const rq = (EX.equipment || []).find((q) => q.restZ != null);
+      if (rq && B !== AUTHOR && k.hand && k.anchor !== 'hands' && Math.abs(H.z) > 1e-6) {
+        const sd = H.z < 0 ? 1 : -1, pz = sideVal(k.hand, sd > 0 ? 1 : 0).z, ratio = (B.upperArm + B.forearm + (B.gripR || 0.072)) / (AUTHOR.upperArm + AUTHOR.forearm + 0.072);
+        const rz = sd * B.shoulderZ + (pz - sd * AUTHOR.shoulderZ) * ratio /* hand targets are sideways distances from the hips */, w = Math.min(1, Math.abs(H.z) / 0.12);
+        H.z += (pz - rz) * w * w * (3 - 2 * w); } }
     // Standing and hinging motions are authored on the male legs. On a shorter-legged build, pull the hips
     // toward the feet in proportion so the knees keep the same bend instead of locking straight.
     // (Seated and lying exercises keep the hips where the bench or machine puts them.)
     const seated = (EX.equipment || []).some((e) => (e.type === 'bench' && !e.stand) || e.type === 'legPress45' || e.seat);
     // seated or lying: this body sits down onto the seat or bench under it (measured at load by settleSeat)
-    if (((seated && !k.anchor) || EX.settle === 'floor') && seatDrop) H.y -= seatDrop;
+    if (((seated && !k.anchor) || EX.settle === 'floor' || EX.settle === 'knees') && seatDrop) H.y -= seatDrop;
     // Feet flat on the floor: put the ankle joint at this body's ankle height (sole on the floor).
     // Per-side ankles ({l, r}) for split stances: the lower foot is the one standing on the floor.
     const split = !Array.isArray(k.ankle);
@@ -1788,7 +1862,10 @@ export function createStage(wrap, opts = {}) {
       // soft minimum (no kink as a leg reaches straight) and a little short of full length so the knee keeps a soft bend
       const L = B.thigh + B.shin - 0.012, kS = 0.012, smin = (x, y) => Math.min(x, y) - kS * Math.log(1 + Math.exp(-Math.abs(x - y) / kS));
       for (const [a, sd] of [[k.ankle.l, -1], [k.ankle.r, 1]]) {
-        const dx = a[0] - H.x, dz = a[2] - sd * B.hipZ, h2 = L * L - dx * dx - dz * dz;
+        // `freeLeg` 'l' | 'r' (pistol squat): that leg is held out in the air, so a shorter body does not sit down to reach its
+        // foot; the foot comes in along the same line to where the leg is just straight
+        if (k.freeLeg === (sd < 0 ? 'l' : 'r')) { const hj = V(H.x, H.y, H.z + sd * B.hipZ), d = V(a[0], a[1], a[2]).sub(hj), len = d.length(); d.multiplyScalar(smin(len, L) / len).add(hj); a[0] = d.x; a[1] = d.y; a[2] = d.z; continue; }
+        const dx = a[0] - H.x, dz = a[2] - H.z - sd * B.hipZ, h2 = L * L - dx * dx - dz * dz;
         if (h2 > 0) H.y = smin(H.y, a[1] + Math.sqrt(h2));
       }
     }
@@ -1879,7 +1956,8 @@ export function createStage(wrap, opts = {}) {
         if (k.bell) s.bellOff = H.clone().sub(Hauth);
       } else {
         s.remapPt = remap;
-        if (s.hands) s.hands = s.hands.map((p, i) => remap(p, (i ? 1 : -1) * MB.shoulderZ));
+        // `rel: 'surface'`: the hands rest on something of fixed height (forearms on a bench top), so they keep their authored height
+        if (s.hands) s.hands = s.hands.map((p, i) => { const r = remap(p, (i ? 1 : -1) * MB.shoulderZ); if (k.rel === 'surface') r.y = p.y + ((EX.equipment || []).reduce((t, q) => t + ((q.topAdj && B.bname && q.topAdj[B.bname]) || 0), 0)); return r; });   /* the surface itself may sit lower or higher for this body (bench `topAdj`) */
         if (s.bar) { const z = s.bar.z; s.bar = remap(s.bar, 0); s.bar.z = z; }
         if (k.bell) s.bellRemap = (b) => { const z = b.z; const r = remap(b, 0); r.z = z; return r; };
       }
@@ -1888,6 +1966,9 @@ export function createStage(wrap, opts = {}) {
     // authored distance between the hands, or a narrower body's hands closed in on the handle
     if (k.keepZ && s.hands && k.hand) s.hands.forEach((p, i) => { p.z = sideVal(k.hand, i).z; });
     /* shoulder rise: the hand (or bar) goes up with its shoulder (table built at load, see buildShrug) */
+    // Equipment option `pinHands` (hands planted on a prop: push-up off a dumbbell): the per-body re-fit let the hands creep a few
+    // centimetres as the body lowered, so they slid about on the prop (Alan 11 Dec). They stay where they land at the top of the rep.
+    if (s.hands && (EX.equipment || []).some((q) => q.pinHands)) { if (!pinH) pinH = s.hands.map((p) => p.clone()); s.hands = pinH.map((p) => p.clone()); }
     if (aSh) { if (aSh.bar) { if (s.bar) s.bar.addScaledVector(ax, _tabAt(aSh.tab[0], u)); } else if (s.hands && k.bell == null) s.hands.forEach((p, i) => { const d = _tabAt(aSh.tab[i], u); p.addScaledVector(ax, d); p.z -= (i ? 1 : -1) * d * SH_IN; }); }   /* a prop held in both hands stays where the key puts it: the shoulders rise, the elbows take it up */
     /* reach limit: pull a target the arm can't reach back toward the shoulder (table built at load, see buildReach) */
     if (rTab) { const shAt = (z) => Sh.clone().addScaledVector(ax, -0.05 + (k.shrug || 0)).addScaledVector(front, B.shFwd ?? 0.035).add(V(0, 0, z));
@@ -2000,7 +2081,7 @@ export function createStage(wrap, opts = {}) {
       const fDir = V(Math.cos(fa) * Math.cos(to), Math.sin(fa), side * Math.cos(fa) * Math.sin(to));
       const fN = V(-Math.sin(fa) * Math.cos(to), Math.cos(fa), -side * Math.sin(fa) * Math.sin(to));
       // Legs
-      const hip = V(HL.x, HL.y, side * B.hipZ), ankle = ankles[i];
+      const hip = V(HL.x, HL.y, (HL.z || 0) + side * B.hipZ), ankle = ankles[i];   /* the leg roots move sideways with the hips (they stayed at +-hipZ, so a sideways hip offset slid the torso off the legs) */
       // `ballPin` {l|r: [x, y, z]}: hold this foot's ball (the toe joint) at x, z while the heel rises or drops, on every
       // body. The ankle-to-ball offset in the foot's own frame is this body's own (measured once from its posed bones), so
       // a different foot length no longer slides the ball along the floor.
@@ -2015,6 +2096,9 @@ export function createStage(wrap, opts = {}) {
         lastFoot[i].ankle = ankle.clone();
       }
       const tdir = knee.clone().sub(hip).normalize(), qDir = sagFront(hip, knee).normalize();
+      // key `handKnee` { l: [dx, dy, dz], r: [...] }: that hand's target is this far from this body's own knee on that side (a hand or
+      // forearm resting on the knee or thigh: bodies differ in leg length, so a fixed target floated on one and sank on another)
+      if (k.handKnee && s.hands) { const o = k.handKnee[i ? 'r' : 'l']; if (o) s.hands[i].set(knee.x + o[0], knee.y + o[1], knee.z + o[2]); }
       place(P.thighs[i], hip, knee, qDir); dbgL[i] = { hip: hip.toArray(), knee: knee.toArray(), ankle: ankle.toArray() };
       setFrame(P.quads[i], hip.clone().lerp(knee, 0.52).addScaledVector(qDir, B.quad * 0.32), qDir, tdir);
       setFrame(P.hams[i], hip.clone().lerp(knee, 0.5).addScaledVector(qDir, -B.ham * 0.32), qDir.clone().negate(), tdir);
@@ -2166,6 +2250,13 @@ export function createStage(wrap, opts = {}) {
           }
           if (gp.free) axis = gripAxis(elbow.clone().sub(wrist).negate());
         }
+        // key `wristPin` (wrist curls): the key's hand target is where the WRIST stays; the grip point is found from it, so the
+        // forearm lies still while `wristExt` swings the hand and the weight about the wrist.
+        if (k.wristPin && gp.free) { const tgt = gp.p.clone();
+          for (let it = 0; it < 3; it++) { gp.p.add(tgt.clone().sub(wrist)); const w2 = elbow.clone().sub(gp.p);
+            wrist = handFrame(P.hands[i], gp.p, gripAxis(w2.clone().negate()), w2, k.wristExt);
+            elbow = twoBone(shoulder, wrist, B.upperArm, B.forearm, pole, ARM_SOFT); }
+          axis = gripAxis(elbow.clone().sub(wrist).negate()); }
         prevElbow[i].copy(elbow);
         if (gp.apply) gp.apply(axis, wrist.clone().sub(elbow).normalize());   /* second argument: the forearm's direction, elbow to wrist */
         dbgAxis[i] = axis;

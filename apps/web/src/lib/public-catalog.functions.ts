@@ -87,7 +87,7 @@ function splitMuscles(list: string | null): string[] {
     .filter((m) => m.length > 0);
 }
 
-export type ExerciseMotion = { motion: Json; primary: string[]; secondary: string[] };
+export type ExerciseMotion = { motion: Json; primary: string[]; secondary: string[]; sub: string[] };
 
 // The 3D viewer's motion, fetched only when someone taps Rotate in 3D. Kept
 // out of EXERCISE_COLUMNS so the motion never rides along in a page's loader
@@ -98,7 +98,7 @@ export const getExerciseMotion = createServerFn({ method: "GET" })
     const supabase = publicClient();
     const { data: row, error } = await supabase
       .from("exercises")
-      .select("motion, primary_muscle, all_primary_muscles, secondary_muscles")
+      .select("motion, primary_muscle, all_primary_muscles, secondary_muscles, sub_muscles")
       .is("owner_id", null)
       .eq("slug", data.slug)
       .not("motion", "is", null)
@@ -109,6 +109,7 @@ export const getExerciseMotion = createServerFn({ method: "GET" })
       motion: row.motion,
       primary: splitMuscles(row.all_primary_muscles || row.primary_muscle),
       secondary: splitMuscles(row.secondary_muscles),
+      sub: row.sub_muscles ?? [],
     };
   });
 

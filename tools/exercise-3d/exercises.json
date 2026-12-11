@@ -147,7 +147,7 @@
 {
 "slug": "pushups",
 "name": "Pushups",
-"period": 3.0
+"period": 3
 },
 {
 "slug": "plank",
@@ -217,22 +217,22 @@
 {
 "slug": "knee-push-up",
 "name": "Knee Push-Up",
-"period": 3.0
+"period": 3
 },
 {
 "slug": "incline-push-up",
 "name": "Incline Push-Up",
-"period": 3.0
+"period": 3
 },
 {
 "slug": "push-up-wide",
 "name": "Push-Up Wide",
-"period": 3.0
+"period": 3
 },
 {
 "slug": "push-ups-close-triceps-position",
 "name": "Push-Ups (Close Triceps Position)",
-"period": 3.0
+"period": 3
 },
 {
 "slug": "split-squat-with-dumbbells",
@@ -267,12 +267,12 @@
 {
 "slug": "tricep-dumbbell-kickback",
 "name": "Tricep Dumbbell Kickback",
-"period": 3.0
+"period": 3
 },
 {
 "slug": "alternate-hammer-curl",
 "name": "Alternate Hammer Curl",
-"period": 3.0
+"period": 3
 },
 {
 "slug": "standing-dumbbell-calf-raise",
@@ -377,7 +377,7 @@
 {
 "slug": "barbell-full-squat",
 "name": "Barbell Full Squat",
-"period": 4.0
+"period": 4
 },
 {
 "slug": "dumbbell-squat",
@@ -412,12 +412,12 @@
 {
 "slug": "alternate-incline-dumbbell-curl",
 "name": "Alternate Incline Dumbbell Curl",
-"period": 3.0
+"period": 3
 },
 {
 "slug": "cross-body-hammer-curl",
 "name": "Cross Body Hammer Curl",
-"period": 3.0
+"period": 3
 },
 {
 "slug": "lying-dumbbell-tricep-extension",
@@ -437,12 +437,12 @@
 {
 "slug": "side-laterals-to-front-raise",
 "name": "Side Laterals to Front Raise",
-"period": 6.0
+"period": 6
 },
 {
 "slug": "alternating-deltoid-raise",
 "name": "Front Raise to Side Laterals",
-"period": 6.0
+"period": 6
 },
 {
 "slug": "arnold-dumbbell-press",
@@ -482,12 +482,12 @@
 {
 "slug": "front-barbell-squat",
 "name": "Front Barbell Squat",
-"period": 4.0
+"period": 4
 },
 {
 "slug": "hack-squat",
 "name": "Hack Squat",
-"period": 4.0
+"period": 4
 },
 {
 "slug": "superman",
@@ -653,12 +653,12 @@
 {
 "slug": "pike-push-up",
 "name": "Pike Push-Up",
-"period": 3.0
+"period": 3
 },
 {
 "slug": "decline-push-up",
 "name": "Decline Push-Up",
-"period": 3.0
+"period": 3
 },
 {
 "slug": "incline-dumbbell-bench-with-palms-facing-in",
@@ -718,7 +718,7 @@
 {
 "slug": "calf-press-on-the-leg-press-machine",
 "name": "Calf Press On The Leg Press Machine",
-"period": 3.0
+"period": 3
 },
 {
 "slug": "barbell-lunge",
@@ -738,12 +738,12 @@
 {
 "slug": "reverse-crunch",
 "name": "Reverse Crunch",
-"period": 3.0
+"period": 3
 },
 {
 "slug": "bent-knee-hip-raise",
 "name": "Bent-Knee Hip Raise",
-"period": 3.0
+"period": 3
 },
 {
 "slug": "dead-bug",
@@ -758,7 +758,7 @@
 {
 "slug": "bench-dips",
 "name": "Bench Dips",
-"period": 3.0
+"period": 3
 },
 {
 "slug": "shoulder-press-with-bands",
@@ -833,7 +833,7 @@
 {
 "slug": "front-squats-with-two-kettlebells",
 "name": "Front Squats With Two Kettlebells",
-"period": 4.0
+"period": 4
 },
 {
 "slug": "kettlebell-thruster",
@@ -899,5 +899,355 @@
 "slug": "one-arm-kettlebell-floor-press",
 "name": "One-Arm Kettlebell Floor Press",
 "period": 3.6
+},
+{
+"slug": "kettlebell-seated-press",
+"name": "Kettlebell Seated Press",
+"period": 3.5
+},
+{
+"slug": "kettlebell-arnold-press",
+"name": "Kettlebell Arnold Press",
+"period": 3.9
+},
+{
+"slug": "double-kettlebell-jerk",
+"name": "Double Kettlebell Jerk",
+"period": 5.4
+},
+{
+"slug": "bottoms-up-clean-from-the-hang-position",
+"name": "Bottoms-Up Clean From The Hang Position",
+"period": 4.8
+},
+{
+"slug": "kettlebell-sumo-high-pull",
+"name": "Kettlebell Sumo High Pull",
+"period": 2.8
+},
+{
+"slug": "kettlebell-pistol-squat",
+"name": "Kettlebell Pistol Squat",
+"period": 4.5
+},
+{
+"slug": "kettlebell-double-rack-pistol-squat",
+"name": "Kettlebell Double Rack Pistol Squat",
+"period": 4.5
+},
+{
+"slug": "alternating-renegade-row",
+"name": "Alternating Renegade Row",
+"period": 7.2
+},
+{
+"slug": "plyo-kettlebell-pushups",
+"name": "Plyo Kettlebell Pushups",
+"period": 2.9
+},
+{
+"slug": "seated-dumbbell-press",
+"name": "Seated Dumbbell Press",
+"period": 3.5
+},
+{
+"slug": "standing-dumbbell-press",
+"name": "Standing Dumbbell Press",
+"period": 3.5
+},
+{
+"slug": "standing-palms-in-dumbbell-press",
+"name": "Standing Palms-In Dumbbell Press",
+"period": 3.5
+},
+{
+"slug": "standing-alternating-dumbbell-press",
+"name": "Standing Alternating Dumbbell Press",
+"period": 6.6
+},
+{
+"slug": "standing-palm-in-one-arm-dumbbell-press",
+"name": "Standing Palm-In One-Arm Dumbbell Press",
+"period": 3.5
+},
+{
+"slug": "dumbbell-bench-press-with-neutral-grip",
+"name": "Dumbbell Bench Press with Neutral Grip",
+"period": 3.7
+},
+{
+"slug": "hammer-grip-incline-db-bench-press",
+"name": "Hammer Grip Incline DB Bench Press",
+"period": 3.7
+},
+{
+"slug": "close-grip-dumbbell-press",
+"name": "Close-Grip Dumbbell Press",
+"period": 3.7
+},
+{
+"slug": "one-arm-dumbbell-bench-press",
+"name": "One Arm Dumbbell Bench Press",
+"period": 3.7
+},
+{
+"slug": "tate-press",
+"name": "Tate Press",
+"period": 3.5
+},
+{
+"slug": "dumbbell-alternate-bicep-curl",
+"name": "Dumbbell Alternate Bicep Curl",
+"period": 3
+},
+{
+"slug": "standing-dumbbell-reverse-curl",
+"name": "Standing Dumbbell Reverse Curl",
+"period": 3.1
+},
+{
+"slug": "zottman-curl",
+"name": "Zottman Curl",
+"period": 6.6
+},
+{
+"slug": "standing-inner-biceps-curl",
+"name": "Standing Inner-Biceps Curl",
+"period": 3.1
+},
+{
+"slug": "seated-dumbbell-inner-biceps-curl",
+"name": "Seated Dumbbell Inner Biceps Curl",
+"period": 3.1
+},
+{
+"slug": "incline-inner-biceps-curl",
+"name": "Incline Inner Biceps Curl",
+"period": 3.2
+},
+{
+"slug": "flexor-incline-dumbbell-curls",
+"name": "Flexor Incline Dumbbell Curls",
+"period": 3.2
+},
+{
+"slug": "dumbbell-prone-incline-curl",
+"name": "Dumbbell Prone Incline Curl",
+"period": 3.2
+},
+{
+"slug": "lying-supine-dumbbell-curl",
+"name": "Lying Supine Dumbbell Curl",
+"period": 3.5
+},
+{
+"slug": "standing-concentration-curl",
+"name": "Standing Concentration Curl",
+"period": 3.2
+},
+{
+"slug": "two-arm-dumbbell-preacher-curl",
+"name": "Two-Arm Dumbbell Preacher Curl",
+"period": 3.3
+},
+{
+"slug": "preacher-hammer-dumbbell-curl",
+"name": "Preacher Hammer Dumbbell Curl",
+"period": 3.3
+},
+{
+"slug": "zottman-preacher-curl",
+"name": "Zottman Preacher Curl",
+"period": 6.6
+},
+{
+"slug": "standing-one-arm-dumbbell-curl-over-incline-bench",
+"name": "Standing One-Arm Dumbbell Curl Over Incline Bench",
+"period": 3.2
+},
+{
+"slug": "front-two-dumbbell-raise",
+"name": "Front Two-Dumbbell Raise",
+"period": 3.4
+},
+{
+"slug": "dumbbell-raise",
+"name": "Dumbbell Raise",
+"period": 3.1
+},
+{
+"slug": "dumbbell-one-arm-upright-row",
+"name": "Dumbbell One-Arm Upright Row",
+"period": 3.1
+},
+{
+"slug": "one-arm-side-laterals",
+"name": "One-Arm Side Laterals",
+"period": 3.4
+},
+{
+"slug": "standing-dumbbell-straight-arm-front-delt-raise-above-head",
+"name": "Standing Dumbbell Straight-Arm Front Delt Raise Above Head",
+"period": 4.3
+},
+{
+"slug": "front-incline-dumbbell-raise",
+"name": "Front Incline Dumbbell Raise",
+"period": 3.4
+},
+{
+"slug": "dumbbell-incline-shoulder-raise",
+"name": "Dumbbell Incline Shoulder Raise",
+"period": 2.7
+},
+{
+"slug": "around-the-worlds",
+"name": "Around The Worlds",
+"period": 4.6
+},
+{
+"slug": "iron-cross",
+"name": "Iron Cross",
+"period": 4
+},
+{
+"slug": "bent-over-dumbbell-rear-delt-raise-with-head-on-bench",
+"name": "Bent Over Dumbbell Rear Delt Raise With Head On Bench",
+"period": 3.2
+},
+{
+"slug": "dumbbell-incline-row",
+"name": "Dumbbell Incline Row",
+"period": 3.2
+},
+{
+"slug": "reverse-flyes-with-external-rotation",
+"name": "Reverse Flyes With External Rotation",
+"period": 3.4
+},
+{
+"slug": "dumbbell-lying-rear-lateral-raise",
+"name": "Dumbbell Lying Rear Lateral Raise",
+"period": 3.4
+},
+{
+"slug": "dumbbell-lying-one-arm-rear-lateral-raise",
+"name": "Dumbbell Lying One-Arm Rear Lateral Raise",
+"period": 3.4
+},
+{
+"slug": "cuban-press",
+"name": "Cuban Press",
+"period": 6.7
+},
+{
+"slug": "decline-dumbbell-flyes",
+"name": "Decline Dumbbell Flyes",
+"period": 3.8
+},
+{
+"slug": "incline-dumbbell-flyes-with-a-twist",
+"name": "Incline Dumbbell Flyes With A Twist",
+"period": 3.8
+},
+{
+"slug": "one-arm-flat-bench-dumbbell-flye",
+"name": "One-Arm Flat Bench Dumbbell Flye",
+"period": 3.8
+},
+{
+"slug": "straight-arm-dumbbell-pullover",
+"name": "Straight-Arm Dumbbell Pullover",
+"period": 3.9
+},
+{
+"slug": "decline-dumbbell-triceps-extension",
+"name": "Decline Dumbbell Triceps Extension",
+"period": 3.4
+},
+{
+"slug": "dumbbell-tricep-extension-pronated-grip",
+"name": "Dumbbell Tricep Extension - Pronated Grip",
+"period": 3.4
+},
+{
+"slug": "one-arm-pronated-dumbbell-triceps-extension",
+"name": "One Arm Pronated Dumbbell Triceps Extension",
+"period": 3.4
+},
+{
+"slug": "one-arm-supinated-dumbbell-triceps-extension",
+"name": "One Arm Supinated Dumbbell Triceps Extension",
+"period": 3.4
+},
+{
+"slug": "standing-bent-over-two-arm-dumbbell-triceps-extension",
+"name": "Standing Bent-Over Two-Arm Dumbbell Triceps Extension",
+"period": 3
+},
+{
+"slug": "standing-bent-over-one-arm-dumbbell-triceps-extension",
+"name": "Standing Bent-Over One-Arm Dumbbell Triceps Extension",
+"period": 3
+},
+{
+"slug": "seated-bent-over-one-arm-dumbbell-triceps-extension",
+"name": "Seated Bent-Over One-Arm Dumbbell Triceps Extension",
+"period": 3
+},
+{
+"slug": "standing-one-arm-dumbbell-triceps-extension",
+"name": "Standing One-Arm Dumbbell Triceps Extension",
+"period": 3.4
+},
+{
+"slug": "dumbbell-squat-to-a-bench",
+"name": "Dumbbell Squat To A Bench",
+"period": 3.7
+},
+{
+"slug": "single-leg-dumbbell-romanian-deadlift",
+"name": "Single Leg Dumbbell Romanian Deadlift",
+"period": 4
+},
+{
+"slug": "dumbbell-clean",
+"name": "Dumbbell Clean",
+"period": 5.8
+},
+{
+"slug": "close-grip-push-up-off-of-a-dumbbell",
+"name": "Close-Grip Push-Up off of a Dumbbell",
+"period": 3
+},
+{
+"slug": "seated-dumbbell-palms-up-wrist-curl",
+"name": "Seated Dumbbell Palms-Up Wrist Curl",
+"period": 2.5
+},
+{
+"slug": "seated-dumbbell-palms-down-wrist-curl",
+"name": "Seated Dumbbell Palms-Down Wrist Curl",
+"period": 2.5
+},
+{
+"slug": "seated-one-arm-dumbbell-palms-up-wrist-curl",
+"name": "Seated One-Arm Dumbbell Palms-Up Wrist Curl",
+"period": 2.5
+},
+{
+"slug": "seated-one-arm-dumbbell-palms-down-wrist-curl",
+"name": "Seated One-Arm Dumbbell Palms-Down Wrist Curl",
+"period": 2.5
+},
+{
+"slug": "palms-up-dumbbell-wrist-curl-over-a-bench",
+"name": "Palms-Up Dumbbell Wrist Curl Over A Bench",
+"period": 2.5
+},
+{
+"slug": "palms-down-dumbbell-wrist-curl-over-a-bench",
+"name": "Palms-Down Dumbbell Wrist Curl Over A Bench",
+"period": 2.5
 }
 ]
