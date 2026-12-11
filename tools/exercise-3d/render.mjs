@@ -41,7 +41,8 @@ const ELEVATION = 12;      // degrees above the target
 const TARGET_SECONDS = 9;  // loop length aims here, rounded to whole reps
 const BUILDS = ['male', 'female'];
 let PERIOD = {}, WALK = {};
-const WORKERS = Math.max(1, Math.min(4, Math.floor(cpus().length / 2)));
+// WORKERS=8 node render.mjs to run more at once (default: half the cores, at most 4)
+const WORKERS = Math.max(1, Number(process.env.WORKERS) || Math.min(4, Math.floor(cpus().length / 2)));
 
 // A virtual clock, so every frame is exact whatever the machine's speed.
 const INIT = `(() => { let now = 0, cbs = [];
