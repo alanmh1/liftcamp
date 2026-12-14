@@ -1,0 +1,1121 @@
+{
+ "barbell-bench-press": {
+  "p": "chest",
+  "s": "shoulders|triceps"
+ },
+ "barbell-curl": {
+  "p": "biceps",
+  "s": "forearms"
+ },
+ "barbell-deadlift": {
+  "p": "lower back",
+  "s": "calves|forearms|glutes|hamstrings|lats|upper back|quads|traps"
+ },
+ "barbell-squat": {
+  "p": "quads|glutes",
+  "s": "calves|glutes|hamstrings|lower back"
+ },
+ "bent-over-barbell-row": {
+  "p": "upper back",
+  "s": "biceps|lats|shoulders"
+ },
+ "dumbbell-bench-press": {
+  "p": "chest",
+  "s": "shoulders|triceps"
+ },
+ "dumbbell-bicep-curl": {
+  "p": "biceps",
+  "s": "forearms"
+ },
+ "dumbbell-romanian-deadlift": {
+  "p": "hamstrings|glutes",
+  "s": "lower back|forearms"
+ },
+ "dumbbell-shoulder-press": {
+  "p": "shoulders",
+  "s": "triceps",
+  "sub": "front-delts"
+ },
+ "hammer-curls": {
+  "p": "biceps",
+  "s": ""
+ },
+ "incline-dumbbell-press": {
+  "p": "chest",
+  "s": "shoulders|triceps"
+ },
+ "leg-press": {
+  "p": "quads|glutes",
+  "s": "calves|glutes|hamstrings"
+ },
+ "romanian-deadlift": {
+  "p": "hamstrings|glutes",
+  "s": "calves|glutes|lower back"
+ },
+ "side-lateral-raise": {
+  "p": "shoulders",
+  "s": "",
+  "sub": "side-delts"
+ },
+ "standing-military-press": {
+  "p": "shoulders",
+  "s": "triceps",
+  "sub": "front-delts"
+ },
+ "wide-grip-lat-pulldown": {
+  "p": "lats",
+  "s": "biceps|upper back|shoulders"
+ },
+ "one-arm-dumbbell-row": {
+  "p": "upper back",
+  "s": "biceps|lats|shoulders"
+ },
+ "seated-cable-rows": {
+  "p": "upper back",
+  "s": "biceps|lats|shoulders"
+ },
+ "bulgarian-split-squat": {
+  "p": "quads|glutes",
+  "s": "glutes|hamstrings"
+ },
+ "triceps-pushdown": {
+  "p": "triceps",
+  "s": ""
+ },
+ "plank": {
+  "p": "abs",
+  "s": ""
+ },
+ "standing-calf-raises": {
+  "p": "calves",
+  "s": ""
+ },
+ "face-pull": {
+  "p": "shoulders",
+  "s": "upper back",
+  "sub": "rear-delts|rotator-cuff"
+ },
+ "seated-hamstring-curl": {
+  "p": "hamstrings",
+  "s": "calves"
+ },
+ "lying-hamstring-curl": {
+  "p": "hamstrings",
+  "s": "calves"
+ },
+ "leg-extensions": {
+  "p": "quads",
+  "s": ""
+ },
+ "pushups": {
+  "p": "chest",
+  "s": "shoulders|triceps"
+ },
+ "goblet-squat": {
+  "p": "quads|glutes",
+  "s": "calves|glutes|hamstrings|shoulders"
+ },
+ "dumbbell-hip-thrust": {
+  "p": "glutes",
+  "s": "hamstrings|quads"
+ },
+ "incline-dumbbell-curl": {
+  "p": "biceps",
+  "s": ""
+ },
+ "barbell-hip-thrust": {
+  "p": "glutes",
+  "s": "calves|hamstrings"
+ },
+ "smith-machine-hip-thrust": {
+  "p": "glutes",
+  "s": "hamstrings"
+ },
+ "triceps-pushdown-rope-attachment": {
+  "p": "triceps",
+  "s": ""
+ },
+ "wide-grip-seated-cable-row": {
+  "p": "upper back",
+  "s": "lats|shoulders|biceps"
+ },
+ "triceps-pushdown-v-bar-attachment": {
+  "p": "triceps",
+  "s": ""
+ },
+ "knee-push-up": {
+  "p": "chest",
+  "s": "shoulders|triceps"
+ },
+ "reverse-grip-triceps-pushdown": {
+  "p": "triceps",
+  "s": ""
+ },
+ "push-up-wide": {
+  "p": "chest",
+  "s": "abs|shoulders|triceps"
+ },
+ "underhand-cable-pulldowns": {
+  "p": "lats",
+  "s": "biceps|upper back|shoulders"
+ },
+ "push-ups-close-triceps-position": {
+  "p": "triceps",
+  "s": "chest|shoulders"
+ },
+ "straight-arm-pulldown": {
+  "p": "lats",
+  "s": ""
+ },
+ "cable-hammer-curls-rope-attachment": {
+  "p": "biceps",
+  "s": ""
+ },
+ "split-squat-with-dumbbells": {
+  "p": "quads",
+  "s": "glutes|hamstrings"
+ },
+ "dumbbell-rear-lunge": {
+  "p": "quads|glutes",
+  "s": "calves|glutes|hamstrings"
+ },
+ "dumbbell-lunges": {
+  "p": "quads|glutes",
+  "s": "calves|glutes|hamstrings"
+ },
+ "rope-straight-arm-pulldown": {
+  "p": "lats",
+  "s": ""
+ },
+ "standing-biceps-cable-curl": {
+  "p": "biceps",
+  "s": ""
+ },
+ "v-bar-pulldown": {
+  "p": "lats",
+  "s": "biceps|upper back|shoulders"
+ },
+ "close-grip-front-lat-pulldown": {
+  "p": "lats",
+  "s": "biceps|upper back|shoulders"
+ },
+ "incline-push-up": {
+  "p": "chest",
+  "s": "shoulders|triceps"
+ },
+ "dumbbell-flyes": {
+  "p": "chest",
+  "s": ""
+ },
+ "bent-over-two-dumbbell-row": {
+  "p": "upper back",
+  "s": "biceps|lats|shoulders"
+ },
+ "reverse-flyes": {
+  "p": "shoulders",
+  "s": "upper back",
+  "sub": "rear-delts"
+ },
+ "standing-dumbbell-triceps-extension": {
+  "p": "triceps",
+  "s": ""
+ },
+ "tricep-dumbbell-kickback": {
+  "p": "triceps",
+  "s": ""
+ },
+ "alternate-hammer-curl": {
+  "p": "biceps",
+  "s": "forearms"
+ },
+ "standing-dumbbell-calf-raise": {
+  "p": "calves",
+  "s": ""
+ },
+ "triceps-overhead-extension-with-rope": {
+  "p": "triceps",
+  "s": ""
+ },
+ "barbell-shrug": {
+  "p": "traps",
+  "s": ""
+ },
+ "single-leg-glute-bridge": {
+  "p": "glutes",
+  "s": "hamstrings"
+ },
+ "dumbbell-step-ups": {
+  "p": "quads|glutes",
+  "s": "calves|hamstrings"
+ },
+ "chin-up": {
+  "p": "lats",
+  "s": "biceps|forearms|upper back"
+ },
+ "pullups": {
+  "p": "lats",
+  "s": "biceps|upper back"
+ },
+ "dips-chest-version": {
+  "p": "chest",
+  "s": "shoulders|triceps"
+ },
+ "dips-triceps-version": {
+  "p": "triceps",
+  "s": "chest|shoulders"
+ },
+ "hanging-leg-raise": {
+  "p": "abs",
+  "s": ""
+ },
+ "inverted-row": {
+  "p": "upper back",
+  "s": "lats|biceps"
+ },
+ "hyperextensions-back-extensions": {
+  "p": "lower back|glutes",
+  "s": "hamstrings"
+ },
+ "ab-crunch-machine": {
+  "p": "abs",
+  "s": ""
+ },
+ "butterfly": {
+  "p": "chest",
+  "s": ""
+ },
+ "leverage-shoulder-press": {
+  "p": "shoulders",
+  "s": "triceps",
+  "sub": "front-delts"
+ },
+ "seated-machine-row": {
+  "p": "upper back",
+  "s": "lats|biceps"
+ },
+ "preacher-curl": {
+  "p": "biceps",
+  "s": ""
+ },
+ "thigh-adductor": {
+  "p": "adductors",
+  "s": "glutes|hamstrings"
+ },
+ "thigh-abductor": {
+  "p": "abductors|glutes",
+  "s": ""
+ },
+ "upright-barbell-row": {
+  "p": "shoulders",
+  "s": "traps|biceps",
+  "sub": "side-delts"
+ },
+ "side-laterals-to-front-raise": {
+  "p": "shoulders",
+  "s": "traps",
+  "sub": "side-delts|front-delts"
+ },
+ "alternating-deltoid-raise": {
+  "p": "shoulders",
+  "s": "",
+  "sub": "front-delts|side-delts"
+ },
+ "machine-lateral-raise": {
+  "p": "shoulders",
+  "s": "traps",
+  "sub": "side-delts"
+ },
+ "cable-rear-delt-fly": {
+  "p": "shoulders",
+  "s": "",
+  "sub": "rear-delts"
+ },
+ "reverse-machine-flyes": {
+  "p": "shoulders",
+  "s": "",
+  "sub": "rear-delts"
+ },
+ "seated-bent-over-rear-delt-raise": {
+  "p": "shoulders",
+  "s": "",
+  "sub": "rear-delts"
+ },
+ "cross-body-hammer-curl": {
+  "p": "biceps",
+  "s": "forearms"
+ },
+ "lying-dumbbell-tricep-extension": {
+  "p": "triceps",
+  "s": "chest|shoulders"
+ },
+ "incline-hammer-curls": {
+  "p": "biceps",
+  "s": ""
+ },
+ "good-morning": {
+  "p": "hamstrings",
+  "s": "abs|glutes|lower back"
+ },
+ "ez-bar-curl": {
+  "p": "biceps",
+  "s": ""
+ },
+ "seated-side-lateral-raise": {
+  "p": "shoulders",
+  "s": "",
+  "sub": "side-delts"
+ },
+ "leverage-chest-press": {
+  "p": "chest",
+  "s": "shoulders|triceps"
+ },
+ "hack-squat": {
+  "p": "quads",
+  "s": "calves|glutes|hamstrings"
+ },
+ "barbell-shoulder-press": {
+  "p": "shoulders",
+  "s": "chest|triceps",
+  "sub": "front-delts"
+ },
+ "arnold-dumbbell-press": {
+  "p": "shoulders",
+  "s": "triceps",
+  "sub": "front-delts|side-delts"
+ },
+ "barbell-full-squat": {
+  "p": "quads",
+  "s": "calves|glutes|hamstrings|lower back"
+ },
+ "cable-rope-overhead-triceps-extension": {
+  "p": "triceps",
+  "s": ""
+ },
+ "alternate-incline-dumbbell-curl": {
+  "p": "biceps",
+  "s": "forearms"
+ },
+ "dumbbell-squat": {
+  "p": "quads",
+  "s": "calves|glutes|hamstrings|lower back"
+ },
+ "front-barbell-squat": {
+  "p": "quads",
+  "s": "calves|glutes|hamstrings"
+ },
+ "superman": {
+  "p": "lower back",
+  "s": "glutes|hamstrings"
+ },
+ "machine-bench-press": {
+  "p": "chest",
+  "s": "shoulders|triceps"
+ },
+ "kettlebell-swing": {
+  "p": "glutes|hamstrings",
+  "s": "lower back|shoulders|abs"
+ },
+ "dumbbell-one-arm-shoulder-press": {
+  "p": "shoulders",
+  "s": "triceps",
+  "sub": "front-delts"
+ },
+ "see-saw-press-alternating-side-press": {
+  "p": "shoulders",
+  "s": "abs|triceps",
+  "sub": "front-delts"
+ },
+ "front-cable-raise": {
+  "p": "shoulders",
+  "s": "",
+  "sub": "front-delts"
+ },
+ "front-dumbbell-raise": {
+  "p": "shoulders",
+  "s": "",
+  "sub": "front-delts"
+ },
+ "cable-seated-lateral-raise": {
+  "p": "shoulders",
+  "s": "upper back|traps",
+  "sub": "side-delts"
+ },
+ "banded-lat-pulldown": {
+  "p": "lats",
+  "s": "biceps|upper back"
+ },
+ "hip-thrust-machine": {
+  "p": "glutes",
+  "s": "hamstrings|quads"
+ },
+ "dumbbell-one-arm-triceps-extension": {
+  "p": "triceps",
+  "s": ""
+ },
+ "one-arm-lat-pulldown": {
+  "p": "lats",
+  "s": "biceps|upper back"
+ },
+ "alternating-hang-clean": {
+  "p": "hamstrings",
+  "s": "biceps|calves|forearms|glutes|lower back|traps"
+ },
+ "incline-dumbbell-flyes": {
+  "p": "chest",
+  "s": "shoulders"
+ },
+ "stiff-leg-barbell-good-morning": {
+  "p": "lower back",
+  "s": "glutes|hamstrings"
+ },
+ "standing-dumbbell-upright-row": {
+  "p": "traps",
+  "s": "biceps|shoulders"
+ },
+ "cable-one-arm-tricep-extension": {
+  "p": "triceps",
+  "s": ""
+ },
+ "crunches": {
+  "p": "abs",
+  "s": ""
+ },
+ "ez-bar-skullcrusher": {
+  "p": "triceps",
+  "s": "forearms"
+ },
+ "close-grip-ez-bar-curl-with-band": {
+  "p": "biceps",
+  "s": "forearms"
+ },
+ "bent-arm-dumbbell-pullover": {
+  "p": "chest",
+  "s": "lats|shoulders|triceps"
+ },
+ "barbell-glute-bridge": {
+  "p": "glutes",
+  "s": "calves|hamstrings"
+ },
+ "barbell-guillotine-bench-press": {
+  "p": "chest",
+  "s": "shoulders|triceps"
+ },
+ "bodyweight-calf-raise": {
+  "p": "calves",
+  "s": ""
+ },
+ "bodyweight-squat": {
+  "p": "quads",
+  "s": "glutes|hamstrings"
+ },
+ "bodyweight-walking-lunge": {
+  "p": "quads|glutes",
+  "s": "calves|glutes|hamstrings"
+ },
+ "close-grip-barbell-bench-press": {
+  "p": "triceps",
+  "s": "chest|shoulders"
+ },
+ "decline-barbell-bench-press": {
+  "p": "chest",
+  "s": "shoulders|triceps"
+ },
+ "decline-dumbbell-bench-press": {
+  "p": "chest",
+  "s": "shoulders|triceps"
+ },
+ "decline-push-up": {
+  "p": "chest",
+  "s": "shoulders|triceps"
+ },
+ "dumbbell-floor-press": {
+  "p": "triceps",
+  "s": "chest|shoulders"
+ },
+ "dumbbell-shrug": {
+  "p": "traps",
+  "s": ""
+ },
+ "incline-barbell-bench-press": {
+  "p": "chest",
+  "s": "shoulders|triceps"
+ },
+ "incline-dumbbell-bench-with-palms-facing-in": {
+  "p": "chest",
+  "s": "shoulders|triceps"
+ },
+ "lying-triceps-press": {
+  "p": "triceps",
+  "s": ""
+ },
+ "pike-push-up": {
+  "p": "shoulders",
+  "s": "triceps|upper back",
+  "sub": "front-delts"
+ },
+ "reverse-grip-bent-over-rows": {
+  "p": "upper back",
+  "s": "biceps|lats|shoulders"
+ },
+ "seated-calf-raise": {
+  "p": "calves",
+  "s": ""
+ },
+ "seated-dumbbell-curl": {
+  "p": "biceps",
+  "s": ""
+ },
+ "split-squats": {
+  "p": "quads",
+  "s": "glutes|hamstrings|calves"
+ },
+ "wide-grip-barbell-bench-press": {
+  "p": "chest",
+  "s": "shoulders|triceps"
+ },
+ "wide-grip-decline-barbell-bench-press": {
+  "p": "chest",
+  "s": "shoulders|triceps"
+ },
+ "band-assisted-pull-up": {
+  "p": "lats",
+  "s": "abs|forearms|upper back"
+ },
+ "barbell-lunge": {
+  "p": "quads",
+  "s": "calves|glutes|hamstrings"
+ },
+ "bench-dips": {
+  "p": "triceps",
+  "s": "chest|shoulders"
+ },
+ "bench-press-with-bands": {
+  "p": "chest",
+  "s": "shoulders|triceps"
+ },
+ "bent-knee-hip-raise": {
+  "p": "abs",
+  "s": ""
+ },
+ "calf-press-on-the-leg-press-machine": {
+  "p": "calves",
+  "s": ""
+ },
+ "concentration-curls": {
+  "p": "biceps",
+  "s": "forearms"
+ },
+ "dead-bug": {
+  "p": "abs",
+  "s": ""
+ },
+ "decline-close-grip-bench-to-skull-crusher": {
+  "p": "triceps",
+  "s": "chest|shoulders"
+ },
+ "freehand-jump-squat": {
+  "p": "quads",
+  "s": "calves|glutes|hamstrings"
+ },
+ "leverage-high-row": {
+  "p": "upper back",
+  "s": "lats"
+ },
+ "leverage-incline-chest-press": {
+  "p": "chest",
+  "s": "shoulders|triceps"
+ },
+ "mountain-climbers": {
+  "p": "quads",
+  "s": "chest|hamstrings|shoulders"
+ },
+ "power-clean": {
+  "p": "hamstrings",
+  "s": "traps|upper back|lower back|shoulders|calves|forearms|triceps"
+ },
+ "reverse-crunch": {
+  "p": "abs",
+  "s": ""
+ },
+ "seated-triceps-press": {
+  "p": "triceps",
+  "s": ""
+ },
+ "shoulder-press-with-bands": {
+  "p": "shoulders",
+  "s": "triceps",
+  "sub": "front-delts"
+ },
+ "smith-machine-squat": {
+  "p": "quads",
+  "s": "glutes|hamstrings"
+ },
+ "squats-with-bands": {
+  "p": "quads",
+  "s": "calves|glutes|hamstrings|lower back"
+ },
+ "stiff-legged-dumbbell-deadlift": {
+  "p": "hamstrings",
+  "s": "glutes|lower back"
+ },
+ "sumo-deadlift": {
+  "p": "hamstrings",
+  "s": "adductors|forearms|glutes|lower back|upper back|quads|traps"
+ },
+ "alternating-floor-press": {
+  "p": "chest",
+  "s": "abs|shoulders|triceps"
+ },
+ "alternating-kettlebell-press": {
+  "p": "shoulders",
+  "s": "triceps",
+  "sub": "front-delts"
+ },
+ "alternating-kettlebell-row": {
+  "p": "upper back",
+  "s": "biceps|lats"
+ },
+ "kettlebell-seesaw-press": {
+  "p": "shoulders",
+  "s": "triceps",
+  "sub": "front-delts"
+ },
+ "two-arm-kettlebell-military-press": {
+  "p": "shoulders",
+  "s": "triceps",
+  "sub": "front-delts"
+ },
+ "two-arm-kettlebell-row": {
+  "p": "upper back",
+  "s": "biceps|lats"
+ },
+ "front-squats-with-two-kettlebells": {
+  "p": "quads",
+  "s": "calves|glutes"
+ },
+ "kettlebell-thruster": {
+  "p": "shoulders",
+  "s": "quads|triceps"
+ },
+ "double-kettlebell-push-press": {
+  "p": "shoulders",
+  "s": "calves|quads|triceps",
+  "sub": "front-delts"
+ },
+ "one-arm-kettlebell-military-press-to-the-side": {
+  "p": "shoulders",
+  "s": "triceps",
+  "sub": "front-delts"
+ },
+ "one-arm-kettlebell-push-press": {
+  "p": "shoulders",
+  "s": "calves|quads|triceps",
+  "sub": "front-delts"
+ },
+ "one-arm-kettlebell-jerk": {
+  "p": "shoulders",
+  "s": "calves|quads|triceps"
+ },
+ "one-arm-kettlebell-row": {
+  "p": "upper back",
+  "s": "biceps|lats"
+ },
+ "one-arm-kettlebell-floor-press": {
+  "p": "chest",
+  "s": "triceps"
+ },
+ "kettlebell-hang-clean": {
+  "p": "hamstrings",
+  "s": "calves|glutes|lower back|shoulders|traps"
+ },
+ "two-arm-kettlebell-clean": {
+  "p": "shoulders",
+  "s": "calves|glutes|hamstrings|lower back|traps"
+ },
+ "double-kettlebell-alternating-hang-clean": {
+  "p": "hamstrings",
+  "s": "biceps|calves|forearms|glutes|lower back|quads|traps"
+ },
+ "one-arm-kettlebell-snatch": {
+  "p": "shoulders",
+  "s": "calves|glutes|hamstrings|lower back|traps|triceps"
+ },
+ "double-kettlebell-snatch": {
+  "p": "shoulders",
+  "s": "glutes|hamstrings|quads"
+ },
+ "one-arm-kettlebell-clean-and-jerk": {
+  "p": "shoulders",
+  "s": ""
+ },
+ "kettlebell-seated-press": {
+  "p": "shoulders",
+  "s": "triceps",
+  "sub": "front-delts"
+ },
+ "kettlebell-arnold-press": {
+  "p": "shoulders",
+  "s": "triceps",
+  "sub": "front-delts|side-delts"
+ },
+ "double-kettlebell-jerk": {
+  "p": "shoulders",
+  "s": "calves|quads|triceps"
+ },
+ "bottoms-up-clean-from-the-hang-position": {
+  "p": "forearms",
+  "s": "biceps|shoulders"
+ },
+ "kettlebell-sumo-high-pull": {
+  "p": "traps",
+  "s": "adductors|glutes|hamstrings|quads|shoulders"
+ },
+ "kettlebell-pistol-squat": {
+  "p": "quads",
+  "s": "calves|glutes|hamstrings|shoulders"
+ },
+ "alternating-renegade-row": {
+  "p": "upper back",
+  "s": "abs|biceps|chest|lats|triceps"
+ },
+ "plyo-kettlebell-pushups": {
+  "p": "chest",
+  "s": "shoulders|triceps"
+ },
+ "kettlebell-figure-8": {
+  "p": "abs",
+  "s": "hamstrings|shoulders"
+ },
+ "lunge-pass-through": {
+  "p": "hamstrings",
+  "s": "calves|glutes|quads"
+ },
+ "kettlebell-double-rack-pistol-squat": {
+  "p": "quads",
+  "s": "calves|glutes|hamstrings|shoulders"
+ },
+ "seated-dumbbell-press": {
+  "p": "shoulders",
+  "s": "triceps",
+  "sub": "front-delts"
+ },
+ "standing-dumbbell-press": {
+  "p": "shoulders",
+  "s": "triceps",
+  "sub": "front-delts"
+ },
+ "standing-palms-in-dumbbell-press": {
+  "p": "shoulders",
+  "s": "triceps",
+  "sub": "front-delts"
+ },
+ "standing-alternating-dumbbell-press": {
+  "p": "shoulders",
+  "s": "triceps",
+  "sub": "front-delts"
+ },
+ "standing-palm-in-one-arm-dumbbell-press": {
+  "p": "shoulders",
+  "s": "triceps",
+  "sub": "front-delts"
+ },
+ "dumbbell-bench-press-with-neutral-grip": {
+  "p": "chest",
+  "s": "shoulders|triceps"
+ },
+ "hammer-grip-incline-db-bench-press": {
+  "p": "chest",
+  "s": "shoulders|triceps"
+ },
+ "close-grip-dumbbell-press": {
+  "p": "triceps",
+  "s": "chest|shoulders"
+ },
+ "one-arm-dumbbell-bench-press": {
+  "p": "chest",
+  "s": "shoulders|triceps"
+ },
+ "tate-press": {
+  "p": "triceps",
+  "s": "chest|shoulders"
+ },
+ "dumbbell-incline-row": {
+  "p": "upper back",
+  "s": "biceps|forearms|lats|shoulders"
+ },
+ "calf-raise-on-a-dumbbell": {
+  "p": "calves",
+  "s": ""
+ },
+ "close-grip-push-up-off-of-a-dumbbell": {
+  "p": "triceps",
+  "s": "abs|chest|shoulders",
+  "sub": "triceps-lateral-head"
+ },
+ "seated-dumbbell-palms-up-wrist-curl": {
+  "p": "forearms",
+  "s": ""
+ },
+ "palms-up-dumbbell-wrist-curl-over-a-bench": {
+  "p": "forearms",
+  "s": ""
+ },
+ "front-incline-dumbbell-raise": {
+  "p": "shoulders",
+  "s": "",
+  "sub": "front-delts"
+ },
+ "front-two-dumbbell-raise": {
+  "p": "shoulders",
+  "s": "",
+  "sub": "front-delts"
+ },
+ "dumbbell-raise": {
+  "p": "shoulders",
+  "s": "biceps",
+  "sub": "side-delts"
+ },
+ "one-arm-incline-lateral-raise": {
+  "p": "shoulders",
+  "s": "",
+  "sub": "side-delts"
+ },
+ "one-arm-side-laterals": {
+  "p": "shoulders",
+  "s": "",
+  "sub": "side-delts"
+ },
+ "dumbbell-one-arm-upright-row": {
+  "p": "shoulders",
+  "s": "biceps|traps",
+  "sub": "side-delts"
+ },
+ "standing-dumbbell-straight-arm-front-delt-raise-above-head": {
+  "p": "shoulders",
+  "s": "",
+  "sub": "front-delts"
+ },
+ "bent-over-dumbbell-rear-delt-raise-with-head-on-bench": {
+  "p": "shoulders",
+  "s": "",
+  "sub": "rear-delts"
+ },
+ "dumbbell-lying-one-arm-rear-lateral-raise": {
+  "p": "shoulders",
+  "s": "upper back",
+  "sub": "rear-delts"
+ },
+ "reverse-flyes-with-external-rotation": {
+  "p": "shoulders",
+  "s": "",
+  "sub": "rear-delts|rotator-cuff"
+ },
+ "cuban-press": {
+  "p": "shoulders",
+  "s": "traps",
+  "sub": "rotator-cuff|side-delts"
+ },
+ "one-arm-flat-bench-dumbbell-flye": {
+  "p": "chest",
+  "s": "",
+  "sub": "mid-chest"
+ },
+ "two-arm-dumbbell-preacher-curl": {
+  "p": "biceps",
+  "s": "",
+  "sub": "biceps-short-head"
+ },
+ "standing-one-arm-dumbbell-curl-over-incline-bench": {
+  "p": "biceps",
+  "s": "",
+  "sub": "biceps-short-head"
+ },
+ "standing-dumbbell-reverse-curl": {
+  "p": "biceps",
+  "s": "forearms",
+  "sub": "brachialis"
+ },
+ "zottman-curl": {
+  "p": "biceps",
+  "s": "forearms",
+  "sub": "brachialis"
+ },
+ "dumbbell-tricep-extension-pronated-grip": {
+  "p": "triceps",
+  "s": "",
+  "sub": "triceps-long-head"
+ },
+ "one-arm-pronated-dumbbell-triceps-extension": {
+  "p": "triceps",
+  "s": "",
+  "sub": "triceps-long-head"
+ },
+ "one-arm-supinated-dumbbell-triceps-extension": {
+  "p": "triceps",
+  "s": "",
+  "sub": "triceps-long-head"
+ },
+ "seated-bent-over-one-arm-dumbbell-triceps-extension": {
+  "p": "triceps",
+  "s": "",
+  "sub": "triceps-lateral-head"
+ },
+ "standing-bent-over-one-arm-dumbbell-triceps-extension": {
+  "p": "triceps",
+  "s": "shoulders",
+  "sub": "triceps-lateral-head"
+ },
+ "standing-bent-over-two-arm-dumbbell-triceps-extension": {
+  "p": "triceps",
+  "s": "",
+  "sub": "triceps-lateral-head"
+ },
+ "dumbbell-alternate-bicep-curl": {
+  "p": "biceps",
+  "s": "forearms"
+ },
+ "dumbbell-lying-supination": {
+  "p": "forearms",
+  "s": ""
+ },
+ "dumbbell-side-bend": {
+  "p": "abs",
+  "s": ""
+ },
+ "standing-one-arm-dumbbell-triceps-extension": {
+  "p": "triceps",
+  "s": "chest|shoulders",
+  "sub": "triceps-long-head"
+ },
+ "dumbbell-seated-one-leg-calf-raise": {
+  "p": "calves",
+  "s": ""
+ },
+ "standing-concentration-curl": {
+  "p": "biceps",
+  "s": "forearms",
+  "sub": "biceps-short-head"
+ },
+ "seated-one-arm-dumbbell-palms-up-wrist-curl": {
+  "p": "forearms",
+  "s": ""
+ },
+ "spell-caster": {
+  "p": "abs",
+  "s": "glutes|shoulders"
+ },
+ "single-leg-dumbbell-romanian-deadlift": {
+  "p": "hamstrings",
+  "s": "lower back|abs"
+ },
+ "dumbbell-squat-to-a-bench": {
+  "p": "quads",
+  "s": "calves|glutes|hamstrings|lower back"
+ },
+ "dumbbell-clean": {
+  "p": "hamstrings",
+  "s": "calves|forearms|glutes|lower back|quads|shoulders|traps"
+ },
+ "decline-dumbbell-triceps-extension": {
+  "p": "triceps",
+  "s": "",
+  "sub": "triceps-long-head"
+ },
+ "seated-dumbbell-inner-biceps-curl": {
+  "p": "biceps",
+  "s": "",
+  "sub": "biceps-short-head"
+ },
+ "incline-dumbbell-flyes-with-a-twist": {
+  "p": "chest",
+  "s": "shoulders",
+  "sub": "upper-chest"
+ },
+ "dumbbell-prone-incline-curl": {
+  "p": "biceps",
+  "s": "",
+  "sub": "biceps-short-head"
+ },
+ "decline-dumbbell-flyes": {
+  "p": "chest",
+  "s": "",
+  "sub": "lower-chest"
+ },
+ "standing-inner-biceps-curl": {
+  "p": "biceps",
+  "s": "",
+  "sub": "biceps-short-head"
+ },
+ "preacher-hammer-dumbbell-curl": {
+  "p": "biceps",
+  "s": "forearms",
+  "sub": "brachialis"
+ },
+ "dumbbell-lying-rear-lateral-raise": {
+  "p": "shoulders",
+  "s": "",
+  "sub": "rear-delts"
+ },
+ "lying-supine-dumbbell-curl": {
+  "p": "biceps",
+  "s": "",
+  "sub": "biceps-long-head"
+ },
+ "straight-arm-dumbbell-pullover": {
+  "p": "chest",
+  "s": "lats|shoulders|triceps"
+ },
+ "lying-rear-delt-raise": {
+  "p": "shoulders",
+  "s": "",
+  "sub": "rear-delts"
+ },
+ "flexor-incline-dumbbell-curls": {
+  "p": "biceps",
+  "s": "",
+  "sub": "biceps-long-head"
+ },
+ "zottman-preacher-curl": {
+  "p": "biceps",
+  "s": "forearms",
+  "sub": "brachialis|biceps-short-head"
+ },
+ "around-the-worlds": {
+  "p": "chest",
+  "s": "shoulders"
+ },
+ "dumbbell-incline-shoulder-raise": {
+  "p": "shoulders",
+  "s": "triceps"
+ },
+ "dumbbell-lying-pronation": {
+  "p": "forearms",
+  "s": ""
+ },
+ "external-rotation": {
+  "p": "shoulders",
+  "s": "",
+  "sub": "rotator-cuff"
+ },
+ "iron-cross": {
+  "p": "shoulders",
+  "s": "chest|glutes|hamstrings|lower back|quads|traps",
+  "sub": "side-delts"
+ },
+ "seated-one-arm-dumbbell-palms-down-wrist-curl": {
+  "p": "forearms",
+  "s": ""
+ },
+ "palms-down-dumbbell-wrist-curl-over-a-bench": {
+  "p": "forearms",
+  "s": ""
+ },
+ "seated-dumbbell-palms-down-wrist-curl": {
+  "p": "forearms",
+  "s": ""
+ },
+ "incline-inner-biceps-curl": {
+  "p": "biceps",
+  "s": ""
+ }
+}

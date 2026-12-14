@@ -1,0 +1,24 @@
+// Shelved 9 Dec evening. Goes back into author.mjs just before the 'library lists the same movement twice' line in the presses block.
+// Needs the kettlebell options kbSide / kbShift / noClr (already in engine.js, unused by any live exercise).
+// State: legs, lean and timing are right; the hands do not reach their targets under the front thigh (forearms stretch 65 to 70%,
+// wrists end at hip height), the bell jumps 256 mm at the hand-over, and the mirrored half's planted foot slides 70 mm.
+    // lunge pass-through: step forward into a lunge and pass the bell under the front thigh from the inside hand to the outside hand,
+    // stand, then the other leg and back the other way. The approved lunge's legs (and its mirror image), with the torso leaning in to reach.
+    { const LG = parent('dumbbell-lunges'), nL = LG.keys.length - 1, X0 = LG.keys[0].hip[0];
+      const { hand: _h, elbow: _e, grip: _g, neuRef: _n, t: _t, hip: _hp, torso: _to, ankle: _a, foot: _f, ballPin: bp, plant: _p, kneePole: KP, toeOut: TO, ...lgB } = LG.keys[0];
+      const lg = (d) => { const x = Math.min(Math.max(d, 0), 1) * nL, i = Math.min(Math.floor(x), nL - 1), f = x - i, a = LG.keys[i], b = LG.keys[i + 1], L3 = (p, q) => p.map((v, c) => lerp(v, q[c], f)), sx = (v) => [v[0] - X0, ...v.slice(1)];
+        return { hip: sx(L3(a.hip, b.hip)), torso: lerp(a.torso, b.torso, f), ankle: { l: sx(L3(a.ankle.l, b.ankle.l)), r: sx(L3(a.ankle.r, b.ankle.r)) }, foot: L3(a.foot, b.foot) }; };
+      const PY = E('LPY', 0.31), LEAN = E('LPL', 26), ZT = 0.13;
+      addLate('lunge-pass-through', 'Lunge Pass Through', 'Kettlebell', { equipment: [{ ...KB1, noClr: true }], loop: true, tempo: [3.4, 0.1, 3.4, 0.1], cam: [0.35, 0.9, 0], span: 1.9,
+        keys: cleanLoop(96, (t, u) => { const h = (u * 2) % 1, second = u >= 0.5, dl = ramp(h, 0.05, 0.4) - ramp(h, 0.6, 0.95), reach = ramp(h, 0.18, 0.45) - ramp(h, 0.55, 0.82), b = lg(dl * E('LPD', 0.92));
+          const torso = b.torso + LEAN * reach, s = shoulder(b.hip, torso);
+          // authored for the second half (right leg forward: the left hand passes under the right thigh to the right hand), mirrored for the first
+          const px = lerp(b.hip[0], b.ankle.r[0], E('LPM', 0.55)), hangAt = (z) => [s[0] + 0.02 + 0.12 * Math.sin(rad(torso)), s[1] - HANG * 0.93, z];
+          const bump = Math.sin(Math.PI * reach), out = hangAt(0.27), inn = hangAt(-0.27), Po = [px, PY, ZT + 0.06], Pi = [px, PY, ZT - 0.02];
+          const ho = R([lerp(out[0], Po[0], reach), lerp(out[1], Po[1], reach), lerp(out[2], Po[2], reach) + E('LPB', 0.14) * bump]), hi = R([lerp(inn[0], Pi[0], reach) + 0.06 * bump, lerp(inn[1], Pi[1], reach), lerp(inn[2], Pi[2], reach)]);
+          const k = { t: r3(t), ...lgB, relax: true, hip: R(b.hip), torso: r3(torso), foot: R(b.foot), plant: 'l', ballPin: { l: [r3(bp.l[0] - X0), bp.l[1], bp.l[2]] }, ankle: { l: R(b.ankle.l), r: R(b.ankle.r) }, kneePole: KP, toeOut: TO,
+            hand: { l: hi, r: ho }, elbow: { l: [1, 0.2, 0.3], r: R([lerp(1, 0.2, reach), lerp(0.2, 0, reach), lerp(0.15, 1, reach)]) }, kbSide: h < 0.5 ? 'l' : 'r', kbShift: { l: [0, 0, r3(0.04 * reach)], r: [0, 0, r3(-0.04 * reach)] }, kb: { l: [0, -1, 0], r: [0, -1, 0] } };
+          if (second) return k;
+          const mz = (v) => [v[0], v[1], -v[2]];   /* first half: the mirror image, left leg forward, right hand passes to the left */
+          return { ...k, plant: 'r', ballPin: { r: mz(k.ballPin.l) }, ankle: { l: mz(k.ankle.r), r: mz(k.ankle.l) }, foot: [k.foot[1], k.foot[0]], kneePole: { l: mz(KP.r), r: mz(KP.l) }, toeOut: [TO[1], TO[0]],
+            hand: { l: mz(k.hand.r), r: mz(k.hand.l) }, elbow: { l: k.elbow.r, r: k.elbow.l }, kbSide: h < 0.5 ? 'r' : 'l', kbShift: { l: [0, 0, r3(0.04 * reach)], r: [0, 0, r3(-0.04 * reach)] } }; }) }); }

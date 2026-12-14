@@ -1,0 +1,2408 @@
+{
+ "_about": "Per-exercise QA rules, read by qa2.py. support: 'none' turns the seat check off (body deliberately not sitting on the equipment), 'seat' forces it on. handle: sagittal (no inward tilt, default for neutral grips) | across (default for over/underhand) | vertical | level | any, checked over handle_u. checks: joint positions at a point in the rep, in metres, author frame (+x forward, +y up, +z the lifter's right); points are hand/wrist/elbow/shoulder/hip/knee/ankle with _l/_r, or without a side for the midpoint. seg + vert_max: a segment's angle from vertical. stopper: required rope stopper side (lint). Every rule names the review note it came from.",
+ "face-pull": {
+  "handle": "level",
+  "stopper": "out",
+  "why": "Alan 2026-12-02: rope ends face out, rope close to parallel to the floor in the fists"
+ },
+ "incline-hammer-curls": {
+  "handle": "sagittal",
+  "why": "Alan 2026-12-02: no inward pronation, dumbbell stays upright through the arc"
+ },
+ "cross-body-hammer-curl": {
+  "handle": "any",
+  "checks": [
+   {
+    "u": 0,
+    "a": "hand_r",
+    "axis": "z",
+    "max": 0.03,
+    "why": "Alan 2026-12-02: right dumbbell finishes at mid-chest or past it"
+   },
+   {
+    "u": 1,
+    "a": "hand_l",
+    "axis": "z",
+    "min": -0.03,
+    "why": "Alan 2026-12-02: left dumbbell finishes at mid-chest or past it"
+   }
+  ]
+ },
+ "dips-triceps-version": {
+  "checks": [
+   {
+    "u": 1,
+    "seg": [
+     "elbow_r",
+     "wrist_r"
+    ],
+    "vert_max": 15,
+    "why": "Alan 2026-12-02 reference: forearms vertical at the bottom"
+   },
+   {
+    "u": 0,
+    "a": "shoulder_r",
+    "b": "wrist_r",
+    "axis": "x",
+    "min": -0.05,
+    "max": 0.05,
+    "why": "Alan 2026-12-02 reference: arms straight over the hands at the top"
+   }
+  ]
+ },
+ "seated-bent-over-rear-delt-raise": {
+  "support": "seat",
+  "why": "Alan 2026-12-02: glutes planted on the bench edge, not floating in front of it"
+ },
+ "dumbbell-hip-thrust": {
+  "support": "none",
+  "why": "upper back on the bench, hips off it"
+ },
+ "barbell-hip-thrust": {
+  "support": "none",
+  "why": "upper back on the bench, hips off it"
+ },
+ "smith-machine-hip-thrust": {
+  "support": "none",
+  "why": "upper back on the bench, hips off it"
+ },
+ "one-arm-dumbbell-row": {
+  "support": "none",
+  "why": "knee and hand on the bench, standing on the other foot"
+ },
+ "hyperextensions-back-extensions": {
+  "support": "none",
+  "why": "thighs against an angled pad, no seat"
+ },
+ "side-laterals-to-front-raise": {
+  "handle": "level",
+  "handle_u": [
+   0.15,
+   0.85
+  ],
+  "why": "Alan's reference video 2026-12-02: dumbbells stay level (parallel to the floor) the whole time, turning 90 deg between front and side; front raise held a little outside straight-ahead so the female's dumbbells don't meet; jerk 8 allowed at the hang where the loop turns from front to side",
+  "allow": {
+   "jerk": 8
+  }
+ },
+ "alternating-deltoid-raise": {
+  "handle": "level",
+  "handle_u": [
+   0.15,
+   0.85
+  ],
+  "why": "Alan's reference video 2026-12-02: dumbbells stay level (parallel to the floor) the whole time, turning 90 deg between front and side; front raise held a little outside straight-ahead so the female's dumbbells don't meet; jerk 8 allowed at the hang where the loop turns from front to side",
+  "allow": {
+   "jerk": 8
+  }
+ },
+ "arnold-dumbbell-press": {
+  "handle": "any",
+  "checks": [
+   {
+    "u": 1,
+    "seg": [
+     "elbow_r",
+     "wrist_r"
+    ],
+    "vert_max": 25,
+    "why": "Alan's reference video: forearms roughly vertical at the bottom, dumbbells in front of the chin"
+   },
+   {
+    "u": 1,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "x",
+    "min": 0.12,
+    "why": "Alan's reference video: dumbbells in front of the face at the bottom, not against the chest"
+   }
+  ],
+  "why": "Alan's reference video 2026-12-02: palms face you at the bottom and turn forward as the dumbbells rise"
+ },
+ "reverse-machine-flyes": {
+  "checks": [
+   {
+    "u": 0,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "x",
+    "max": 0.12,
+    "why": "Alan's reference video: arms finish out to the sides, in line with the shoulders"
+   },
+   {
+    "u": 1,
+    "a": "wrist_r",
+    "axis": "z",
+    "max": 0.25,
+    "why": "Alan's reference video: handles start together in front of the chest"
+   }
+  ],
+  "why": "Alan's reference video 2026-12-02"
+ },
+ "standing-dumbbell-triceps-extension": {
+  "support": "none",
+  "why": "description: one dumbbell overhead in both hands, palms up under the top plate, lowered behind the head"
+ },
+ "leverage-chest-press": {
+  "checks": [
+   {
+    "u": 1,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": -0.2,
+    "max": 0.02,
+    "why": "description: handles near the bottom or middle of the pecs at the start"
+   },
+   {
+    "u": 0,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "x",
+    "min": 0.4,
+    "why": "Alan's reference video: arms nearly straight at the end of the press"
+   }
+  ],
+  "why": "Alan's reference video 2026-12-02"
+ },
+ "machine-lateral-raise": {
+  "handle": "any",
+  "checks": [
+   {
+    "u": 0,
+    "a": "elbow_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": -0.06,
+    "why": "description: raise until the upper arms are level with the shoulders"
+   },
+   {
+    "u": 0,
+    "seg": [
+     "elbow_r",
+     "wrist_r"
+    ],
+    "vert_max": 100,
+    "why": "Alan's reference video: forearms forward, elbows bent about 90 deg"
+   }
+  ],
+  "why": "Alan's reference video 2026-12-02"
+ },
+ "cable-rear-delt-fly": {
+  "checks": [
+   {
+    "u": 1,
+    "a": "wrist_r",
+    "axis": "z",
+    "max": 0.03,
+    "why": "Alan's reference video / description: hands start crossed in front"
+   },
+   {
+    "u": 0,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "z",
+    "min": 0.35,
+    "why": "Alan's reference video: arms finish wide out to the sides"
+   }
+  ],
+  "why": "Alan's reference video 2026-12-02 (bent over, low pulleys; the description says high pulleys, the video wins)"
+ },
+ "front-barbell-squat": {
+  "allow": {
+   "wrist": 110,
+   "equip_hard": 18
+  },
+  "checks": [
+   {
+    "u": 0,
+    "a": "elbow_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": -0.22,
+    "max": -0.09,
+    "why": "Alan 2026-12-02: upper arms forward and down about 35-45 deg"
+   },
+   {
+    "u": 0,
+    "a": "elbow_r",
+    "b": "shoulder_r",
+    "axis": "x",
+    "min": 0.14,
+    "why": "Alan 2026-12-02: elbows pointing forward"
+   },
+   {
+    "u": 0,
+    "seg": [
+     "elbow_r",
+     "wrist_r"
+    ],
+    "vert_max": 25,
+    "why": "Alan 2026-12-02: forearms upright, leaning back toward the shoulders 15-20 deg (less wrist bend)"
+   },
+   {
+    "u": 0,
+    "a": "elbow_r",
+    "b": "wrist_r",
+    "axis": "z",
+    "min": -0.04,
+    "max": 0.04,
+    "why": "Alan 2026-12-02: elbows under the hands seen from the front (no flare or tuck)"
+   }
+  ],
+  "why": "Alan 2026-12-02 (video + photos): clean-grip front rack with the upper arms forward and down at about 45 deg, forearms upright, wrists bent back so the fingers cup the bar; the bar rests on the front delts (up to 15 mm contact)"
+ },
+ "hack-squat": {
+  "support": "none",
+  "why": "Alan's reference video 2026-12-02: lying sled hack squat; the back pad rides with the body (carriage), checked by padside"
+ },
+ "superman": {
+  "checks": [
+   {
+    "u": 0,
+    "a": "wrist_r",
+    "axis": "y",
+    "min": 0.18,
+    "why": "Alan's reference GIF: arms lifted off the floor in the hold"
+   },
+   {
+    "u": 0,
+    "a": "ankle_r",
+    "axis": "y",
+    "min": 0.12,
+    "why": "description: legs raised off the floor together with the arms and chest"
+   }
+  ],
+  "why": "Alan's reference GIF 2026-12-02 (superman hold)"
+ },
+ "freehand-jump-squat": {
+  "allow": {
+   "slide": 40,
+   "floor": 25
+  },
+  "why": "Alan's reference video 2026-12-06: the feet leave the floor and land on the balls of the feet; toes point down in flight"
+ },
+ "mountain-climbers": {
+  "allow": {
+   "slide": 1000,
+   "floor": 60,
+   "jerk": 24
+  },
+  "why": "Catalog GIF 2026-12-06: one foot drives in while the other stays back on the toes (same toe contact as pushups, signed off at 55 mm); one loop holds two reps (left then right), so each knee drive gets half the samples of a normal rep and the second-difference jerk reads ~4x (about 3.5 mm per rep)",
+  "why_jerk": "two knee drives per loop; loop slowed 1.9 s -> 2.9 s (7 Dec), so a 24 mm per-1% step is ~0.43x the real-time jerk the old 16 mm allowed"
+ },
+ "power-clean": {
+  "allow": {
+   "limb_range": 6.5
+  },
+  "why": "Alan's reference video 2026-12-07: the front rack bends the wrists back hard and the hang straightens them, so forearm length reads 5-6% apart across the rep (the approved barbell deadlift alone is signed off at 5.3%)"
+ },
+ "decline-close-grip-bench-to-skull-crusher": {
+  "allow": {
+   "jerk": 10
+  },
+  "why": "Catalog GIF 2026-12-07: one loop holds two lifts (a close-grip press then a skull crusher, with the elbows changing role between them), so each gets half the samples of a normal rep and the second-difference jerk reads ~4x (about 2 mm per lift)"
+ },
+ "concentration-curls": {
+  "handle": "level",
+  "why_handle": "curls ~45 deg across toward the opposite shoulder (Alan 7 Dec), so the handle stays level but angled to the curl plane, not straight across",
+  "allow": {
+   "self": 12
+  },
+  "allow_why": "The working forearm braces against the inner thigh at the bottom."
+ },
+ "two-arm-kettlebell-row": {
+  "handle": "any",
+  "checks": [
+   {
+    "u": 0,
+    "a": "elbow_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": -0.08,
+    "why": "Batch 9 spec (exercise description, no reference GIF seen): top of the row: elbow driven up to about the height of the back"
+   },
+   {
+    "u": 0,
+    "a": "hand_r",
+    "b": "hip_r",
+    "axis": "y",
+    "min": -0.12,
+    "max": 0.1,
+    "why": "Batch 9 spec (exercise description, no reference GIF seen): top of the row: the bell is pulled to the stomach, beside the waist"
+   },
+   {
+    "u": 1,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "max": -0.4,
+    "why": "Batch 9 spec (exercise description, no reference GIF seen): bottom: arm hangs straight under the shoulder"
+   },
+   {
+    "u": 1,
+    "seg": [
+     "hip_r",
+     "shoulder_r"
+    ],
+    "vert_max": 70,
+    "why": "Batch 9 spec (exercise description, no reference GIF seen): bent over with a flat back, not past level"
+   }
+  ],
+  "why": "Batch 9: derived from bent-over-two-dumbbell-row"
+ },
+ "alternating-kettlebell-row": {
+  "handle": "any",
+  "checks": [
+   {
+    "u": 0.24,
+    "a": "elbow_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": -0.08,
+    "why": "Batch 9 spec (exercise description, no reference GIF seen): top of the row: elbow driven up to about the height of the back"
+   },
+   {
+    "u": 0.24,
+    "a": "hand_r",
+    "b": "hip_r",
+    "axis": "y",
+    "min": -0.12,
+    "max": 0.1,
+    "why": "Batch 9 spec (exercise description, no reference GIF seen): top of the row: the bell is pulled to the stomach, beside the waist"
+   },
+   {
+    "u": 0,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "max": -0.4,
+    "why": "Batch 9 spec (exercise description, no reference GIF seen): bottom: arm hangs straight under the shoulder"
+   },
+   {
+    "u": 0,
+    "seg": [
+     "hip_r",
+     "shoulder_r"
+    ],
+    "vert_max": 70,
+    "why": "Batch 9 spec (exercise description, no reference GIF seen): bent over with a flat back, not past level"
+   }
+  ],
+  "why": "Batch 9: derived from bent-over-two-dumbbell-row; right arm rows first (top at u0.2), both hang at u0"
+ },
+ "two-arm-kettlebell-military-press": {
+  "handle": "any",
+  "checks": [
+   {
+    "u": 0,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": 0.45,
+    "why": "Batch 9 spec (exercise description: \"clean two kettlebells to your shoulders\", no reference GIF seen): lockout: arm straight overhead"
+   },
+   {
+    "u": 0,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "x",
+    "min": -0.1,
+    "max": 0.1,
+    "why": "Batch 9 spec (exercise description: \"clean two kettlebells to your shoulders\", no reference GIF seen): lockout: bell stacked over the shoulder, not out in front"
+   },
+   {
+    "u": 1,
+    "a": "elbow_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "max": -0.09,
+    "why": "Batch 9 spec (exercise description: \"clean two kettlebells to your shoulders\", no reference GIF seen): rack: elbow down under the bell, not flared out at shoulder height"
+   },
+   {
+    "u": 1,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "z",
+    "max": 0.12,
+    "why": "Batch 9 spec (exercise description: \"clean two kettlebells to your shoulders\", no reference GIF seen): rack: fist in front of the shoulder, not out wide"
+   },
+   {
+    "u": 1,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": 0.0,
+    "max": 0.3,
+    "why": "Batch 9 spec (exercise description: \"clean two kettlebells to your shoulders\", no reference GIF seen): rack: bell at the shoulder"
+   },
+   {
+    "u": 1,
+    "seg": [
+     "elbow_r",
+     "wrist_r"
+    ],
+    "vert_max": 30,
+    "why": "Batch 9 spec (exercise description: \"clean two kettlebells to your shoulders\", no reference GIF seen): rack: forearm close to upright"
+   }
+  ],
+  "why": "Batch 9: rack from the approved hang clean, lockout from the standing dumbbell press"
+ },
+ "kettlebell-seesaw-press": {
+  "handle": "any",
+  "checks": [
+   {
+    "u": 0,
+    "a": "elbow_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "max": -0.09,
+    "why": "Spec from the reference GIF (9 Dec): start: both bells racked, elbows down"
+   },
+   {
+    "u": 0,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": 0.0,
+    "max": 0.3,
+    "why": "Spec from the reference GIF (9 Dec): start: bell at the shoulder"
+   },
+   {
+    "u": 0.24,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": 0.45,
+    "why": "Spec from the reference GIF (9 Dec): right arm locked out overhead"
+   },
+   {
+    "u": 0.24,
+    "a": "wrist_l",
+    "b": "shoulder_l",
+    "axis": "y",
+    "min": 0.0,
+    "max": 0.3,
+    "why": "Spec from the reference GIF (9 Dec): the other bell waits in the rack while one arm presses"
+   },
+   {
+    "u": 0.74,
+    "a": "wrist_l",
+    "b": "shoulder_l",
+    "axis": "y",
+    "min": 0.45,
+    "why": "Spec from the reference GIF (9 Dec): left arm locked out overhead"
+   },
+   {
+    "u": 0.74,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": 0.0,
+    "max": 0.3,
+    "why": "Spec from the reference GIF (9 Dec): the other bell waits in the rack while one arm presses"
+   }
+  ],
+  "why": "One arm presses at a time, the other stays racked (reference GIF)"
+ },
+ "alternating-kettlebell-press": {
+  "handle": "any",
+  "checks": [
+   {
+    "u": 0.24,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": 0.45,
+    "why": "Batch 9 spec (exercise description: \"clean two kettlebells to your shoulders\", no reference GIF seen): lockout: arm straight overhead"
+   },
+   {
+    "u": 0.24,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "x",
+    "min": -0.1,
+    "max": 0.1,
+    "why": "Batch 9 spec (exercise description: \"clean two kettlebells to your shoulders\", no reference GIF seen): lockout: bell stacked over the shoulder, not out in front"
+   },
+   {
+    "u": 0,
+    "a": "elbow_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "max": -0.09,
+    "why": "Batch 9 spec (exercise description: \"clean two kettlebells to your shoulders\", no reference GIF seen): rack: elbow down under the bell, not flared out at shoulder height"
+   },
+   {
+    "u": 0,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "z",
+    "max": 0.12,
+    "why": "Batch 9 spec (exercise description: \"clean two kettlebells to your shoulders\", no reference GIF seen): rack: fist in front of the shoulder, not out wide"
+   },
+   {
+    "u": 0,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": 0.0,
+    "max": 0.3,
+    "why": "Batch 9 spec (exercise description: \"clean two kettlebells to your shoulders\", no reference GIF seen): rack: bell at the shoulder"
+   },
+   {
+    "u": 0,
+    "seg": [
+     "elbow_r",
+     "wrist_r"
+    ],
+    "vert_max": 30,
+    "why": "Batch 9 spec (exercise description: \"clean two kettlebells to your shoulders\", no reference GIF seen): rack: forearm close to upright"
+   }
+  ],
+  "why": "Batch 9: right arm presses first (lockout at u0.25), both at the shoulders at u0"
+ },
+ "alternating-floor-press": {
+  "handle": "any",
+  "checks": [
+   {
+    "u": 0,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "x",
+    "min": -0.1,
+    "max": 0.1,
+    "why": "Batch 9 spec (exercise description, no reference GIF seen): top: bell held straight above the shoulder"
+   },
+   {
+    "u": 0,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": 0.4,
+    "why": "Batch 9 spec (exercise description, no reference GIF seen): top: arm locked out"
+   },
+   {
+    "u": 0.24,
+    "a": "elbow_r",
+    "axis": "y",
+    "max": 0.1,
+    "why": "Batch 9 spec (exercise description, no reference GIF seen): bottom: upper arm comes down to rest on the floor"
+   },
+   {
+    "u": 0.24,
+    "seg": [
+     "elbow_r",
+     "wrist_r"
+    ],
+    "vert_max": 20,
+    "why": "Batch 9 spec (exercise description, no reference GIF seen): bottom: forearm stays upright"
+   },
+   {
+    "u": 0,
+    "seg": [
+     "hip_r",
+     "knee_r"
+    ],
+    "vert_min": 78,
+    "why": "Spec from the reference GIF (9 Dec): legs straight on the floor"
+   },
+   {
+    "u": 0,
+    "seg": [
+     "knee_r",
+     "ankle_r"
+    ],
+    "vert_min": 78,
+    "why": "Spec from the reference GIF (9 Dec): legs straight on the floor"
+   }
+  ],
+  "why": "Batch 9: both bells held up at u0; right arm lowers first (bottom at u0.25)"
+ },
+ "front-squats-with-two-kettlebells": {
+  "handle": "any",
+  "checks": [
+   {
+    "u": 0,
+    "a": "elbow_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "max": -0.09,
+    "why": "Batch 10 spec (reference GIF): rack: elbow down under the bell"
+   },
+   {
+    "u": 0,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "z",
+    "max": 0.12,
+    "why": "Batch 10 spec (reference GIF): rack: fist in front of the shoulder, not out wide"
+   },
+   {
+    "u": 0,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": 0.0,
+    "max": 0.3,
+    "why": "Batch 10 spec (reference GIF): rack: bell at the shoulder"
+   },
+   {
+    "u": 1,
+    "a": "elbow_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "max": -0.09,
+    "why": "Batch 10 spec (reference GIF): rack: elbow down under the bell"
+   },
+   {
+    "u": 1,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "z",
+    "max": 0.12,
+    "why": "Batch 10 spec (reference GIF): rack: fist in front of the shoulder, not out wide"
+   },
+   {
+    "u": 1,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": 0.0,
+    "max": 0.3,
+    "why": "Batch 10 spec (reference GIF): rack: bell at the shoulder"
+   },
+   {
+    "u": 1,
+    "seg": [
+     "hip_r",
+     "knee_r"
+    ],
+    "vert_min": 65,
+    "why": "Batch 10 spec (reference GIF): bottom: thighs down near level with the floor, the approved front squat depth"
+   },
+   {
+    "u": 1,
+    "seg": [
+     "hip_r",
+     "shoulder_r"
+    ],
+    "vert_max": 35,
+    "why": "Batch 10 spec (reference GIF): bottom: chest up, torso close to upright"
+   },
+   {
+    "u": 0,
+    "seg": [
+     "hip_r",
+     "knee_r"
+    ],
+    "vert_max": 14,
+    "why": "Batch 10 spec (reference GIF): top: standing tall"
+   }
+  ],
+  "why": "Batch 10: legs from front-barbell-squat, rack from the kettlebell presses"
+ },
+ "kettlebell-thruster": {
+  "handle": "any",
+  "checks": [
+   {
+    "u": 0,
+    "a": "elbow_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "max": -0.09,
+    "why": "Batch 10 spec (reference GIF): rack: elbow down under the bell"
+   },
+   {
+    "u": 0,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "z",
+    "max": 0.12,
+    "why": "Batch 10 spec (reference GIF): rack: fist in front of the shoulder, not out wide"
+   },
+   {
+    "u": 0,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": 0.0,
+    "max": 0.3,
+    "why": "Batch 10 spec (reference GIF): rack: bell at the shoulder"
+   },
+   {
+    "u": 0.3,
+    "a": "elbow_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "max": -0.09,
+    "why": "Batch 10 spec (reference GIF): rack: elbow down under the bell"
+   },
+   {
+    "u": 0.3,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "z",
+    "max": 0.12,
+    "why": "Batch 10 spec (reference GIF): rack: fist in front of the shoulder, not out wide"
+   },
+   {
+    "u": 0.3,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": 0.0,
+    "max": 0.3,
+    "why": "Batch 10 spec (reference GIF): rack: bell at the shoulder"
+   },
+   {
+    "u": 0.3,
+    "seg": [
+     "hip_r",
+     "knee_r"
+    ],
+    "vert_min": 65,
+    "why": "Batch 10 spec (reference GIF): bottom: thighs down near level with the floor, the approved front squat depth"
+   },
+   {
+    "u": 0.3,
+    "seg": [
+     "hip_r",
+     "shoulder_r"
+    ],
+    "vert_max": 35,
+    "why": "Batch 10 spec (reference GIF): bottom: chest up, torso close to upright"
+   },
+   {
+    "u": 0.73,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": 0.42,
+    "why": "Batch 10 spec (reference GIF): lockout: arm straight overhead"
+   },
+   {
+    "u": 0.73,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "x",
+    "min": -0.1,
+    "max": 0.1,
+    "why": "Batch 10 spec (reference GIF): lockout: bell stacked over the shoulder"
+   },
+   {
+    "u": 0.73,
+    "seg": [
+     "hip_r",
+     "knee_r"
+    ],
+    "vert_max": 14,
+    "why": "Batch 10 spec (reference GIF): lockout: standing tall, legs straight"
+   }
+  ],
+  "why": "Batch 10: full squat with the bells racked (bottom at u0.32), then stand and press in one motion (lockout at u0.72)"
+ },
+ "double-kettlebell-push-press": {
+  "handle": "any",
+  "checks": [
+   {
+    "u": 0,
+    "a": "elbow_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "max": -0.09,
+    "why": "Batch 10 spec (reference GIF): rack: elbow down under the bell"
+   },
+   {
+    "u": 0,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "z",
+    "max": 0.12,
+    "why": "Batch 10 spec (reference GIF): rack: fist in front of the shoulder, not out wide"
+   },
+   {
+    "u": 0,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": 0.0,
+    "max": 0.3,
+    "why": "Batch 10 spec (reference GIF): rack: bell at the shoulder"
+   },
+   {
+    "u": 0.2,
+    "a": "elbow_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "max": -0.09,
+    "why": "Batch 10 spec (reference GIF): rack: elbow down under the bell"
+   },
+   {
+    "u": 0.2,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "z",
+    "max": 0.12,
+    "why": "Batch 10 spec (reference GIF): rack: fist in front of the shoulder, not out wide"
+   },
+   {
+    "u": 0.2,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": 0.0,
+    "max": 0.3,
+    "why": "Batch 10 spec (reference GIF): rack: bell at the shoulder"
+   },
+   {
+    "u": 0.2,
+    "seg": [
+     "hip_r",
+     "knee_r"
+    ],
+    "vert_min": 28,
+    "vert_max": 60,
+    "why": "Batch 10 spec (Alan 9 Dec): dip: a real quarter squat to drive from, not a full squat"
+   },
+   {
+    "u": 0.48,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": 0.42,
+    "why": "Batch 10 spec (reference GIF): lockout: arm straight overhead"
+   },
+   {
+    "u": 0.48,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "x",
+    "min": -0.1,
+    "max": 0.1,
+    "why": "Batch 10 spec (reference GIF): lockout: bell stacked over the shoulder"
+   },
+   {
+    "u": 0.48,
+    "seg": [
+     "hip_r",
+     "knee_r"
+    ],
+    "vert_max": 14,
+    "why": "Batch 10 spec (reference GIF): lockout: standing tall, legs straight"
+   }
+  ],
+  "why": "Batch 10: short dip (u0.14), drive and press (lockout at u0.47)",
+  "allow": {
+   "jerk": 12
+  },
+  "allow_why": "Alan 9 Dec: the leg drive is a near jump (heels leave the floor), so it is faster than the house smoothness limit allows"
+ },
+ "one-arm-kettlebell-push-press": {
+  "handle": "any",
+  "checks": [
+   {
+    "u": 0,
+    "a": "elbow_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "max": -0.09,
+    "why": "Batch 11 spec (reference GIF): rack: elbow down under the bell"
+   },
+   {
+    "u": 0,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "z",
+    "max": 0.12,
+    "why": "Batch 11 spec (reference GIF): rack: fist in front of the shoulder, not out wide"
+   },
+   {
+    "u": 0,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": 0.0,
+    "max": 0.3,
+    "why": "Batch 11 spec (reference GIF): rack: bell at the shoulder"
+   },
+   {
+    "u": 0.2,
+    "a": "elbow_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "max": -0.09,
+    "why": "Batch 11 spec (reference GIF): rack: elbow down under the bell"
+   },
+   {
+    "u": 0.2,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "z",
+    "max": 0.12,
+    "why": "Batch 11 spec (reference GIF): rack: fist in front of the shoulder, not out wide"
+   },
+   {
+    "u": 0.2,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": 0.0,
+    "max": 0.3,
+    "why": "Batch 11 spec (reference GIF): rack: bell at the shoulder"
+   },
+   {
+    "u": 0.2,
+    "seg": [
+     "hip_r",
+     "knee_r"
+    ],
+    "vert_min": 28,
+    "vert_max": 60,
+    "why": "Batch 11 spec (Alan 9 Dec): dip: a real quarter squat to drive from, not a full squat"
+   },
+   {
+    "u": 0.48,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": 0.42,
+    "why": "Batch 11 spec (reference GIF): lockout: arm straight overhead"
+   },
+   {
+    "u": 0.48,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "x",
+    "min": -0.1,
+    "max": 0.1,
+    "why": "Batch 11 spec (reference GIF): lockout: bell stacked over the shoulder"
+   },
+   {
+    "u": 0.48,
+    "seg": [
+     "hip_r",
+     "knee_r"
+    ],
+    "vert_max": 14,
+    "why": "Batch 11 spec (reference GIF): lockout: standing tall, legs straight"
+   }
+  ],
+  "why": "Batch 11: short dip (u0.14), drive and press (lockout at u0.47)",
+  "allow": {
+   "jerk": 12
+  },
+  "allow_why": "Alan 9 Dec: the leg drive is a near jump (heels leave the floor), so it is faster than the house smoothness limit allows"
+ },
+ "one-arm-kettlebell-military-press-to-the-side": {
+  "handle": "any",
+  "checks": [
+   {
+    "u": 0,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": 0.45,
+    "why": "Batch 9 spec (exercise description: \"clean two kettlebells to your shoulders\", no reference GIF seen): lockout: arm straight overhead"
+   },
+   {
+    "u": 0,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "x",
+    "min": -0.1,
+    "max": 0.1,
+    "why": "Batch 9 spec (exercise description: \"clean two kettlebells to your shoulders\", no reference GIF seen): lockout: bell stacked over the shoulder, not out in front"
+   },
+   {
+    "u": 1,
+    "a": "elbow_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "max": -0.09,
+    "why": "Batch 9 spec (exercise description: \"clean two kettlebells to your shoulders\", no reference GIF seen): rack: elbow down under the bell, not flared out at shoulder height"
+   },
+   {
+    "u": 1,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "z",
+    "max": 0.12,
+    "why": "Batch 9 spec (exercise description: \"clean two kettlebells to your shoulders\", no reference GIF seen): rack: fist in front of the shoulder, not out wide"
+   },
+   {
+    "u": 1,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": 0.0,
+    "max": 0.3,
+    "why": "Batch 9 spec (exercise description: \"clean two kettlebells to your shoulders\", no reference GIF seen): rack: bell at the shoulder"
+   },
+   {
+    "u": 1,
+    "seg": [
+     "elbow_r",
+     "wrist_r"
+    ],
+    "vert_max": 30,
+    "why": "Batch 9 spec (exercise description: \"clean two kettlebells to your shoulders\", no reference GIF seen): rack: forearm close to upright"
+   }
+  ],
+  "why": "Batch 9: rack from the approved hang clean, lockout from the standing dumbbell press"
+ },
+ "one-arm-kettlebell-jerk": {
+  "handle": "any",
+  "allow": {
+   "jerk": 12,
+   "equip_hand": 6.5
+  },
+  "allow_why": "explosive leg drive and drop under the bell; the fist sits 5.4 mm into the handle at the catch on the male body (limit 5), where the torso leans under the locked arm",
+  "checks": [
+   {
+    "u": 0,
+    "a": "elbow_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "max": -0.09,
+    "why": "Batch 11 spec (reference GIF): rack: elbow down under the bell"
+   },
+   {
+    "u": 0,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": 0.0,
+    "max": 0.3,
+    "why": "Batch 11 spec (reference GIF): rack: bell at the shoulder"
+   },
+   {
+    "u": 0.13,
+    "seg": [
+     "hip_r",
+     "knee_r"
+    ],
+    "vert_min": 22,
+    "vert_max": 55,
+    "why": "Batch 11 spec (reference GIF): first dip: a short knee bend"
+   },
+   {
+    "u": 0.4,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": 0.42,
+    "why": "Batch 11 spec (reference GIF): catch: arm locked out overhead"
+   },
+   {
+    "u": 0.4,
+    "seg": [
+     "hip_r",
+     "knee_r"
+    ],
+    "vert_min": 25,
+    "vert_max": 60,
+    "why": "Batch 11 spec (reference GIF): catch: knees bent under the locked-out bell"
+   },
+   {
+    "u": 0.63,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": 0.42,
+    "why": "Batch 11 spec (reference GIF): finish: standing tall with the bell overhead"
+   },
+   {
+    "u": 0.63,
+    "seg": [
+     "hip_r",
+     "knee_r"
+    ],
+    "vert_max": 14,
+    "why": "Batch 11 spec (reference GIF): finish: legs straight"
+   }
+  ],
+  "why": "Batch 11: rack, dip, drive, drop under into a second dip with the arm locked, stand, lower"
+ },
+ "one-arm-kettlebell-floor-press": {
+  "handle": "any",
+  "checks": [
+   {
+    "u": 0,
+    "seg": [
+     "hip_r",
+     "knee_r"
+    ],
+    "vert_min": 78,
+    "why": "Batch 12 spec (reference GIF): legs straight on the floor"
+   },
+   {
+    "u": 0,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": 0.4,
+    "why": "Batch 12 spec (reference GIF): top: arm straight up"
+   },
+   {
+    "u": 1,
+    "a": "elbow_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "max": 0.03,
+    "why": "Batch 12 spec (reference GIF): bottom: upper arm down on the floor"
+   },
+   {
+    "u": 0,
+    "a": "wrist_l",
+    "b": "shoulder_l",
+    "axis": "y",
+    "max": 0.0,
+    "why": "Batch 12 spec (reference GIF): free arm rests on the floor"
+   }
+  ],
+  "why": "Batch 12: one-arm floor press"
+ },
+ "one-arm-kettlebell-row": {
+  "handle": "any",
+  "checks": [
+   {
+    "u": 0,
+    "seg": [
+     "hip_r",
+     "shoulder_r"
+    ],
+    "vert_min": 40,
+    "vert_max": 75,
+    "why": "Batch 12 spec (reference GIF): torso hinged forward"
+   },
+   {
+    "u": 0,
+    "a": "ankle_l",
+    "b": "ankle_r",
+    "axis": "x",
+    "min": 0.35,
+    "why": "Batch 12 spec (reference GIF): staggered stance, left foot forward"
+   },
+   {
+    "u": 0,
+    "a": "elbow_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": -0.06,
+    "why": "Batch 12 spec (reference GIF): top: bell pulled to the hip, elbow high"
+   },
+   {
+    "u": 1,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "max": -0.4,
+    "why": "Batch 12 spec (reference GIF): bottom: arm hangs straight"
+   }
+  ],
+  "why": "Batch 12: one-arm row, staggered stance, free forearm on the front thigh"
+ },
+ "kettlebell-hang-clean": {
+  "handle": "any",
+  "allow": {
+   "jerk": 26
+  },
+  "allow_why": "Alan 9 Dec: the bells are yanked to the rack in about half a second, so the swinging bell moves faster than the house smoothness limit",
+  "checks": [
+   {
+    "u": 0,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "max": -0.38,
+    "why": "Batch 12 spec (reference GIF): hang: bell hangs from a straight arm"
+   },
+   {
+    "u": 0.16,
+    "seg": [
+     "hip_r",
+     "knee_r"
+    ],
+    "vert_min": 15,
+    "vert_max": 60,
+    "why": "Batch 12 spec (reference GIF): dip: knees bend to load the legs"
+   },
+   {
+    "u": 0.45,
+    "a": "elbow_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "max": -0.09,
+    "why": "Batch 12 spec (reference GIF): rack: elbow down under the bell"
+   },
+   {
+    "u": 0.45,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": 0.0,
+    "max": 0.3,
+    "why": "Batch 12 spec (reference GIF): rack: bell at the shoulder"
+   },
+   {
+    "u": 0.45,
+    "seg": [
+     "hip_r",
+     "knee_r"
+    ],
+    "vert_max": 22,
+    "why": "Batch 12 spec (reference GIF): rack: standing tall"
+   }
+  ],
+  "why": "Batch 12: one bell, hang, dip, clean to the rack, lower"
+ },
+ "two-arm-kettlebell-clean": {
+  "handle": "any",
+  "allow": {
+   "jerk": 26
+  },
+  "allow_why": "Alan 9 Dec: the bells are yanked to the rack in about half a second, so the swinging bell moves faster than the house smoothness limit",
+  "checks": [
+   {
+    "u": 0,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "max": -0.38,
+    "why": "Batch 12 spec (reference GIF): hang: bell hangs from a straight arm"
+   },
+   {
+    "u": 0.16,
+    "seg": [
+     "hip_r",
+     "knee_r"
+    ],
+    "vert_min": 15,
+    "vert_max": 60,
+    "why": "Batch 12 spec (reference GIF): dip: knees bend to load the legs"
+   },
+   {
+    "u": 0.45,
+    "a": "elbow_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "max": -0.09,
+    "why": "Batch 12 spec (reference GIF): rack: elbow down under the bell"
+   },
+   {
+    "u": 0.45,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": 0.0,
+    "max": 0.3,
+    "why": "Batch 12 spec (reference GIF): rack: bell at the shoulder"
+   },
+   {
+    "u": 0.45,
+    "seg": [
+     "hip_r",
+     "knee_r"
+    ],
+    "vert_max": 22,
+    "why": "Batch 12 spec (reference GIF): rack: standing tall"
+   }
+  ],
+  "why": "Batch 12: two bells cleaned together"
+ },
+ "alternating-hang-clean": {
+  "handle": "any",
+  "allow": {
+   "jerk": 26
+  },
+  "allow_why": "Alan 9 Dec: the bells are yanked to the rack in about half a second, so the swinging bell moves faster than the house smoothness limit",
+  "checks": [
+   {
+    "u": 0,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "max": -0.38,
+    "why": "Batch 12 spec (reference GIF): hang: bell hangs from a straight arm"
+   },
+   {
+    "u": 0.08,
+    "seg": [
+     "hip_r",
+     "knee_r"
+    ],
+    "vert_min": 15,
+    "vert_max": 60,
+    "why": "Batch 12 spec (reference GIF): dip: knees bend to load the legs"
+   },
+   {
+    "u": 0.225,
+    "a": "elbow_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "max": -0.09,
+    "why": "Batch 12 spec (reference GIF): rack: elbow down under the bell"
+   },
+   {
+    "u": 0.225,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": 0.0,
+    "max": 0.3,
+    "why": "Batch 12 spec (reference GIF): rack: bell at the shoulder"
+   },
+   {
+    "u": 0.225,
+    "seg": [
+     "hip_r",
+     "knee_r"
+    ],
+    "vert_max": 22,
+    "why": "Batch 12 spec (reference GIF): rack: standing tall"
+   }
+  ],
+  "why": "Batch 12 rebuild: right arm cleans in the first half, left in the second"
+ },
+ "double-kettlebell-alternating-hang-clean": {
+  "handle": "any",
+  "allow": {
+   "jerk": 26
+  },
+  "allow_why": "Alan 9 Dec: the bells are yanked to the rack in about half a second, so the swinging bell moves faster than the house smoothness limit",
+  "checks": [
+   {
+    "u": 0,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "max": -0.38,
+    "why": "Batch 12 spec (reference GIF): hang: bell hangs from a straight arm"
+   },
+   {
+    "u": 0.08,
+    "seg": [
+     "hip_r",
+     "knee_r"
+    ],
+    "vert_min": 15,
+    "vert_max": 60,
+    "why": "Batch 12 spec (reference GIF): dip: knees bend to load the legs"
+   },
+   {
+    "u": 0.225,
+    "a": "elbow_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "max": -0.09,
+    "why": "Batch 12 spec (reference GIF): rack: elbow down under the bell"
+   },
+   {
+    "u": 0.225,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": 0.0,
+    "max": 0.3,
+    "why": "Batch 12 spec (reference GIF): rack: bell at the shoulder"
+   },
+   {
+    "u": 0.225,
+    "seg": [
+     "hip_r",
+     "knee_r"
+    ],
+    "vert_max": 22,
+    "why": "Batch 12 spec (reference GIF): rack: standing tall"
+   }
+  ],
+  "why": "Batch 12 rebuild: right arm cleans in the first half, left in the second"
+ },
+ "one-arm-kettlebell-snatch": {
+  "handle": "any",
+  "allow": {
+   "jerk": 26
+  },
+  "allow_why": "the bell is yanked from the hang to overhead in one pull",
+  "checks": [
+   {
+    "u": 0,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "max": -0.38,
+    "why": "Batch 13 spec (reference GIF): hang: bell hangs from a straight arm"
+   },
+   {
+    "u": 0.16,
+    "seg": [
+     "hip_r",
+     "knee_r"
+    ],
+    "vert_min": 15,
+    "vert_max": 60,
+    "why": "Batch 13 spec (reference GIF): dip: knees bend to load the legs"
+   },
+   {
+    "u": 0.48,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": 0.42,
+    "why": "Batch 13 spec (reference GIF): arm locked out overhead"
+   },
+   {
+    "u": 0.48,
+    "seg": [
+     "hip_r",
+     "knee_r"
+    ],
+    "vert_max": 22,
+    "why": "Batch 13 spec (reference GIF): overhead: standing tall"
+   }
+  ],
+  "why": "Batch 13: snatch"
+ },
+ "double-kettlebell-snatch": {
+  "handle": "any",
+  "allow": {
+   "jerk": 26
+  },
+  "allow_why": "the bell is yanked from the hang to overhead in one pull",
+  "checks": [
+   {
+    "u": 0,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "max": -0.38,
+    "why": "Batch 13 spec (reference GIF): hang: bell hangs from a straight arm"
+   },
+   {
+    "u": 0.16,
+    "seg": [
+     "hip_r",
+     "knee_r"
+    ],
+    "vert_min": 15,
+    "vert_max": 60,
+    "why": "Batch 13 spec (reference GIF): dip: knees bend to load the legs"
+   },
+   {
+    "u": 0.48,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": 0.42,
+    "why": "Batch 13 spec (reference GIF): arm locked out overhead"
+   },
+   {
+    "u": 0.48,
+    "seg": [
+     "hip_r",
+     "knee_r"
+    ],
+    "vert_max": 22,
+    "why": "Batch 13 spec (reference GIF): overhead: standing tall"
+   }
+  ],
+  "why": "Batch 13: snatch"
+ },
+ "one-arm-kettlebell-clean-and-jerk": {
+  "handle": "any",
+  "allow": {
+   "jerk": 26
+  },
+  "allow_why": "explosive clean and jerk",
+  "checks": [
+   {
+    "u": 0,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "max": -0.38,
+    "why": "Batch 13 spec (reference GIF): hang: bell hangs from a straight arm"
+   },
+   {
+    "u": 0.25,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": 0.0,
+    "max": 0.3,
+    "why": "Batch 13 spec (reference GIF): rack after the clean"
+   },
+   {
+    "u": 0.25,
+    "a": "elbow_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "max": -0.09,
+    "why": "Batch 13 spec (reference GIF): rack: elbow down"
+   },
+   {
+    "u": 0.53,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": 0.42,
+    "why": "Batch 13 spec (reference GIF): arm locked out overhead"
+   },
+   {
+    "u": 0.53,
+    "seg": [
+     "hip_r",
+     "knee_r"
+    ],
+    "vert_min": 15,
+    "why": "Batch 13 spec (reference GIF): catch: knees bent under the locked arm"
+   },
+   {
+    "u": 0.69,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": 0.42,
+    "why": "Batch 13 spec (reference GIF): arm locked out overhead"
+   }
+  ],
+  "why": "Batch 13: clean, pause in the rack, jerk"
+ },
+ "kettlebell-arnold-press": {
+  "handle": "any",
+  "checks": [
+   {
+    "u": 0,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": 0.45,
+    "why": "Batch 14 spec (reference GIF): top: arm locked out overhead"
+   },
+   {
+    "u": 1,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "z",
+    "max": -0.05,
+    "why": "Batch 14 spec (reference GIF): bottom: fist in front of the chin, inside the shoulder"
+   },
+   {
+    "u": 1,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": -0.05,
+    "max": 0.25,
+    "why": "Batch 14 spec (reference GIF): bottom: fist at chin height"
+   }
+  ],
+  "why": "Batch 14: Arnold press, one bell"
+ },
+ "kettlebell-seated-press": {
+  "handle": "any",
+  "checks": [
+   {
+    "u": 0,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": 0.45,
+    "why": "Batch 14 spec (reference GIF): top: arm locked out overhead"
+   },
+   {
+    "u": 1,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": 0.0,
+    "max": 0.3,
+    "why": "Batch 14 spec (reference GIF): bottom: bell at the shoulder"
+   },
+   {
+    "u": 0,
+    "seg": [
+     "hip_r",
+     "shoulder_r"
+    ],
+    "vert_max": 10,
+    "why": "Batch 14 spec (reference GIF): sitting upright"
+   },
+   {
+    "u": 0,
+    "seg": [
+     "hip_r",
+     "knee_r"
+    ],
+    "vert_min": 72,
+    "why": "Batch 14 spec (reference GIF): legs out flat on the floor"
+   },
+   {
+    "u": 0,
+    "a": "ankle_r",
+    "b": "ankle_l",
+    "axis": "z",
+    "min": 0.8,
+    "why": "Batch 14 spec (reference GIF): legs wide apart"
+   }
+  ],
+  "why": "Batch 14: seated press on the floor, straddle"
+ },
+ "double-kettlebell-jerk": {
+  "handle": "any",
+  "why": "Batch 14 (GIF from Alan 10 Dec): palms-in rack, dip, jump, split with the left foot forward and the right back, arms locked on landing, stand, lower",
+  "checks": [
+   {
+    "u": 0,
+    "a": "elbow_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "why": "Batch 14 spec (reference GIF): rack: elbow down under the bell",
+    "max": -0.09
+   },
+   {
+    "u": 0,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "why": "Batch 14 spec (reference GIF): rack: bell at the shoulder",
+    "min": 0.0,
+    "max": 0.3
+   },
+   {
+    "u": 0.32,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "why": "Batch 14 spec (reference GIF): catch: arms locked out overhead",
+    "min": 0.42
+   },
+   {
+    "u": 0.32,
+    "a": "ankle_l",
+    "b": "ankle_r",
+    "axis": "x",
+    "why": "Batch 14 spec (reference GIF): catch: a real split, one foot well in front of the other",
+    "min": 0.45
+   },
+   {
+    "u": 0.32,
+    "seg": [
+     "hip_l",
+     "knee_l"
+    ],
+    "why": "Batch 14 spec (reference GIF): catch: front thigh well bent",
+    "vert_min": 35
+   },
+   {
+    "u": 0.62,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "why": "Batch 14 spec (reference GIF): finish: standing with the bells overhead",
+    "min": 0.42
+   },
+   {
+    "u": 0.62,
+    "seg": [
+     "hip_r",
+     "knee_r"
+    ],
+    "why": "Batch 14 spec (reference GIF): finish: standing tall",
+    "vert_max": 15
+   }
+  ],
+  "allow": {
+   "jerk": 60
+  },
+  "allow_why": "a jump split: the feet travel about 0.45 m each way in the 0.4 s the body is in the air, far faster than the house smoothness limit (Alan 10 Dec: a real jump, no floating)"
+ },
+ "bottoms-up-clean-from-the-hang-position": {
+  "handle": "any",
+  "why": "Batch 14: swing clean from the hang to bottoms-up",
+  "allow": {
+   "jerk": 20
+  },
+  "allow_why": "the bell is swung up fast off the hip drive, as in the cleans (Alan 9 Dec: yanked, not lifted)",
+  "checks": [
+   {
+    "u": 0,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "max": -0.38,
+    "why": "Batch 14 spec (reference video from Alan 10 Dec): hang: bell hangs from a straight arm"
+   },
+   {
+    "u": 0.21,
+    "seg": [
+     "hip_r",
+     "shoulder_r"
+    ],
+    "vert_min": 35,
+    "why": "Batch 14 spec (reference video from Alan 10 Dec): backswing: hips hinged, torso well forward"
+   },
+   {
+    "u": 0.21,
+    "a": "wrist_r",
+    "b": "hip_r",
+    "axis": "x",
+    "max": 0.18,
+    "why": "Batch 14 spec (reference video from Alan 10 Dec): backswing: bell hiked back under the hips, between the legs"
+   },
+   {
+    "u": 0.5,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": -0.02,
+    "max": 0.3,
+    "why": "Batch 14 spec (reference video from Alan 10 Dec): top: fist in front of the shoulder at about chin height"
+   },
+   {
+    "u": 0.5,
+    "a": "elbow_r",
+    "b": "wrist_r",
+    "axis": "y",
+    "max": -0.15,
+    "why": "Batch 14 spec (reference video from Alan 10 Dec): top: forearm upright under the bell"
+   },
+   {
+    "u": 0.5,
+    "seg": [
+     "hip_r",
+     "shoulder_r"
+    ],
+    "vert_max": 12,
+    "why": "Batch 14 spec (reference video from Alan 10 Dec): top: standing tall"
+   }
+  ]
+ },
+ "kettlebell-sumo-high-pull": {
+  "handle": "any",
+  "why": "Batch 14: wide squat, stand and pull the bell to the chin",
+  "checks": [
+   {
+    "u": 0,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "why": "Batch 14 spec (reference GIF): top: hands at about shoulder height",
+    "min": -0.12
+   },
+   {
+    "u": 0,
+    "a": "elbow_r",
+    "b": "wrist_r",
+    "axis": "y",
+    "why": "Batch 14 spec (reference GIF): top: elbows about level with the hands or higher",
+    "min": -0.06
+   },
+   {
+    "u": 0,
+    "seg": [
+     "hip_r",
+     "knee_r"
+    ],
+    "why": "Batch 14 spec (reference GIF): top: standing tall (the wide stance alone puts the thigh about 20 degrees off vertical)",
+    "vert_max": 24
+   },
+   {
+    "u": 1,
+    "seg": [
+     "hip_r",
+     "knee_r"
+    ],
+    "why": "Batch 14 spec (reference GIF): bottom: thighs well bent",
+    "vert_min": 45
+   },
+   {
+    "u": 1,
+    "a": "ankle_r",
+    "b": "ankle_l",
+    "axis": "z",
+    "why": "Batch 14 spec (reference GIF): wide stance",
+    "min": 0.5
+   },
+   {
+    "u": 1,
+    "a": "wrist_r",
+    "b": "ankle_r",
+    "axis": "y",
+    "why": "Batch 14 spec (reference GIF): bottom: bell down near the floor",
+    "max": 0.4
+   }
+  ],
+  "allow": {
+   "wrist": 75,
+   "jerk": 8.5
+  },
+  "allow_why": "two hands on one short handle: at the top of the pull the forearms come down to it from high elbows, so the wrists are cocked as they are in the reference; the pull is a fast one (legs then arms), a little over the house smoothness limit"
+ },
+ "kettlebell-pistol-squat": {
+  "handle": "any",
+  "why": "Batch 14: single rack pistol squat, free arm straight out in front",
+  "checks": [
+   {
+    "u": 0,
+    "seg": [
+     "hip_r",
+     "knee_r"
+    ],
+    "vert_max": 14,
+    "why": "Batch 14 spec (reference clips from Alan 10 Dec): top: standing tall on the right leg"
+   },
+   {
+    "u": 1,
+    "seg": [
+     "hip_r",
+     "knee_r"
+    ],
+    "vert_min": 70,
+    "why": "Batch 14 spec (reference clips from Alan 10 Dec): bottom: thigh about level or lower"
+   },
+   {
+    "u": 1,
+    "a": "ankle_l",
+    "b": "hip_l",
+    "axis": "x",
+    "min": 0.6,
+    "why": "Batch 14 spec (reference clips from Alan 10 Dec): bottom: free leg reaching straight out in front"
+   },
+   {
+    "u": 1,
+    "a": "ankle_l",
+    "b": "ankle_r",
+    "axis": "y",
+    "min": 0.0,
+    "max": 0.2,
+    "why": "Batch 14 spec (reference clips from Alan 10 Dec): bottom: free heel just off the floor"
+   },
+   {
+    "u": 1,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": -0.1,
+    "max": 0.3,
+    "why": "Batch 14 spec (reference clips from Alan 10 Dec): bell racked at the shoulder"
+   },
+   {
+    "u": 1,
+    "a": "wrist_l",
+    "b": "shoulder_l",
+    "axis": "x",
+    "min": 0.4,
+    "why": "Batch 14 spec (reference clips from Alan 10 Dec): free arm straight out in front"
+   }
+  ]
+ },
+ "alternating-renegade-row": {
+  "handle": "any",
+  "why": "Batch 14: plank on two bells, rows alternate",
+  "checks": [
+   {
+    "u": 0,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "why": "Batch 14 spec (reference GIF): plank: arms straight down to the handles",
+    "max": -0.42
+   },
+   {
+    "u": 0,
+    "a": "wrist_l",
+    "b": "shoulder_l",
+    "axis": "y",
+    "why": "Batch 14 spec (reference GIF): plank: arms straight down to the handles",
+    "max": -0.42
+   },
+   {
+    "u": 0.24,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "why": "Batch 14 spec (reference GIF): row: bell pulled up to the ribs",
+    "min": -0.3
+   },
+   {
+    "u": 0.24,
+    "a": "wrist_l",
+    "b": "shoulder_l",
+    "axis": "y",
+    "why": "Batch 14 spec (reference GIF): row: the other arm holds the plank",
+    "max": -0.42
+   },
+   {
+    "u": 0.24,
+    "seg": [
+     "hip_r",
+     "shoulder_r"
+    ],
+    "why": "Batch 14 spec (reference GIF): body stays in a plank",
+    "vert_min": 50
+   }
+  ]
+ },
+ "plyo-kettlebell-pushups": {
+  "handle": "any",
+  "why": "Batch 14: plyo push-up over a bell, bottom to bottom with a flight between",
+  "allow": {
+   "jerk": 80,
+   "slide": 600,
+   "floor": 19
+  },
+  "allow_why": "plyometric: the press throws the body off the hands and the landing is caught hard; the hand lets go of the handle and opens in one frame at take-off (75 mm at the forearm); the feet shuffle 13 cm sideways on their toes with each hop (straight legs cannot reach across a 0.54 m hip crossing and the engine cannot turn the body about the feet), and the toe edge of the trailing foot presses up to 18 mm into the floor as that leg angles across",
+  "checks": [
+   {
+    "u": 0.03,
+    "a": "wrist_r",
+    "b": "wrist_l",
+    "axis": "y",
+    "min": 0.15,
+    "why": "Batch 14 spec (reference video from Alan 10 Dec): first half: right hand up on the bell, left on the floor"
+   },
+   {
+    "u": 0.03,
+    "a": "shoulder_l",
+    "b": "wrist_l",
+    "axis": "y",
+    "max": 0.45,
+    "why": "Batch 14 spec (reference video from Alan 10 Dec): bottom: chest lowered toward the floor"
+   },
+   {
+    "u": 0.26,
+    "a": "shoulder_l",
+    "b": "wrist_l",
+    "axis": "y",
+    "min": 0.2,
+    "why": "Batch 14 spec (reference video from Alan 10 Dec): flight: torso thrown up, well above the hands"
+   },
+   {
+    "u": 0.26,
+    "a": "wrist_l",
+    "b": "ankle_l",
+    "axis": "y",
+    "min": 0.0,
+    "why": "Batch 14 spec (reference video from Alan 10 Dec): flight: both hands off the floor"
+   },
+   {
+    "u": 0.53,
+    "a": "wrist_l",
+    "b": "wrist_r",
+    "axis": "y",
+    "min": 0.15,
+    "why": "Batch 14 spec (reference video from Alan 10 Dec): second half: left hand up on the bell, right on the floor"
+   },
+   {
+    "u": 0.26,
+    "a": "wrist_r",
+    "b": "wrist_l",
+    "axis": "z",
+    "max": 0.3,
+    "why": "Batch 14 spec (reference video from Alan 10 Dec): half way across, both hands are close together either side of the handle"
+   },
+   {
+    "u": 0.26,
+    "a": "elbow_r",
+    "b": "wrist_r",
+    "axis": "y",
+    "min": 0.08,
+    "why": "Batch 14 spec (reference video from Alan 10 Dec): half way across, the arms hang straight down"
+   }
+  ]
+ },
+ "lunge-pass-through": {
+  "handle": "any",
+  "why": "Batch 14: alternating lunges, the bell passed under the front thigh",
+  "checks": [
+   {
+    "u": 0.25,
+    "a": "ankle_l",
+    "b": "ankle_r",
+    "axis": "x",
+    "min": 0.5,
+    "why": "Batch 14 spec (reference GIF): first lunge: left foot well in front"
+   },
+   {
+    "u": 0.25,
+    "a": "wrist_r",
+    "b": "hip_r",
+    "axis": "y",
+    "max": -0.12,
+    "why": "Batch 14 spec (reference GIF): first lunge: hands down under the front thigh"
+   },
+   {
+    "u": 0.25,
+    "a": "wrist_l",
+    "b": "hip_l",
+    "axis": "y",
+    "max": -0.12,
+    "why": "Batch 14 spec (reference GIF): first lunge: hands down under the front thigh"
+   },
+   {
+    "u": 0.5,
+    "seg": [
+     "hip_r",
+     "knee_r"
+    ],
+    "vert_max": 15,
+    "why": "Batch 14 spec (reference GIF): between lunges: standing tall"
+   },
+   {
+    "u": 0.75,
+    "a": "ankle_r",
+    "b": "ankle_l",
+    "axis": "x",
+    "min": 0.5,
+    "why": "Batch 14 spec (reference GIF): second lunge: right foot well in front"
+   }
+  ]
+ },
+ "kettlebell-double-rack-pistol-squat": {
+  "handle": "any",
+  "why": "Batch 14: double rack pistol squat",
+  "checks": [
+   {
+    "u": 0,
+    "seg": [
+     "hip_r",
+     "knee_r"
+    ],
+    "vert_max": 14,
+    "why": "Batch 14 spec (reference clips from Alan 10 Dec): top: standing tall on the right leg"
+   },
+   {
+    "u": 1,
+    "seg": [
+     "hip_r",
+     "knee_r"
+    ],
+    "vert_min": 70,
+    "why": "Batch 14 spec (reference clips from Alan 10 Dec): bottom: thigh about level or lower"
+   },
+   {
+    "u": 1,
+    "a": "ankle_l",
+    "b": "hip_l",
+    "axis": "x",
+    "min": 0.6,
+    "why": "Batch 14 spec (reference clips from Alan 10 Dec): bottom: free leg reaching straight out in front"
+   },
+   {
+    "u": 1,
+    "a": "ankle_l",
+    "b": "ankle_r",
+    "axis": "y",
+    "min": 0.0,
+    "max": 0.2,
+    "why": "Batch 14 spec (reference clips from Alan 10 Dec): bottom: free heel just off the floor"
+   },
+   {
+    "u": 1,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": -0.1,
+    "max": 0.3,
+    "why": "Batch 14 spec (reference clips from Alan 10 Dec): bell racked at the shoulder"
+   },
+   {
+    "u": 1,
+    "a": "wrist_l",
+    "b": "shoulder_l",
+    "axis": "y",
+    "min": -0.1,
+    "max": 0.3,
+    "why": "Batch 14 spec (reference clips from Alan 10 Dec): second bell racked at the shoulder"
+   }
+  ]
+ },
+ "tate-press": {
+  "handle": "any",
+  "why": "Batch 15: elbows stay up and out, forearms fold in to bring the dumbbells to the chest",
+  "checks": [
+   {
+    "u": 0,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": 0.42,
+    "why": "Batch 15 spec (reference GIF): top: arms straight up"
+   },
+   {
+    "u": 1,
+    "a": "elbow_r",
+    "b": "shoulder_r",
+    "axis": "z",
+    "min": 0.15,
+    "why": "Batch 15 spec (reference GIF): bottom: elbows out to the sides"
+   },
+   {
+    "u": 1,
+    "a": "wrist_r",
+    "b": "elbow_r",
+    "axis": "z",
+    "max": -0.1,
+    "why": "Batch 15 spec (reference GIF): bottom: forearms folded in over the chest"
+   }
+  ]
+ },
+ "zottman-curl": {
+  "handle": "any",
+  "why_handle": "Batch 15: the fists turn over at the top and back at the bottom"
+ },
+ "zottman-preacher-curl": {
+  "handle": "any",
+  "why_handle": "Batch 15: the fists turn over at the top and back at the bottom"
+ },
+ "standing-inner-biceps-curl": {
+  "handle": "any",
+  "why_handle": "Alan 10 Dec: neutral grip at the bottom, turning palms-up and outward at the top",
+  "checks": [
+   {
+    "u": 0,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "z",
+    "min": 0.1,
+    "why": "reference GIF: top: dumbbells finish outside the shoulders"
+   },
+   {
+    "u": 0,
+    "a": "elbow_r",
+    "b": "shoulder_r",
+    "axis": "z",
+    "max": 0.09,
+    "why": "Alan 10 Dec: upper arms stay pointing down, elbows at the sides"
+   }
+  ]
+ },
+ "seated-dumbbell-inner-biceps-curl": {
+  "handle": "any",
+  "why_handle": "Alan 10 Dec: neutral grip at the bottom, turning palms-up and outward at the top",
+  "checks": [
+   {
+    "u": 0,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "z",
+    "min": 0.1,
+    "why": "reference GIF: top: dumbbells finish outside the shoulders"
+   },
+   {
+    "u": 0,
+    "a": "elbow_r",
+    "b": "shoulder_r",
+    "axis": "z",
+    "max": 0.09,
+    "why": "Alan 10 Dec: upper arms stay pointing down, elbows at the sides"
+   }
+  ]
+ },
+ "incline-inner-biceps-curl": {
+  "handle": "any",
+  "why_handle": "forearms open outward; no wrist turn (Alan 10 Dec)",
+  "checks": [
+   {
+    "u": 0,
+    "a": "elbow_r",
+    "b": "shoulder_r",
+    "axis": "z",
+    "max": 0.1,
+    "why": "Alan 10 Dec: elbows point at the floor, not flared"
+   }
+  ]
+ },
+ "standing-concentration-curl": {
+  "handle": "any",
+  "why_handle": "Batch 15: curls across toward the chest like the seated concentration curl; handle stays square to the forearm"
+ },
+ "around-the-worlds": {
+  "handle": "any",
+  "why_handle": "Batch 15: straight arms sweep level round the body, handles level and square to the arm"
+ },
+ "reverse-flyes-with-external-rotation": {
+  "handle": "any",
+  "why_handle": "Batch 15: the fists turn thumbs-up as the arms rise"
+ },
+ "cuban-press": {
+  "handle": "any",
+  "why_handle": "forearms turn about the elbows",
+  "checks": [
+   {
+    "u": 0.5,
+    "a": "elbow_r",
+    "b": "shoulder_r",
+    "axis": "z",
+    "min": 0.2,
+    "why": "Alan's video 10 Dec: elbows out level with the shoulders while the forearms turn"
+   },
+   {
+    "u": 0.5,
+    "a": "elbow_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": -0.1,
+    "why": "elbows stay up at shoulder height"
+   }
+  ]
+ },
+ "incline-dumbbell-flyes-with-a-twist": {
+  "handle": "any",
+  "why_handle": "Batch 15: the palms turn forward as the arms open"
+ },
+ "decline-dumbbell-triceps-extension": {
+  "handle": "any",
+  "why_handle": "Batch 15: lying extension carried onto the decline bench; the handles follow the forearms"
+ },
+ "one-arm-pronated-dumbbell-triceps-extension": {
+  "handle": "any",
+  "why_handle": "Batch 15: the forearm folds across the chest, so the handle is not across the body"
+ },
+ "one-arm-supinated-dumbbell-triceps-extension": {
+  "handle": "any",
+  "why_handle": "Batch 15: the forearm folds across the chest, so the handle is not across the body"
+ },
+ "seated-dumbbell-palms-up-wrist-curl": {
+  "allow": {
+   "wrist": 62,
+   "limb_range": 6
+  },
+  "allow_why": "wrist curl: bending the wrist is the exercise; the forearm lies still and only the hand moves, and the measured forearm (elbow to hand bone) shortens a little as the hand tips"
+ },
+ "seated-dumbbell-palms-down-wrist-curl": {
+  "allow": {
+   "wrist": 62,
+   "limb_range": 6
+  },
+  "allow_why": "wrist curl: bending the wrist is the exercise; the forearm lies still and only the hand moves, and the measured forearm (elbow to hand bone) shortens a little as the hand tips"
+ },
+ "seated-one-arm-dumbbell-palms-up-wrist-curl": {
+  "allow": {
+   "wrist": 62,
+   "limb_range": 6
+  },
+  "allow_why": "wrist curl: bending the wrist is the exercise; the forearm lies still and only the hand moves, and the measured forearm (elbow to hand bone) shortens a little as the hand tips"
+ },
+ "seated-one-arm-dumbbell-palms-down-wrist-curl": {
+  "allow": {
+   "wrist": 62,
+   "limb_range": 6
+  },
+  "allow_why": "wrist curl: bending the wrist is the exercise; the forearm lies still and only the hand moves, and the measured forearm (elbow to hand bone) shortens a little as the hand tips"
+ },
+ "palms-up-dumbbell-wrist-curl-over-a-bench": {
+  "support": "none",
+  "allow": {
+   "wrist": 62,
+   "limb_range": 6
+  },
+  "allow_why": "wrist curl: bending the wrist is the exercise; the forearm lies still and only the hand moves, and the measured forearm (elbow to hand bone) shortens a little as the hand tips"
+ },
+ "palms-down-dumbbell-wrist-curl-over-a-bench": {
+  "support": "none",
+  "allow": {
+   "wrist": 62,
+   "limb_range": 6
+  },
+  "allow_why": "wrist curl: bending the wrist is the exercise; the forearm lies still and only the hand moves, and the measured forearm (elbow to hand bone) shortens a little as the hand tips"
+ },
+ "flexor-incline-dumbbell-curls": {
+  "handle": "any",
+  "why_handle": "Alan 10 Dec: wrists turned in a little from fully palms-up"
+ },
+ "lying-supine-dumbbell-curl": {
+  "handle": "any",
+  "why_handle": "Alan 10 Dec: wrists turned in a little from fully palms-up"
+ },
+ "side-lateral-raise": {
+  "handle": "any",
+  "why_handle": "Alan 10 Dec: the wrists tip the front of the dumbbell down a little at the top"
+ },
+ "seated-side-lateral-raise": {
+  "handle": "any",
+  "why_handle": "Alan 10 Dec: the wrists tip the front of the dumbbell down a little at the top"
+ },
+ "one-arm-side-laterals": {
+  "handle": "any",
+  "why_handle": "Alan 10 Dec: the wrists tip the front of the dumbbell down a little at the top"
+ },
+ "dumbbell-bench-press": {
+  "handle": "level",
+  "why_handle": "Alan 10 Dec: neutral wrist, the dumbbell points the same way as the upper arm seen from above"
+ },
+ "incline-dumbbell-press": {
+  "handle": "level",
+  "why_handle": "Alan 10 Dec: neutral wrist, the dumbbell points the same way as the upper arm seen from above"
+ },
+ "dumbbell-shoulder-press": {
+  "handle": "level",
+  "why_handle": "Alan 10 Dec: neutral wrist, the dumbbell points the same way as the upper arm seen from above"
+ },
+ "dumbbell-one-arm-shoulder-press": {
+  "handle": "level",
+  "why_handle": "Alan 10 Dec: neutral wrist, the dumbbell points the same way as the upper arm seen from above"
+ },
+ "see-saw-press-alternating-side-press": {
+  "handle": "level",
+  "why_handle": "Alan 10 Dec: neutral wrist, the dumbbell points the same way as the upper arm seen from above"
+ },
+ "decline-dumbbell-bench-press": {
+  "handle": "level",
+  "why_handle": "Alan 10 Dec: neutral wrist, the dumbbell points the same way as the upper arm seen from above"
+ },
+ "seated-dumbbell-press": {
+  "handle": "level",
+  "why_handle": "Alan 10 Dec: neutral wrist, the dumbbell points the same way as the upper arm seen from above"
+ },
+ "standing-dumbbell-press": {
+  "handle": "level",
+  "why_handle": "Alan 10 Dec: neutral wrist, the dumbbell points the same way as the upper arm seen from above"
+ },
+ "one-arm-dumbbell-bench-press": {
+  "handle": "level",
+  "why_handle": "Alan 10 Dec: neutral wrist, the dumbbell points the same way as the upper arm seen from above"
+ },
+ "dumbbell-incline-shoulder-raise": {
+  "handle": "any",
+  "why_handle": "palms facing each other, handles along the body (Alan's video 10 Dec)"
+ },
+ "dumbbell-clean": {
+  "allow": {
+   "jerk": 40,
+   "equip_hard": 26
+  },
+  "allow_why": "Alan's video 11 Dec: the drive out of the squat and the drop under the dumbbells are meant to be fast; the dumbbells rest on the shoulders at the catch",
+  "checks": [
+   {
+    "u": 0.36,
+    "a": "wrist_r",
+    "b": "shoulder_r",
+    "axis": "y",
+    "min": -0.08,
+    "why": "catch: dumbbells on the shoulders at the bottom of the squat"
+   }
+  ]
+ },
+ "single-leg-dumbbell-romanian-deadlift": {
+  "allow": {
+   "slide": 220
+  },
+  "allow_why": "Alan's video 11 Dec: the free leg's toes rest on the floor at the start, then leave it"
+ },
+ "close-grip-push-up-off-of-a-dumbbell": {
+  "allow": {
+   "equip_hand": 10,
+   "jerk": 8
+  },
+  "allow_why": "Palms pressed flat on the round end of a dumbbell: fingertips wrap a few mm into the plate edge; hands are pinned so the forearm takes a small step as the body lowers (11 Dec)."
+ },
+ "straight-arm-dumbbell-pullover": {
+  "allow": {
+   "equip_hand": 16
+  },
+  "allow_why": "Palms pressed up under the top plate with the heels of the hands and crossed fingers closed round the bar (Alan 11 Dec): the hands overlap the bar by design."
+ }
+}

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leg press motion test</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a LiftCamp exercise card, calm and product-like
+   IDEA: the demo tile from the app's exercise screen, blown up
+   PICTURE: the live 3D squat, filling the card
+   COLOUR and TYPE: LiftCamp blue for muscles, ember plates, clay body; Outfit
+   LAYOUT: modest title, stage, controls, legend, data size, file */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fa,#0e131b);--ink:light-dark(#141a24,#e9edf3);--mute:light-dark(#5c6675,#9aa5b4);
+--card1:light-dark(#e8eef7,#1f2a39);--card2:light-dark(#d3ddeb,#121a25);--line:light-dark(#d5dce6,#2a3442);--btn:light-dark(#ffffff,#1a2230);--accent:#2b63d9}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Outfit,system-ui,sans-serif;overflow-x:clip}
+main{max-width:860px;margin:0 auto;padding:clamp(18px,4vw,40px) max(4vw,14px) 48px}
+h1{font-size:clamp(30px,6vw,44px);line-height:1.05;margin:0 0 6px;font-weight:700;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 18px}
+.tags{display:flex;gap:8px;margin:0 0 16px;flex-wrap:wrap}
+.tag{font-size:14px;padding:4px 12px;border-radius:999px;background:var(--btn);border:1px solid var(--line)}
+#stage{position:relative;height:min(62vh,560px);min-height:340px;border-radius:24px;overflow:hidden;
+background:radial-gradient(120% 90% at 30% 10%,var(--card1),var(--card2));border:1px solid var(--line)}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.hint{position:absolute;left:14px;bottom:12px;font-size:13px;color:var(--mute);pointer-events:none}
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+button{font:500 15px Outfit,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);
+background:var(--btn);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.sep{flex-basis:100%;height:0}
+#legend{display:flex;gap:18px;flex-wrap:wrap;font-size:15px;margin:4px 0 18px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px}
+.size{font-size:17px;margin:0 0 6px}
+.size b{font-variant-numeric:tabular-nums}
+.note{color:var(--mute);font-size:15px;margin:0 0 16px;max-width:65ch}
+details{border:1px solid var(--line);border-radius:14px;padding:4px 16px;background:var(--btn)}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:500}
+pre{overflow-x:auto;font-size:13px;line-height:1.45;margin:8px 0 12px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Leg press</h1>
+  <p class="sub">LiftCamp motion test. Drag to rotate, pinch to zoom.</p>
+  <div class="tags"><span class="tag">Machine</span><span class="tag">Legs</span></div>
+  <div id="stage"><span class="hint">Drag to rotate</span></div>
+  <div class="controls">
+    <button id="muscles" aria-pressed="true">Muscles</button>
+    <button id="play">Pause</button>
+    <button id="speed">Speed 1×</button>
+    <span class="sep"></span>
+    <button data-view="front">Front</button>
+    <button data-view="side">Side</button>
+    <button data-view="threeq">¾ view</button>
+  </div>
+  <div id="legend">
+    <span><i class="sw" style="background:#2b63d9"></i>Primary: quads</span>
+    <span><i class="sw" style="background:#86aef2"></i>Secondary: glutes, hamstrings</span>
+  </div>
+  <p class="size">Motion data for this exercise: <b id="bytes"></b> bytes</p>
+  <p class="note">Same renderer and body as the squat. The machine is built from boxes and tubes in code. Each frame the feet stay flat on the footplate as it rides the 45 degree rail, the knees are solved from hip and ankle, and the hands stay on the seat handles. Muscle tint gets stronger on the press.</p>
+  <details>
+    <summary>Exercise file</summary>
+    <button id="copy">Copy</button>
+    <pre><code id="json"></code></pre>
+  </details>
+</main>
+<script>/*BUNDLE*/</script>
+</body>
+</html>

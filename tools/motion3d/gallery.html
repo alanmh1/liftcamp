@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LiftCamp motion gallery</title>
+<meta name="claude:search" content="Review gallery of LiftCamp 3D exercise demos. Pick an exercise to watch the animated rep on a male or female body with its equipment, and rotate the view. A motion library viewer for strength training form.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a review bench for exercise demos, calm and product-like
+   IDEA: the app's exercise library with a live demo stage
+   PICTURE: the rotating 3D demo, large
+   COLOUR and TYPE: LiftCamp blue for muscles, ember plates, clay body; Outfit
+   LAYOUT: numbered list beside the stage, controls under it; stacks on phones */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fa,#0e131b);--ink:light-dark(#141a24,#e9edf3);--mute:light-dark(#5c6675,#9aa5b4);
+--card1:light-dark(#e8eef7,#1f2a39);--card2:light-dark(#d3ddeb,#121a25);--line:light-dark(#d5dce6,#2a3442);--btn:light-dark(#ffffff,#1a2230);--accent:#2b63d9}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Outfit,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1100px;margin:0 auto;padding:clamp(16px,3vw,36px) max(4vw,14px) 48px}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.05;margin:0 0 4px;font-weight:700;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 18px}
+.wrap{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:20px;align-items:start}
+#list{display:flex;flex-direction:column;gap:6px}
+.ex{display:grid;grid-template-columns:2em 1fr auto;align-items:center;gap:8px;text-align:left;min-height:48px;padding:0 12px}
+.ex .n{font-variant-numeric:tabular-nums;color:var(--mute)}
+.ex .tg{font-size:13px;color:var(--mute)}
+.ex[aria-current=true]{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+h2{font-size:24px;margin:0 0 10px;line-height:1.1}
+#stage{position:relative;height:min(60vh,540px);min-height:340px;border-radius:22px;overflow:hidden;
+background:radial-gradient(120% 90% at 30% 10%,var(--card1),var(--card2));border:1px solid var(--line)}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+button{font:500 15px Outfit,system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--btn);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.sep{flex-basis:100%;height:0}
+.dial{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--btn);font-size:15px}.dial input{width:140px}.dial b{font-variant-numeric:tabular-nums;min-width:2ch}
+#legend{display:flex;gap:18px;flex-wrap:wrap;font-size:15px;margin:2px 0 12px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px}
+.size{margin:0 0 12px;color:var(--mute)} .size b{color:var(--ink);font-variant-numeric:tabular-nums}
+details{border:1px solid var(--line);border-radius:14px;padding:4px 16px;background:var(--btn)}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:500}
+pre{overflow-x:auto;font-size:12px;line-height:1.4;margin:8px 0 12px;max-height:340px}
+@media(max-width:760px){.wrap{grid-template-columns:minmax(0,1fr)}#list{flex-direction:row;overflow-x:auto;padding-bottom:4px}.ex{flex:none}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Motion gallery</h1>
+  <p class="sub">Every finished exercise, drawn live from its motion file. Tell me the number and what looks off.</p>
+  <div class="wrap">
+    <nav id="list" aria-label="Exercises"></nav>
+    <section>
+      <h2 id="title"></h2>
+      <div id="stage"></div>
+      <div class="controls">
+        <button data-build="male" aria-pressed="true">Male</button>
+        <button data-build="female" aria-pressed="false">Female</button>
+        <button id="muscles" aria-pressed="true">Muscles</button>
+        <button id="rise" aria-pressed="true" title="Shoulder joint rises as the arm goes overhead (8 Dec trial). Press R to flip.">Shoulder rise: on</button>
+        <button id="skin" aria-pressed="true" title="New shoulder skinning (8 Dec proof). Press N to flip.">New shoulder: on</button>
+        <label class="dial">Shoulder volume <input id="vol" type="range" min="0" max="100" step="5" value="40" aria-label="Shoulder volume"> <b id="volv">40</b></label>
+        <span class="sep"></span>
+        <button id="play">Pause</button>
+        <button id="speed">Speed 1×</button>
+        <button data-view="front">Front</button>
+        <button data-view="side">Side</button>
+        <button data-view="threeq">¾ view</button>
+      </div>
+      <div id="legend">
+        <span><i class="sw" style="background:#c0262d"></i>Primary: <span id="primary"></span></span>
+        <span><i class="sw" style="background:#f3958f"></i>Secondary: <span id="secondary"></span></span>
+      </div>
+      <p class="size">Motion file: <b id="bytes"></b> bytes</p>
+      <details>
+        <summary>Motion file</summary>
+        <button id="copy">Copy</button>
+        <pre><code id="json"></code></pre>
+      </details>
+    </section>
+  </div>
+</main>
+<script>/*BUNDLE*/</script>
+</body>
+</html>

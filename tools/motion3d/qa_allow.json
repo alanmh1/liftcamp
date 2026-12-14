@@ -1,0 +1,1508 @@
+{
+ "barbell-squat": {
+  "male": {},
+  "female": {}
+ },
+ "leg-press": {
+  "male": {},
+  "female": {}
+ },
+ "dumbbell-bench-press": {
+  "male": {},
+  "female": {}
+ },
+ "barbell-bench-press": {
+  "male": {},
+  "female": {}
+ },
+ "incline-dumbbell-press": {
+  "male": {
+   "limb_range": {
+    "val": 4.83,
+    "detail": "uarm1 length changes 5% during the rep"
+   }
+  },
+  "female": {
+   "limb_range": {
+    "val": 5.6,
+    "detail": "uarm1 length changes 6% during the rep"
+   }
+  }
+ },
+ "dumbbell-shoulder-press": {
+  "male": {},
+  "female": {
+   "stretch": {
+    "val": 2.94,
+    "detail": "skin stretched x2.94 at mush u0"
+   }
+  }
+ },
+ "standing-military-press": {
+  "male": {
+   "equip_hard": {
+    "val": 9.9,
+    "detail": "head 9.9 mm inside hard part #0 at u0.4"
+   }
+  },
+  "female": {
+   "stretch": {
+    "val": 2.98,
+    "detail": "skin stretched x2.98 at mush u0"
+   }
+  }
+ },
+ "side-lateral-raise": {
+  "male": {},
+  "female": {
+   "equip_hard": {
+    "val": 16.3,
+    "detail": "uleg1 16.3 mm inside hard part #5 at u1"
+   }
+  }
+ },
+ "barbell-curl": {
+  "male": {
+   "equip_hard": {
+    "val": 10.6,
+    "detail": "uleg1 10.6 mm inside hard part #0 at u1"
+   }
+  },
+  "female": {
+   "limb_range": {
+    "val": 5.28,
+    "detail": "farm0 length changes 5% during the rep"
+   }
+  }
+ },
+ "dumbbell-bicep-curl": {
+  "male": {
+   "equip_hard": {
+    "val": 23.4,
+    "detail": "uleg0 23.4 mm inside hard part #1 at u0.95"
+   }
+  },
+  "female": {
+   "equip_hard": {
+    "val": 21.1,
+    "detail": "uleg0 21.1 mm inside hard part #1 at u0.95"
+   }
+  }
+ },
+ "hammer-curls": {
+  "male": {
+   "equip_hard": {
+    "val": 19.5,
+    "detail": "uleg0 19.5 mm inside hard part #1 at u0.95"
+   }
+  },
+  "female": {
+   "equip_hard": {
+    "val": 24.2,
+    "detail": "uleg0 24.2 mm inside hard part #1 at u0.95"
+   }
+  }
+ },
+ "romanian-deadlift": {
+  "male": {
+   "equip_hard": {
+    "val": 11.6,
+    "detail": "uleg1 11.6 mm inside hard part #0 at u0.15"
+   }
+  },
+  "female": {
+   "limb": {
+    "val": 7.41,
+    "detail": "farm1 off its normal length by 7% (1.005-1.058 vs 0.985)"
+   },
+   "limb_range": {
+    "val": 5.38,
+    "detail": "farm1 length changes 5% during the rep"
+   }
+  }
+ },
+ "barbell-deadlift": {
+  "male": {},
+  "female": {
+   "limb": {
+    "val": 7.41,
+    "detail": "farm1 off its normal length by 7% (1.006-1.058 vs 0.985)"
+   },
+   "limb_range": {
+    "val": 5.28,
+    "detail": "farm0 length changes 5% during the rep"
+   }
+  }
+ },
+ "dumbbell-romanian-deadlift": {
+  "male": {
+   "equip_hard": {
+    "val": 20.9,
+    "detail": "uleg0 20.9 mm inside hard part #2 at u0"
+   }
+  },
+  "female": {
+   "equip_hard": {
+    "val": 23.6,
+    "detail": "uleg0 23.6 mm inside hard part #2 at u0"
+   }
+  }
+ },
+ "bent-over-barbell-row": {
+  "male": {},
+  "female": {}
+ },
+ "one-arm-dumbbell-row": {
+  "male": {
+   "equip_hard": {
+    "val": 13.4,
+    "detail": "torso 13.4 mm inside hard part #7 at u0"
+   }
+  },
+  "female": {
+   "limb": {
+    "val": 27.1,
+    "detail": "lleg1 off its normal length by 27% (1.271-1.271 vs 1.0)"
+   },
+   "equip_hard": {
+    "val": 24.2,
+    "detail": "torso 24.2 mm inside hard part #7 at u0"
+   }
+  }
+ },
+ "bulgarian-split-squat": {
+  "male": {},
+  "female": {
+   "equip_hard": {
+    "val": 24.6,
+    "detail": "uleg1 24.6 mm inside hard part #10 at u0.5"
+   }
+  }
+ },
+ "goblet-squat": {
+  "male": {
+   "equip_hard": {
+    "val": 10.6,
+    "detail": "torso 10.6 mm inside hard part #2 at u1"
+   }
+  },
+  "female": {
+   "equip_hard": {
+    "val": 13.2,
+    "detail": "farm20 13.2 mm inside hard part #0 at u0.05"
+   }
+  }
+ },
+ "dumbbell-hip-thrust": {
+  "male": {
+   "equip_hard": {
+    "val": 23.6,
+    "detail": "uleg1 23.6 mm inside hard part #8 at u0.9"
+   }
+  },
+  "female": {}
+ },
+ "incline-dumbbell-curl": {
+  "male": {},
+  "female": {
+   "equip_hard": {
+    "val": 23.7,
+    "detail": "uleg1 23.7 mm inside hard part #12 at u0.45"
+   }
+  }
+ },
+ "standing-calf-raises": {
+  "male": {
+   "equip_hard": {
+    "val": 16.3,
+    "detail": "foot0 16.3 mm inside hard part #0 at u0"
+   }
+  },
+  "female": {
+   "rigid": {
+    "val": 7.8,
+    "detail": "rod1 (r 0.028) changes length 0.644-0.652 m"
+   },
+   "equip_hard": {
+    "val": 23.2,
+    "detail": "head 23.2 mm inside hard part #30 at u1"
+   }
+  }
+ },
+ "wide-grip-lat-pulldown": {
+  "male": {},
+  "female": {}
+ },
+ "seated-cable-rows": {
+  "male": {},
+  "female": {
+   "limb_range": {
+    "val": 4.06,
+    "detail": "farm1 length changes 4% during the rep"
+   },
+   "equip_hard": {
+    "val": 11.9,
+    "detail": "torso 11.9 mm inside hard part #44 at u0"
+   },
+   "equip_pad": {
+    "val": 39.3,
+    "detail": "lleg1 39.3 mm inside pad part #0 at u1"
+   },
+   "jerk": {
+    "val": 11.5,
+    "detail": "farm11 jumps 11.5 mm at u0.58"
+   }
+  }
+ },
+ "triceps-pushdown": {
+  "male": {
+   "equip_hard": {
+    "val": 12.6,
+    "detail": "uleg1 12.6 mm inside hard part #33 at u0"
+   },
+   "jerk": {
+    "val": 9.7,
+    "detail": "farm10 jumps 9.7 mm at u0.06"
+   }
+  },
+  "female": {
+   "jerk": {
+    "val": 9.8,
+    "detail": "farm10 jumps 9.8 mm at u0.74"
+   }
+  }
+ },
+ "triceps-pushdown-rope-attachment": {
+  "male": {},
+  "female": {
+   "jerk": {
+    "val": 9.8,
+    "detail": "farm10 jumps 9.8 mm at u0.7"
+   }
+  }
+ },
+ "face-pull": {
+  "male": {
+   "equip_hand": {
+    "val": 6.5,
+    "detail": "f5_31 6.5 mm inside hand part #58 at u1"
+   }
+  },
+  "female": {}
+ },
+ "leg-extensions": {
+  "male": {},
+  "female": {}
+ },
+ "seated-hamstring-curl": {
+  "male": {
+   "slide": {
+    "val": 76.6,
+    "detail": "planted foot0 slides 76.6 mm"
+   }
+  },
+  "female": {
+   "equip_padside": {
+    "val": 34.6,
+    "detail": "lleg1 34.6 mm inside padside part #0 at u0"
+   }
+  }
+ },
+ "lying-hamstring-curl": {
+  "male": {
+   "wrist": {
+    "val": 57.9,
+    "detail": "wrist 0 bent 57.9 deg while gripping"
+   }
+  },
+  "female": {}
+ },
+ "pushups": {
+  "male": {
+   "floor": {
+    "val": 55.5,
+    "detail": "skin 55.5 mm below the floor (foot0@u0)"
+   }
+  },
+  "female": {
+   "floor": {
+    "val": 30.4,
+    "detail": "skin 30.4 mm below the floor (foot0@u0)"
+   }
+  }
+ },
+ "plank": {
+  "male": {
+   "floor": {
+    "val": 55.5,
+    "detail": "skin 55.5 mm below the floor (foot0@u0)"
+   }
+  },
+  "female": {
+   "floor": {
+    "val": 30.4,
+    "detail": "skin 30.4 mm below the floor (foot0@u0)"
+   }
+  }
+ },
+ "barbell-hip-thrust": {
+  "male": {
+   "equip_hard": {
+    "val": 11.9,
+    "detail": "uleg1 11.9 mm inside hard part #6 at u0.85"
+   },
+   "equip_pad": {
+    "val": 40.9,
+    "detail": "uleg1 40.9 mm inside pad part #13 at u0.85"
+   }
+  },
+  "female": {}
+ },
+ "smith-machine-hip-thrust": {
+  "male": {},
+  "female": {}
+ },
+ "triceps-pushdown-v-bar-attachment": {
+  "male": {},
+  "female": {}
+ },
+ "reverse-grip-triceps-pushdown": {
+  "male": {
+   "jerk": {
+    "val": 9.3,
+    "detail": "farm10 jumps 9.3 mm at u0.24"
+   }
+  },
+  "female": {
+   "jerk": {
+    "val": 9.7,
+    "detail": "farm11 jumps 9.7 mm at u0.51"
+   }
+  }
+ },
+ "close-grip-front-lat-pulldown": {
+  "male": {},
+  "female": {}
+ },
+ "underhand-cable-pulldowns": {
+  "male": {},
+  "female": {}
+ },
+ "v-bar-pulldown": {
+  "male": {},
+  "female": {
+   "equip_hard": {
+    "val": 10.7,
+    "detail": "torso 10.7 mm inside hard part #40 at u0"
+   }
+  }
+ },
+ "wide-grip-seated-cable-row": {
+  "male": {
+   "wrist": {
+    "val": 46.4,
+    "detail": "wrist 0 bent 46.4 deg while gripping"
+   }
+  },
+  "female": {
+   "equip_pad": {
+    "val": 39.3,
+    "detail": "lleg1 39.3 mm inside pad part #0 at u1"
+   }
+  }
+ },
+ "standing-biceps-cable-curl": {
+  "male": {},
+  "female": {}
+ },
+ "cable-hammer-curls-rope-attachment": {
+  "male": {},
+  "female": {}
+ },
+ "straight-arm-pulldown": {
+  "male": {
+   "limb": {
+    "val": 11.09,
+    "detail": "uarm1 off its normal length by 11% (0.938-1.055 vs 1.055)"
+   },
+   "limb_range": {
+    "val": 11.09,
+    "detail": "uarm1 length changes 11% during the rep"
+   },
+   "jerk": {
+    "val": 6.2,
+    "detail": "rod1a(r0.0045) jumps 6.2 mm at u0.47"
+   }
+  },
+  "female": {
+   "limb": {
+    "val": 12.7,
+    "detail": "uarm0 off its normal length by 13% (0.873-1.000 vs 1.0)"
+   },
+   "limb_range": {
+    "val": 12.7,
+    "detail": "uarm0 length changes 13% during the rep"
+   },
+   "jerk": {
+    "val": 8.9,
+    "detail": "rod1a(r0.0045) jumps 8.9 mm at u0.38"
+   }
+  }
+ },
+ "rope-straight-arm-pulldown": {
+  "male": {
+   "equip_hand": {
+    "val": 6.5,
+    "detail": "f5_31 6.5 mm inside hand part #57 at u1"
+   },
+   "jerk": {
+    "val": 7.1,
+    "detail": "rod1a(r0.0045) jumps 7.1 mm at u0.5"
+   }
+  },
+  "female": {
+   "equip_hard": {
+    "val": 14.4,
+    "detail": "uleg0 14.4 mm inside hard part #56 at u0"
+   },
+   "jerk": {
+    "val": 10.8,
+    "detail": "rod1a(r0.0045) jumps 10.8 mm at u0.42"
+   },
+   "stretch": {
+    "val": 2.91,
+    "detail": "skin stretched x2.91 at mush u0.95"
+   }
+  }
+ },
+ "knee-push-up": {
+  "male": {
+   "floor": {
+    "val": 27.2,
+    "detail": "skin 27.2 mm below the floor (uleg1@u1)"
+   }
+  },
+  "female": {
+   "floor": {
+    "val": 22.2,
+    "detail": "skin 22.2 mm below the floor (uleg1@u1)"
+   }
+  }
+ },
+ "incline-push-up": {
+  "male": {
+   "floor": {
+    "val": 55.5,
+    "detail": "skin 55.5 mm below the floor (foot0@u0)"
+   }
+  },
+  "female": {
+   "floor": {
+    "val": 30.4,
+    "detail": "skin 30.4 mm below the floor (foot0@u0)"
+   }
+  }
+ },
+ "push-up-wide": {
+  "male": {
+   "limb": {
+    "val": 8.31,
+    "detail": "farm1 off its normal length by 8% (0.927-0.977 vs 0.902)"
+   },
+   "limb_range": {
+    "val": 5.54,
+    "detail": "farm1 length changes 6% during the rep"
+   },
+   "floor": {
+    "val": 55.5,
+    "detail": "skin 55.5 mm below the floor (foot0@u0)"
+   }
+  },
+  "female": {
+   "limb_range": {
+    "val": 4.37,
+    "detail": "farm0 length changes 4% during the rep"
+   },
+   "floor": {
+    "val": 30.4,
+    "detail": "skin 30.4 mm below the floor (foot0@u0)"
+   }
+  }
+ },
+ "push-ups-close-triceps-position": {
+  "male": {
+   "floor": {
+    "val": 55.5,
+    "detail": "skin 55.5 mm below the floor (foot0@u0)"
+   },
+   "jerk": {
+    "val": 10,
+    "detail": "farm10 jumps 10 mm at u0.59"
+   }
+  },
+  "female": {
+   "floor": {
+    "val": 30.4,
+    "detail": "skin 30.4 mm below the floor (foot0@u0)"
+   },
+   "jerk": {
+    "val": 9.7,
+    "detail": "farm11 jumps 9.7 mm at u0.46"
+   }
+  }
+ },
+ "split-squat-with-dumbbells": {
+  "male": {
+   "limb": {
+    "val": 8.06,
+    "detail": "lleg0 off its normal length by 8% (1.005-1.086 vs 1.005)"
+   },
+   "limb_range": {
+    "val": 8.06,
+    "detail": "lleg0 length changes 8% during the rep"
+   },
+   "floor": {
+    "val": 19.4,
+    "detail": "skin 19.4 mm below the floor (foot0@u1)"
+   },
+   "jerk": {
+    "val": 27.9,
+    "detail": "lleg0 jumps 27.9 mm at u0.12"
+   }
+  },
+  "female": {
+   "limb": {
+    "val": 23.3,
+    "detail": "lleg0 off its normal length by 23% (1.000-1.233 vs 1.0)"
+   },
+   "limb_range": {
+    "val": 23.3,
+    "detail": "lleg0 length changes 23% during the rep"
+   },
+   "jerk": {
+    "val": 15,
+    "detail": "lleg0 jumps 15 mm at u0.27"
+   }
+  }
+ },
+ "dumbbell-lunges": {
+  "male": {
+   "floor": {
+    "val": 20.2,
+    "detail": "skin 20.2 mm below the floor (foot0@u1)"
+   },
+   "slide": {
+    "val": 37.4,
+    "detail": "planted foot1 slides 37.4 mm"
+   }
+  },
+  "female": {
+   "equip_hard": {
+    "val": 21.3,
+    "detail": "uleg1 21.3 mm inside hard part #4 at u0.15"
+   },
+   "slide": {
+    "val": 37.4,
+    "detail": "planted foot1 slides 37.4 mm"
+   }
+  }
+ },
+ "dumbbell-rear-lunge": {
+  "male": {
+   "floor": {
+    "val": 20.2,
+    "detail": "skin 20.2 mm below the floor (foot0@u1)"
+   },
+   "slide": {
+    "val": 207,
+    "detail": "planted foot0 slides 207 mm"
+   }
+  },
+  "female": {
+   "equip_hard": {
+    "val": 8.4,
+    "detail": "uleg1 8.4 mm inside hard part #4 at u0.25"
+   },
+   "slide": {
+    "val": 208.3,
+    "detail": "planted foot0 slides 208.3 mm"
+   }
+  }
+ },
+ "dumbbell-flyes": {
+  "male": {},
+  "female": {}
+ },
+ "bent-over-two-dumbbell-row": {
+  "male": {
+   "equip_hard": {
+    "val": 11.8,
+    "detail": "uleg0 11.8 mm inside hard part #1 at u0.6"
+   }
+  },
+  "female": {
+   "equip_hard": {
+    "val": 25,
+    "detail": "uleg0 25 mm inside hard part #1 at u0.55"
+   }
+  }
+ },
+ "reverse-flyes": {
+  "male": {},
+  "female": {}
+ },
+ "tricep-dumbbell-kickback": {
+  "male": {
+   "limb": {
+    "val": 6.21,
+    "detail": "farm0 off its normal length by 6% (0.899-0.958 vs 0.902)"
+   },
+   "limb_range": {
+    "val": 6.54,
+    "detail": "farm1 length changes 7% during the rep"
+   }
+  },
+  "female": {
+   "limb": {
+    "val": 7.11,
+    "detail": "farm0 off its normal length by 7% (0.984-1.055 vs 0.985)"
+   },
+   "limb_range": {
+    "val": 7.21,
+    "detail": "farm0 length changes 7% during the rep"
+   }
+  }
+ },
+ "alternate-hammer-curl": {
+  "male": {
+   "equip_hard": {
+    "val": 19.8,
+    "detail": "uleg0 19.8 mm inside hard part #1 at u0.05"
+   }
+  },
+  "female": {
+   "equip_hard": {
+    "val": 24.2,
+    "detail": "uleg1 24.2 mm inside hard part #5 at u0.95"
+   }
+  }
+ },
+ "standing-dumbbell-calf-raise": {
+  "male": {
+   "equip_hard": {
+    "val": 16.3,
+    "detail": "foot0 16.3 mm inside hard part #0 at u0"
+   }
+  },
+  "female": {}
+ },
+ "triceps-overhead-extension-with-rope": {
+  "male": {
+   "equip_hand": {
+    "val": 6.5,
+    "detail": "f5_31 6.5 mm inside hand part #56 at u1"
+   }
+  },
+  "female": {
+   "stretch": {
+    "val": 3.18,
+    "detail": "skin stretched x3.18 at mush u1"
+   }
+  }
+ },
+ "upright-barbell-row": {
+  "male": {},
+  "female": {
+   "limb": {
+    "val": 8.93,
+    "detail": "farm1 off its normal length by 9% (0.984-1.073 vs 0.985)"
+   },
+   "limb_range": {
+    "val": 9.04,
+    "detail": "farm0 length changes 9% during the rep"
+   }
+  }
+ },
+ "barbell-shrug": {
+  "male": {},
+  "female": {
+   "limb": {
+    "val": 9.64,
+    "detail": "farm1 off its normal length by 10% (1.053-1.080 vs 0.985)"
+   }
+  }
+ },
+ "single-leg-glute-bridge": {
+  "male": {
+   "floor": {
+    "val": 20.4,
+    "detail": "skin 20.4 mm below the floor (f2_31@u0)"
+   }
+  },
+  "female": {}
+ },
+ "dumbbell-step-ups": {
+  "male": {},
+  "female": {}
+ },
+ "pullups": {
+  "male": {
+   "limb": {
+    "val": 10.24,
+    "detail": "uarm0 off its normal length by 10% (0.947-1.055 vs 1.055)"
+   },
+   "limb_range": {
+    "val": 10.24,
+    "detail": "uarm0 length changes 10% during the rep"
+   }
+  },
+  "female": {
+   "limb": {
+    "val": 12.3,
+    "detail": "uarm0 off its normal length by 12% (0.877-1.000 vs 1.0)"
+   },
+   "limb_range": {
+    "val": 12.3,
+    "detail": "uarm0 length changes 12% during the rep"
+   }
+  }
+ },
+ "chin-up": {
+  "male": {
+   "limb": {
+    "val": 9.95,
+    "detail": "uarm1 off its normal length by 10% (0.950-1.055 vs 1.055)"
+   },
+   "limb_range": {
+    "val": 9.95,
+    "detail": "uarm1 length changes 10% during the rep"
+   }
+  },
+  "female": {
+   "limb": {
+    "val": 11.3,
+    "detail": "uarm0 off its normal length by 11% (0.887-1.000 vs 1.0)"
+   },
+   "limb_range": {
+    "val": 11.3,
+    "detail": "uarm0 length changes 11% during the rep"
+   }
+  }
+ },
+ "hanging-leg-raise": {
+  "male": {
+   "limb": {
+    "val": 11.28,
+    "detail": "uarm0 off its normal length by 11% (0.936-0.970 vs 1.055)"
+   }
+  },
+  "female": {
+   "limb": {
+    "val": 12.9,
+    "detail": "uarm0 off its normal length by 13% (0.871-0.908 vs 1.0)"
+   }
+  }
+ },
+ "dips-chest-version": {
+  "male": {},
+  "female": {}
+ },
+ "dips-triceps-version": {
+  "male": {
+   "equip_hand": {
+    "val": 6,
+    "detail": "f5_30 6 mm inside hand part #7 at u0"
+   },
+   "wrist_wb": {
+    "val": 31,
+    "detail": "wrist 0 bent 31 deg while gripping with body weight on it"
+   },
+   "spec": {
+    "val": 0.8,
+    "detail": "Alan 2026-12-02 reference: forearms vertical at the bottom: elbow_r->wrist_r 16 deg from vertical (max 15) at u1.0"
+   }
+  },
+  "female": {
+   "equip_hand": {
+    "val": 9.2,
+    "detail": "f1_30 9.2 mm inside hand part #7 at u0"
+   },
+   "wrist_wb": {
+    "val": 26,
+    "detail": "wrist 0 bent 26 deg while gripping with body weight on it"
+   },
+   "spec": {
+    "val": 10.3,
+    "detail": "Alan 2026-12-02 reference: forearms vertical at the bottom: elbow_r->wrist_r 25 deg from vertical (max 15) at u1.0"
+   }
+  }
+ },
+ "inverted-row": {
+  "male": {
+   "floor": {
+    "val": 54.6,
+    "detail": "skin 54.6 mm below the floor (foot0@u0.55)"
+   },
+   "slide": {
+    "val": 18.2,
+    "detail": "planted foot0 slides 18.2 mm"
+   }
+  },
+  "female": {
+   "floor": {
+    "val": 42.7,
+    "detail": "skin 42.7 mm below the floor (foot0@u0.2)"
+   }
+  }
+ },
+ "preacher-curl": {
+  "male": {
+   "equip_padside": {
+    "val": 18.5,
+    "detail": "mush 18.5 mm inside padside part #1 at u0.2"
+   }
+  },
+  "female": {
+   "equip_padside": {
+    "val": 23.4,
+    "detail": "mush 23.4 mm inside padside part #1 at u0.25"
+   }
+  }
+ },
+ "hyperextensions-back-extensions": {
+  "male": {
+   "equip_hard": {
+    "val": 8.4,
+    "detail": "foot0 8.4 mm inside hard part #0 at u0"
+   },
+   "equip_padside": {
+    "val": 29.5,
+    "detail": "uleg1 29.5 mm inside padside part #5 at u0"
+   }
+  },
+  "female": {
+   "equip_padside": {
+    "val": 19.4,
+    "detail": "foot0 19.4 mm inside padside part #1 at u1"
+   }
+  }
+ },
+ "ab-crunch-machine": {
+  "male": {
+   "rigid": {
+    "val": 7.4,
+    "detail": "rod2 (r 0.022) changes length 0.712-0.719 m"
+   },
+   "equip_hard": {
+    "val": 14.9,
+    "detail": "uarm0 14.9 mm inside hard part #14 at u0.45"
+   },
+   "equip_pad": {
+    "val": 36.7,
+    "detail": "uarm1 36.7 mm inside pad part #13 at u0.8"
+   },
+   "equip_padside": {
+    "val": 47.4,
+    "detail": "uarm1 47.4 mm inside padside part #13 at u1"
+   },
+   "equip_hand": {
+    "val": 20.7,
+    "detail": "f1_31 20.7 mm inside hand part #15 at u0.8"
+   },
+   "seat": {
+    "val": 22.1,
+    "detail": "body 22.1 mm above the seat/bench at u0.55"
+   }
+  },
+  "female": {
+   "rigid": {
+    "val": 6.2,
+    "detail": "rod2 (r 0.022) changes length 0.626-0.632 m"
+   },
+   "equip_hard": {
+    "val": 17.8,
+    "detail": "uarm1 17.8 mm inside hard part #15 at u0.2"
+   },
+   "equip_pad": {
+    "val": 49.4,
+    "detail": "uarm0 49.4 mm inside pad part #12 at u0.45"
+   },
+   "equip_padside": {
+    "val": 48.4,
+    "detail": "uarm0 48.4 mm inside padside part #12 at u0.4"
+   },
+   "equip_hand": {
+    "val": 20.7,
+    "detail": "f1_31 20.7 mm inside hand part #15 at u0.45"
+   }
+  }
+ },
+ "butterfly": {
+  "male": {
+   "rigid": {
+    "val": 100.3,
+    "detail": "rod2 (r 0.022) changes length 0.369-0.469 m"
+   }
+  },
+  "female": {
+   "rigid": {
+    "val": 134.6,
+    "detail": "rod2 (r 0.022) changes length 0.277-0.411 m"
+   }
+  }
+ },
+ "leverage-shoulder-press": {
+  "male": {},
+  "female": {
+   "equip_padside": {
+    "val": 15.5,
+    "detail": "mush 15.5 mm inside padside part #1 at u0"
+   },
+   "stretch": {
+    "val": 2.99,
+    "detail": "skin stretched x2.99 at mush u0"
+   }
+  }
+ },
+ "seated-machine-row": {
+  "male": {
+   "equip_padside": {
+    "val": 9,
+    "detail": "torso 9 mm inside padside part #63 at u1"
+   },
+   "equip_hand": {
+    "val": 21.5,
+    "detail": "f3_30 21.5 mm inside hand part #68 at u0.3"
+   },
+   "seat": {
+    "val": 29.7,
+    "detail": "body 29.7 mm above the seat/bench at u0"
+   }
+  },
+  "female": {
+   "equip_padside": {
+    "val": 10.1,
+    "detail": "torso 10.1 mm inside padside part #63 at u0"
+   },
+   "equip_hand": {
+    "val": 21.6,
+    "detail": "f3_30 21.6 mm inside hand part #68 at u0.2"
+   },
+   "seat": {
+    "val": 18.5,
+    "detail": "body 18.5 mm above the seat/bench at u0"
+   }
+  }
+ },
+ "thigh-abductor": {
+  "male": {
+   "equip_padside": {
+    "val": 35,
+    "detail": "torso 35 mm inside padside part #3 at u0.35"
+   },
+   "equip_hand": {
+    "val": 19.3,
+    "detail": "f3_20 19.3 mm inside hand part #14 at u0"
+   },
+   "seat": {
+    "val": 30.9,
+    "detail": "body 30.9 mm above the seat/bench at u0.35"
+   }
+  },
+  "female": {
+   "equip_padside": {
+    "val": 34.9,
+    "detail": "torso 34.9 mm inside padside part #3 at u0"
+   },
+   "equip_hand": {
+    "val": 9.4,
+    "detail": "f2_31 9.4 mm inside hand part #13 at u1"
+   },
+   "seat": {
+    "val": 21.3,
+    "detail": "body 21.3 mm above the seat/bench at u0.05"
+   }
+  }
+ },
+ "thigh-adductor": {
+  "male": {
+   "equip_padside": {
+    "val": 35,
+    "detail": "torso 35 mm inside padside part #3 at u0.55"
+   },
+   "equip_hand": {
+    "val": 19.3,
+    "detail": "f3_20 19.3 mm inside hand part #14 at u0"
+   },
+   "seat": {
+    "val": 30.9,
+    "detail": "body 30.9 mm above the seat/bench at u0"
+   }
+  },
+  "female": {
+   "equip_padside": {
+    "val": 34.9,
+    "detail": "torso 34.9 mm inside padside part #3 at u0"
+   },
+   "equip_hand": {
+    "val": 9.4,
+    "detail": "f2_31 9.4 mm inside hand part #13 at u1"
+   },
+   "seat": {
+    "val": 21.3,
+    "detail": "body 21.3 mm above the seat/bench at u0"
+   }
+  }
+ },
+ "barbell-full-squat": {
+  "male": {},
+  "female": {}
+ },
+ "dumbbell-squat": {
+  "male": {},
+  "female": {}
+ },
+ "good-morning": {
+  "male": {},
+  "female": {}
+ },
+ "barbell-shoulder-press": {
+  "male": {
+   "seat": {
+    "val": 11.9,
+    "detail": "body 11.9 mm above the seat/bench at u0"
+   }
+  },
+  "female": {
+   "limb_range": {
+    "val": 4.16,
+    "detail": "farm1 length changes 4% during the rep"
+   },
+   "equip_padside": {
+    "val": 26,
+    "detail": "uleg1 26 mm inside padside part #1 at u1"
+   }
+  }
+ },
+ "seated-side-lateral-raise": {
+  "male": {
+   "seat": {
+    "val": 12.5,
+    "detail": "body 12.5 mm above the seat/bench at u0"
+   }
+  },
+  "female": {
+   "equip_padside": {
+    "val": 26,
+    "detail": "uleg1 26 mm inside padside part #1 at u1"
+   }
+  }
+ },
+ "ez-bar-curl": {
+  "male": {
+   "equip_hard": {
+    "val": 7.7,
+    "detail": "uleg0 7.7 mm inside hard part #3 at u1"
+   }
+  },
+  "female": {
+   "limb_range": {
+    "val": 4.06,
+    "detail": "farm1 length changes 4% during the rep"
+   },
+   "equip_hard": {
+    "val": 7.9,
+    "detail": "uleg0 7.9 mm inside hard part #3 at u1"
+   }
+  }
+ },
+ "incline-hammer-curls": {
+  "male": {
+   "limb_range": {
+    "val": 4.21,
+    "detail": "farm1 length changes 4% during the rep"
+   }
+  },
+  "female": {
+   "limb_range": {
+    "val": 4.97,
+    "detail": "farm1 length changes 5% during the rep"
+   }
+  }
+ },
+ "alternate-incline-dumbbell-curl": {
+  "male": {},
+  "female": {
+   "equip_hard": {
+    "val": 23.7,
+    "detail": "uleg1 23.7 mm inside hard part #12 at u0.45"
+   }
+  }
+ },
+ "cross-body-hammer-curl": {
+  "male": {},
+  "female": {
+   "equip_hard": {
+    "val": 23.1,
+    "detail": "uleg1 23.1 mm inside hard part #5 at u0.9"
+   }
+  }
+ },
+ "lying-dumbbell-tricep-extension": {
+  "male": {
+   "seat": {
+    "val": 11.2,
+    "detail": "body 11.2 mm above the seat/bench at u0"
+   }
+  },
+  "female": {}
+ },
+ "seated-bent-over-rear-delt-raise": {
+  "male": {},
+  "female": {}
+ },
+ "cable-rope-overhead-triceps-extension": {
+  "male": {
+   "equip_hand": {
+    "val": 6.5,
+    "detail": "f5_31 6.5 mm inside hand part #56 at u1"
+   }
+  },
+  "female": {
+   "stretch": {
+    "val": 3.18,
+    "detail": "skin stretched x3.18 at mush u1"
+   }
+  }
+ },
+ "arnold-dumbbell-press": {
+  "male": {},
+  "female": {
+   "stretch": {
+    "val": 2.95,
+    "detail": "skin stretched x2.95 at mush u0"
+   }
+  }
+ },
+ "banded-lat-pulldown": {
+  "male": {},
+  "female": {
+   "stretch": {
+    "val": 2.98,
+    "detail": "skin stretched x2.98 at mush u1"
+   }
+  }
+ },
+ "crunches": {
+  "male": {},
+  "female": {
+   "stretch": {
+    "val": 2.97,
+    "detail": "skin stretched x2.97 at mush u1"
+   }
+  }
+ },
+ "seated-triceps-press": {
+  "male": {},
+  "female": {
+   "stretch": {
+    "val": 3.04,
+    "detail": "skin stretched x3.04 at mush u0.8"
+   }
+  }
+ },
+ "shoulder-press-with-bands": {
+  "male": {},
+  "female": {
+   "stretch": {
+    "val": 3.06,
+    "detail": "skin stretched x3.06 at mush u0.05"
+   }
+  }
+ },
+ "standing-dumbbell-triceps-extension": {
+  "male": {},
+  "female": {
+   "stretch": {
+    "val": 3.09,
+    "detail": "skin stretched x3.09 at mush u1"
+   }
+  }
+ },
+ "superman": {
+  "male": {
+   "stretch": {
+    "val": 2.97,
+    "detail": "skin stretched x2.97 at mush u0"
+   }
+  },
+  "female": {
+   "stretch": {
+    "val": 3.26,
+    "detail": "skin stretched x3.26 at mush u0"
+   }
+  }
+ },
+ "two-arm-kettlebell-military-press": {
+  "male": {},
+  "female": {
+   "stretch": {
+    "val": 3,
+    "detail": "skin stretched x3 at mush u0"
+   }
+  }
+ },
+ "front-squats-with-two-kettlebells": {
+  "male": {},
+  "female": {}
+ },
+ "kettlebell-thruster": {
+  "male": {},
+  "female": {
+   "stretch": {
+    "val": 3.01,
+    "detail": "skin stretched x3.01 at mush u0.75"
+   }
+  }
+ },
+ "double-kettlebell-push-press": {
+  "male": {
+   "jerk": {
+    "val": 9.2,
+    "detail": "lleg0 jumps 9.2 mm at u0.29"
+   }
+  },
+  "female": {
+   "jerk": {
+    "val": 10.3,
+    "detail": "lleg1 jumps 10.3 mm at u0.29"
+   },
+   "stretch": {
+    "val": 3.01,
+    "detail": "skin stretched x3.01 at mush u0.6"
+   }
+  }
+ },
+ "double-kettlebell-snatch": {
+  "male": {
+   "jerk": {
+    "val": 25.7,
+    "detail": "farm11 jumps 25.7 mm at u0.27"
+   }
+  },
+  "female": {
+   "jerk": {
+    "val": 23.2,
+    "detail": "farm11 jumps 23.2 mm at u0.27"
+   },
+   "stretch": {
+    "val": 3.02,
+    "detail": "skin stretched x3.02 at mush u0.4"
+   }
+  }
+ },
+ "double-kettlebell-jerk": {
+  "male": {
+   "jerk": {
+    "val": 55.5,
+    "detail": "toe0 jumps 55.5 mm at u0.11"
+   }
+  },
+  "female": {
+   "jerk": {
+    "val": 55.5,
+    "detail": "toe0 jumps 55.5 mm at u0.11"
+   },
+   "stretch": {
+    "val": 3.01,
+    "detail": "skin stretched x3.01 at mush u0.55"
+   }
+  }
+ },
+ "seated-dumbbell-press": {
+  "male": {},
+  "female": {
+   "stretch": {
+    "val": 2.97,
+    "detail": "skin stretched x2.97 at mush u0"
+   }
+  }
+ },
+ "standing-dumbbell-press": {
+  "male": {},
+  "female": {
+   "stretch": {
+    "val": 3,
+    "detail": "skin stretched x3 at mush u0"
+   }
+  }
+ },
+ "standing-palms-in-dumbbell-press": {
+  "male": {},
+  "female": {
+   "stretch": {
+    "val": 3.14,
+    "detail": "skin stretched x3.14 at mush u0.05"
+   }
+  }
+ },
+ "two-arm-dumbbell-preacher-curl": {
+  "male": {
+   "equip_padside": {
+    "val": 18.5,
+    "detail": "mush 18.5 mm inside padside part #1 at u0.2"
+   }
+  },
+  "female": {
+   "equip_padside": {
+    "val": 23.3,
+    "detail": "mush 23.3 mm inside padside part #1 at u0.2"
+   }
+  }
+ },
+ "preacher-hammer-dumbbell-curl": {
+  "male": {
+   "equip_padside": {
+    "val": 18.5,
+    "detail": "mush 18.5 mm inside padside part #1 at u0"
+   }
+  },
+  "female": {
+   "equip_padside": {
+    "val": 23.3,
+    "detail": "mush 23.3 mm inside padside part #1 at u0.85"
+   }
+  }
+ },
+ "zottman-preacher-curl": {
+  "male": {
+   "equip_padside": {
+    "val": 18.5,
+    "detail": "mush 18.5 mm inside padside part #1 at u0.15"
+   }
+  },
+  "female": {
+   "equip_padside": {
+    "val": 23.3,
+    "detail": "mush 23.3 mm inside padside part #1 at u0.15"
+   }
+  }
+ },
+ "standing-one-arm-dumbbell-curl-over-incline-bench": {
+  "male": {},
+  "female": {
+   "equip_padside": {
+    "val": 34.9,
+    "detail": "mush 34.9 mm inside padside part #0 at u0"
+   }
+  }
+ },
+ "standing-dumbbell-straight-arm-front-delt-raise-above-head": {
+  "male": {},
+  "female": {
+   "stretch": {
+    "val": 2.95,
+    "detail": "skin stretched x2.95 at mush u0"
+   }
+  }
+ },
+ "around-the-worlds": {
+  "male": {},
+  "female": {
+   "stretch": {
+    "val": 2.91,
+    "detail": "skin stretched x2.91 at mush u0"
+   }
+  }
+ },
+ "cuban-press": {
+  "male": {},
+  "female": {
+   "stretch": {
+    "val": 2.98,
+    "detail": "skin stretched x2.98 at mush u0"
+   }
+  }
+ },
+ "straight-arm-dumbbell-pullover": {
+  "male": {
+   "equip_hand": {
+    "val": 14.2,
+    "detail": "hand0 14.2 mm inside hand part #6 at u0.85"
+   }
+  },
+  "female": {
+   "equip_hand": {
+    "val": 8.3,
+    "detail": "hand1 8.3 mm inside hand part #6 at u0.35"
+   },
+   "stretch": {
+    "val": 3.05,
+    "detail": "skin stretched x3.05 at mush u1"
+   }
+  }
+ },
+ "dumbbell-prone-incline-curl": {
+  "male": {
+   "equip_padside": {
+    "val": 12.7,
+    "detail": "mush 12.7 mm inside padside part #0 at u1"
+   }
+  },
+  "female": {}
+ },
+ "dumbbell-incline-row": {
+  "male": {
+   "equip_padside": {
+    "val": 13.9,
+    "detail": "mush 13.9 mm inside padside part #0 at u0.5"
+   }
+  },
+  "female": {}
+ },
+ "reverse-flyes-with-external-rotation": {
+  "male": {
+   "equip_padside": {
+    "val": 13.2,
+    "detail": "mush 13.2 mm inside padside part #0 at u0.85"
+   }
+  },
+  "female": {}
+ },
+ "dumbbell-lying-one-arm-rear-lateral-raise": {
+  "male": {},
+  "female": {
+   "equip_padside": {
+    "val": 11.5,
+    "detail": "farm20 11.5 mm inside padside part #0 at u0"
+   }
+  }
+ },
+ "kettlebell-seesaw-press": {
+  "male": {},
+  "female": {
+   "stretch": {
+    "val": 2.93,
+    "detail": "skin stretched x2.93 at mush u0.75"
+   }
+  }
+ },
+ "alternating-kettlebell-press": {
+  "male": {},
+  "female": {
+   "stretch": {
+    "val": 2.93,
+    "detail": "skin stretched x2.93 at mush u0.25"
+   }
+  }
+ },
+ "standing-alternating-dumbbell-press": {
+  "male": {},
+  "female": {
+   "stretch": {
+    "val": 2.93,
+    "detail": "skin stretched x2.93 at mush u0.75"
+   }
+  }
+ }
+}

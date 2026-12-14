@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LiftCamp body test</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fa,#0e131b);--ink:light-dark(#141a24,#e9edf3);--mute:light-dark(#5c6675,#9aa5b4);
+--card1:light-dark(#e8eef7,#1f2a39);--card2:light-dark(#d3ddeb,#121a25);--line:light-dark(#d5dce6,#2a3442);--btn:light-dark(#ffffff,#1a2230);--accent:#2b63d9}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif}
+main{max-width:1200px;margin:0 auto;padding:clamp(16px,3vw,32px) max(4vw,14px) 40px}
+h1{font-size:clamp(26px,4.5vw,36px);margin:0 0 4px;line-height:1.1}
+.sub{color:var(--mute);margin:0 0 16px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.stage{position:relative;height:min(62vh,560px);min-height:320px;border-radius:20px;overflow:hidden;background:radial-gradient(120% 90% at 30% 10%,var(--card1),var(--card2));border:1px solid var(--line)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.lab{font-weight:600;margin:0 0 6px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;align-items:center}
+button,select{font:500 15px Outfit,system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--btn);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+button:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media(max-width:700px){.pair{grid-template-columns:1fr}.stage{height:46vh}}
+</style>
+</head>
+<body>
+<main>
+  <h1>New body test</h1>
+  <p class="sub">Same motion file driving the current figure and the new body. Drag either one to rotate.</p>
+  <div class="controls">
+    <select id="ex" aria-label="Exercise"></select>
+    <button data-build="male" aria-pressed="true">Male</button>
+    <button data-build="female" aria-pressed="false">Female</button>
+    <button id="muscles" aria-pressed="true">Muscles</button>
+    <button id="play">Pause</button>
+    <button data-view="front">Front</button><button data-view="side">Side</button><button data-view="threeq">3/4</button>
+  </div>
+  <div class="pair">
+    <div><p class="lab">Current</p><div class="stage" id="old"></div></div>
+    <div><p class="lab">New body</p><div class="stage" id="new"></div></div>
+  </div>
+</main>
+<script>/*BUNDLE*/</script>
+</body>
+</html>

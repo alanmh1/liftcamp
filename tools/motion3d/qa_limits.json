@@ -1,0 +1,40 @@
+{
+ "limb_pct": 6,
+ "limb_range_pct": 4,
+ "limb_base": {
+  "male": {
+   "uarm": 1.055,
+   "farm": 0.902,
+   "uleg": 0.995,
+   "lleg": 1.005
+  },
+  "female": {
+   "uarm": 1.0,
+   "farm": 0.985,
+   "uleg": 1.0,
+   "lleg": 1.0
+  }
+ },
+ "rigid_mm": 2,
+ "equip_hard_mm": 4,
+ "equip_pad_mm": 36,
+ "equip_cable_mm": 3,
+ "self_mm": 8,
+ "floor_mm": 15,
+ "slide_mm": 15,
+ "jerk_mm": 6,
+ "wrist_deg": 45,
+ "strain_hi": 2.9,
+ "strain_lo": 0.25,
+ "regress_mm": 3,
+ "equip_hand_mm": 5,
+ "equip_padside_mm": 8,
+ "wrist_wb_deg": 25,
+ "seat_gap_mm": 10,
+ "handle_deg": 28,
+ "wrist_rack_deg": 90,
+ "equip_equip_mm": 0,
+ "palm_out": 0.6,
+ "grip_gap_mm": 999,
+ "hand_torso_mm": 999
+}

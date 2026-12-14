@@ -1,0 +1,11 @@
+# Packed copy of this folder, re-made after each session (source of truth while tools/motion3d was untracked)
+motion3d-src.tar.gz
+# QA baselines: 500 generated files, about 22 MB, rebuilt by qa_run.py --baseline
+baselines/
+node_modules/
+sheets/
+__pycache__/
+bundle*.js
+qa_lab_out.html
+compare_out.html
+index.html
