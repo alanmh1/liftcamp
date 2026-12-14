@@ -68,6 +68,11 @@ $('vol').addEventListener('input', setVol); setVol();
 addEventListener('keydown', (e) => { if ((e.key === 'n' || e.key === 'N') && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) flipSkin(); });
 addEventListener('keydown', (e) => { if ((e.key === 'r' || e.key === 'R') && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) flipRise(); });
 let playing = true, speed = 1;
+// Floor proposal (14 Dec): try the branded floors; the stage background follows the floor
+const setFloorPick = (k) => { stage.setFloor(k); $('stage').dataset.floor = k; document.querySelectorAll('[data-floor]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.floor === k))); try { localStorage.setItem('lc-floor', k); } catch {} };
+document.querySelectorAll('[data-floor]').forEach((b) => b.addEventListener('click', () => setFloorPick(b.dataset.floor)));
+// Rings chosen 14 Dec; the other styles stay in the picker for comparison
+let floor0 = 'rings'; try { floor0 = localStorage.getItem('lc-floor') || 'rings'; } catch {} setFloorPick(floor0);
 $('play').addEventListener('click', (e) => { playing = !playing; stage.setPlaying(playing); e.currentTarget.textContent = playing ? 'Pause' : 'Play'; });
 $('speed').addEventListener('click', (e) => { speed = speed === 1 ? 0.5 : 1; stage.setSpeed(speed); e.currentTarget.textContent = speed === 1 ? 'Speed 1×' : 'Speed ½×'; });
 document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => { stage.resetRotate(); stage.setView(b.dataset.view); }));

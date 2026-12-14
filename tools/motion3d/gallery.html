@@ -30,6 +30,10 @@ h1{font-size:clamp(28px,5vw,40px);line-height:1.05;margin:0 0 4px;font-weight:70
 h2{font-size:24px;margin:0 0 10px;line-height:1.1}
 #stage{position:relative;height:min(60vh,540px);min-height:340px;border-radius:22px;overflow:hidden;
 background:radial-gradient(120% 90% at 30% 10%,var(--card1),var(--card2));border:1px solid var(--line)}
+#stage[data-floor=rings]{background:radial-gradient(120% 95% at 50% 0%,#24395a,#0b1424 70%)}
+#stage[data-floor=tile]{background:radial-gradient(120% 95% at 50% 0%,#33465f,#111a26 72%)}
+#stage[data-floor=spot]{background:radial-gradient(110% 90% at 50% 8%,#2a2f38,#0c0e12 70%)}
+.floorpick{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.floorpick b{font-weight:500;color:var(--mute);margin-right:2px}
 #stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
 .controls{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 button{font:500 15px Outfit,system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--btn);color:var(--ink);cursor:pointer}
@@ -62,6 +66,12 @@ pre{overflow-x:auto;font-size:12px;line-height:1.4;margin:8px 0 12px;max-height:
         <button id="rise" aria-pressed="true" title="Shoulder joint rises as the arm goes overhead (8 Dec trial). Press R to flip.">Shoulder rise: on</button>
         <button id="skin" aria-pressed="true" title="New shoulder skinning (8 Dec proof). Press N to flip.">New shoulder: on</button>
         <label class="dial">Shoulder volume <input id="vol" type="range" min="0" max="100" step="5" value="40" aria-label="Shoulder volume"> <b id="volv">40</b></label>
+        <span class="sep"></span>
+        <span class="floorpick" role="group" aria-label="Floor style"><b>Floor</b>
+        <button data-floor="grid" aria-pressed="true">Current</button>
+        <button data-floor="rings" aria-pressed="false">Rings</button>
+        <button data-floor="tile" aria-pressed="false">Logo tile</button>
+        <button data-floor="spot" aria-pressed="false">Spotlight</button></span>
         <span class="sep"></span>
         <button id="play">Pause</button>
         <button id="speed">Speed 1×</button>

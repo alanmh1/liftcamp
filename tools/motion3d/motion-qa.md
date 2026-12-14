@@ -491,3 +491,8 @@ Alan's note on #239: in a deep hinge the glutes went flat and angular, seen from
 - motion-3d-250 merged to main and pushed (38a3f73f, includes render.mjs WORKERS). Live site serves v4 (checked kettlebell-double-rack-pistol-squat).
 - Alan ran motion-all-250-2026-12-11.sql in the SQL editor. 250 library rows have motion; all 250 md5(motion::text) match verify_sql.mjs.
 - Left for Alan (1c): delete v2/v3 clips from the bucket, delete branches motion-3d-batches-9-13 and motion-3d-250, commit tools/motion3d, close the Todoist task.
+
+### 14 Dec: branded floor, Rings chosen
+- engine.js: optional branded floor (`createStage(el, { floor })` or `stage.setFloor(k)`), off by default so the site is unchanged. Styles `rings`, `tile`, `spot`; the lockup is the logo tile plus the word from liftcamp-wordmark.png (alpha mask embedded, about 8 KB). Six lockups on a 1.36 m ring, tops pointing away from the lifter so the far side reads upright.
+- Alan picked Rings (navy disc, two thin ring lines, full-colour tile, gold word). Gallery defaults to Rings; the picker keeps the others.
+- For the next render (v5): pass `floor: 'rings'` where the web viewer and render page create the stage, replace tools/exercise-3d/bg.png with bg-rings.png, and set the web demo box background to the Rings gradient (radial-gradient(120% 95% at 50% 0%, #24395a, #0b1424 70%)). Bundle with the next batch of new exercises.

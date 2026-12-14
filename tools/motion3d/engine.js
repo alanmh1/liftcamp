@@ -173,7 +173,8 @@ export function createStage(wrap, opts = {}) {
   controls.enableDamping = true; controls.enablePan = false;
   controls.minDistance = 1.2; controls.maxDistance = 9;
   controls.maxPolarAngle = Math.PI * 0.55;
-  controls.autoRotate = !matchMedia('(prefers-reduced-motion: reduce)').matches; controls.autoRotateSpeed = 1.2;
+  // opts.autoRotate false (14 Dec, Alan): no turntable spin; the view moves only when someone drags it
+  controls.autoRotate = opts.autoRotate !== false && !matchMedia('(prefers-reduced-motion: reduce)').matches; controls.autoRotateSpeed = 1.2;
   renderer.domElement.addEventListener('pointerdown', () => { controls.autoRotate = false; });
   const dbgJ = [], dbgAxis = [], dbgL = [];
   window.__dbg = { rack: () => rackNow, camera, controls, scene, joints: dbgJ, legs: dbgL, qa: () => (MB ? MB.qa() : null), foot: () => (MB ? MB.footMinY() : null), step: (u) => { solve(u); scene.updateMatrixWorld(true); return MB ? MB.qa() : null; }, mb: () => MB };
@@ -2374,6 +2375,66 @@ export function createStage(wrap, opts = {}) {
   const grid = new GridHelper(5, 20, 0x8892a0, 0x8892a0);
   grid.material.transparent = true; grid.material.opacity = 0.16; scene.add(grid);
 
+  // Branded floor (Alan 14 Dec, proposal): the LiftCamp mark in rings around the lifter, so it stays centred while the
+  // camera orbits. Off by default ('grid' is the look on the site today); setFloor(k) or opts.floor picks a style.
+  // The canvas maps straight onto the floor: canvas x -> world x, canvas y -> world z, lifter at the centre.
+  const FLOOR_S = 4.4, FLOOR_PX = 2048, floorTex = {};
+  const GLYPH = new Path2D('M316.579 164.404C315.533 183.395 307.048 187.407 289.126 186.228C263.967 184.642 259.585 180.977 259.931 155.786C260.062 146.244 259.198 136.524 267.403 129.82C276.236 122.603 291.211 126.035 301.917 127.184L327.8 129.911C332.932 130.441 338.356 130.668 343.393 131.423C367.21 134.991 373.826 152.494 377.865 172.534L390.114 231.533C393.545 247.778 395.334 261.24 393.313 277.75C385.979 338.198 326.007 376.487 267.73 368.039C253.996 366.048 241.158 362.142 228.428 357.627C206.665 349.907 203.927 342.75 185.807 360.778L173.942 372.714C171.207 375.502 167.735 379.356 164.373 381.318C156.923 385.667 146.907 383.455 143.728 374.796C141.549 369.589 139.051 364.635 136.704 359.506L126.446 336.646C124.243 331.79 119.437 321.947 118.502 317.455C112.091 286.661 139.186 254.636 168.616 247.718C191.697 242.293 210.044 251.652 227.874 265.032C235.171 270.508 244.529 263.482 252.035 262.111C274.15 258.074 290.362 270.577 308.237 281.418C315.783 285.995 324.159 290.62 331.547 295.39C328.979 292.255 324.945 288.568 322.042 285.458C307.09 269.441 309.66 248.659 320.144 230.921C324.018 224.368 329.978 217.084 333.181 210.357C337.353 201.595 341.557 176.682 334.235 168.63C330.249 164.247 322.304 164.696 316.579 164.404Z');
+  const TILE = new Path2D('M154.33 63.8605C154.735 63.8286 155.221 63.7839 155.625 63.787L334.96 63.8631C346.512 63.8626 358.302 63.1032 369.538 65.4435C412.342 74.3585 441.754 110.631 441.969 154.538L442.007 338.766C442.011 351.632 442.745 365.236 440.098 377.848C432.091 415.993 397.028 446.925 357.438 447.5C352.937 447.703 347.612 447.506 343.015 447.504L176.886 447.501C166.067 447.507 153.794 448.189 143.27 446.337C104.089 439.44 73.0083 404.626 70.3225 364.977C69.8948 358.664 69.9981 352.265 70.0021 345.936L70.003 179.365C70.0032 165.657 69.1366 150.142 71.6172 136.77C79.158 96.1199 113.607 66.612 154.33 63.8605Z');
+  // The word "LiftCamp" from apps/web/public/liftcamp-wordmark.png as an alpha mask (3/5 scale, 16 levels), tinted when drawn.
+  // Lockup units are that PNG's pixels: tile from (51, 47), 305 tall; text box 494..1766 x 67..352; whole lockup 51..1766 x 47..352.
+  const WORD = new Image(); WORD.src = 'data:image/png;base64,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';
+  const FLOORS = {
+    // deep navy disc between thin ring lines; full-colour mark, gold word
+    rings: { base: '#132440', edge: 0.92, lines: [[0.86, 0.10], [1.84, 0.08]], lock: { r: 1.36, n: 6, w: 0.9, tile: 'full', tileA: 0.6, text: '#F5D272', textA: 0.42 } },
+    // slate disc, bigger lockups, full-colour mark and white word (the logo as it sits on a dark page)
+    tile: { base: '#1d2a3b', edge: 0.9, lines: [], lock: { r: 1.46, n: 6, w: 1.02, tile: 'full', tileA: 0.75, text: '#e9edf3', textA: 0.5 } },
+    // charcoal floor, soft light pool under the lifter; everything in faint white, the arm cut out of the tile
+    spot: { base: '#16191f', edge: 0.95, pool: ['rgba(120,160,230,0.20)', 1.25], lines: [[1.02, 0.10]], lock: { r: 1.32, n: 6, w: 0.86, tile: 'mono', tileA: 0.26, text: '#e9edf3', textA: 0.26 } },
+  };
+  function floorTexture(k) {
+    if (floorTex[k]) return floorTex[k];
+    const F = FLOORS[k], cv = document.createElement('canvas'); cv.width = cv.height = FLOOR_PX;
+    const g = cv.getContext('2d'), c = FLOOR_PX / 2, px = FLOOR_PX / FLOOR_S, R = c * F.edge;
+    const disc = g.createRadialGradient(c, c, R * 0.55, c, c, R);
+    disc.addColorStop(0, F.base); disc.addColorStop(1, F.base + '00');
+    g.fillStyle = disc; g.beginPath(); g.arc(c, c, R, 0, Math.PI * 2); g.fill();
+    if (F.pool) { const p = g.createRadialGradient(c, c, 0, c, c, F.pool[1] * px); p.addColorStop(0, F.pool[0]); p.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = p; g.fillRect(0, 0, FLOOR_PX, FLOOR_PX); }
+    g.lineWidth = 0.008 * px; for (const [r, a] of F.lines) { g.strokeStyle = `rgba(233,237,243,${a})`; g.beginPath(); g.arc(c, c, r * px, 0, Math.PI * 2); g.stroke(); }
+    const L = F.lock, wordOk = WORD.complete && WORD.naturalWidth > 0;
+    // the word, tinted once on its own canvas
+    let word = null;
+    if (wordOk) { word = document.createElement('canvas'); word.width = WORD.naturalWidth; word.height = WORD.naturalHeight;
+      const wg = word.getContext('2d'); wg.drawImage(WORD, 0, 0); wg.globalCompositeOperation = 'source-in'; wg.fillStyle = L.text; wg.fillRect(0, 0, word.width, word.height); }
+    // one lockup, 512-unit tile paths scaled to the PNG's 305-pixel tile (tile path spans 70..442 = 372 units)
+    const ts = 305 / 372, part = document.createElement('canvas'), pg = part.getContext('2d');
+    part.width = 1720; part.height = 310;
+    pg.save(); pg.translate(51 - 70 * ts - 49, 47 - 63.8 * ts - 45); pg.scale(ts, ts);
+    if (L.tile === 'full') { pg.globalAlpha = L.tileA; pg.fillStyle = '#1B5FA8'; pg.fill(TILE); pg.fillStyle = '#F5D272'; pg.fill(GLYPH); }
+    else { pg.globalAlpha = L.tileA; pg.fillStyle = '#e9edf3'; pg.fill(TILE); pg.globalAlpha = 1; pg.globalCompositeOperation = 'destination-out'; pg.fill(GLYPH); pg.globalCompositeOperation = 'source-over'; }
+    pg.restore();
+    if (word) { pg.globalAlpha = L.textA; pg.drawImage(word, 494 - 49, 67 - 45, 1272, 285); pg.globalAlpha = 1; }
+    for (let i = 0; i < L.n; i++) {
+      const th = (i / L.n) * Math.PI * 2 + Math.PI / L.n, s = (L.w * px) / 1715;   // half a step off the front
+      g.save(); g.translate(c + Math.cos(th) * L.r * px, c + Math.sin(th) * L.r * px); g.rotate(th + Math.PI / 2);   // top of the lockup points away from the lifter, so the far side of the ring (what the camera sees behind the lifter) reads the right way up
+      g.scale(s, s); g.drawImage(part, -1715 / 2, -305 / 2); g.restore();
+    }
+    const t = new CanvasTexture(cv); t.colorSpace = SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    if (wordOk) floorTex[k] = t;   // without the word yet (image still decoding) draw again next time
+    return t;
+  }
+  const floorMat = new MeshBasicMaterial({ transparent: true, depthWrite: false });
+  const floor = new Mesh(new PlaneGeometry(FLOOR_S, FLOOR_S), floorMat);
+  floor.rotation.x = -Math.PI / 2; floor.position.y = -0.002; floor.renderOrder = -2; floor.visible = false; scene.add(floor);
+  shadow.renderOrder = -1;
+  let floorK = null;
+  function setFloor(k) {
+    floorK = k; const on = !!FLOORS[k]; grid.visible = !on; floor.visible = on;
+    if (on) { floorMat.map = floorTexture(k); floorMat.needsUpdate = true; }
+  }
+  WORD.onload = () => { if (FLOORS[floorK]) setFloor(floorK); };
+  setFloor(opts.floor);
+
   const target = V(0, 0.8, 0);
   const VIEWS = { front: [1, 0.25, 0.02], side: [0.12, 0.25, 1], threeq: [1, 0.45, 1] };
   let view = 'threeq';
@@ -2421,7 +2482,7 @@ export function createStage(wrap, opts = {}) {
 
   return {
     show(ex, muscles) { clock = 0; load(ex, muscles); setView(view); },
-    setBuild, setView,
+    setBuild, setView, setFloor,
     setMuscles(on) { shared.uOn.value = on ? 1 : 0; },
     setPlaying(p) { playing = p; }, setSpeed(s) { speed = s; },
     resetRotate() { controls.autoRotate = false; },
