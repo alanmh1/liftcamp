@@ -8,6 +8,6 @@ Files:
 - `exercises.json`: slugs, rep length in seconds, and `walk: true` for lifts that travel (camera follows the hips).
 - `bg.png`: the background plate.
 - `gallery.html`: the 3D gallery build from the motion workspace (engine, both bodies, all motions). Not committed. Rebuild it when motions change.
-- `out/`: renders plus `exercise-demos.json`. Not committed. Upload the MP4 and WebP files to the `exercise-demos` Supabase bucket and copy the manifest to `apps/web/src/lib/exercise-demos.json`.
+- `out/`: renders plus `exercise-demos.json`. Not committed. Upload the MP4 and WebP files to the `exercise-demos` Supabase bucket and copy the manifest to `packages/shared/src/exercise-demos.json` (shared by web and mobile).
 
 Needs Node 20+, Playwright's Chromium (`npx playwright install chromium`) and ffmpeg with libx264 and libwebp (`brew install ffmpeg`).

@@ -105,6 +105,11 @@ export type SeedSource = PriorSet & { stored: StoredWeight | null };
 
 export type ExerciseInfo = {
   id: string;
+  /**
+   * The catalog slug, for the 3D demo clips (exerciseDemo). Optional, since a
+   * phone's copy saved before the column was read has none.
+   */
+  slug?: string | null;
   name: string;
   weight_type: string | null;
   is_unilateral: boolean;
@@ -217,7 +222,7 @@ export type ActiveWorkout = {
 export { isBodyOnly, placeholderAt, placeholdersFor, progressionFor } from '@/data/placeholders';
 
 export const EXERCISE_FIELDS =
-  'id, name, weight_type, is_unilateral, mechanic, level, equipment, primary_muscle, secondary_muscles, set_type, has_incline, sub_muscles, description, gif_url_sm, gif_url, image_url, owner_id, archived_at';
+  'id, slug, name, weight_type, is_unilateral, mechanic, level, equipment, primary_muscle, secondary_muscles, set_type, has_incline, sub_muscles, description, gif_url_sm, gif_url, image_url, owner_id, archived_at';
 
 /**
  * EXERCISE_FIELDS without `description`, for joins that ride along with
@@ -226,7 +231,7 @@ export const EXERCISE_FIELDS =
  * the workout screen reads them once it has signal.
  */
 export const START_EXERCISE_FIELDS =
-  'id, name, weight_type, is_unilateral, mechanic, level, equipment, primary_muscle, secondary_muscles, set_type, has_incline, sub_muscles, gif_url_sm, gif_url, image_url, owner_id, archived_at';
+  'id, slug, name, weight_type, is_unilateral, mechanic, level, equipment, primary_muscle, secondary_muscles, set_type, has_incline, sub_muscles, gif_url_sm, gif_url, image_url, owner_id, archived_at';
 
 /** One exercise by id, for an info sheet opened with only the id in hand. */
 export async function getExercise(id: string): Promise<ExerciseInfo | null> {

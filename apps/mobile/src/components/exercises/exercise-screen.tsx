@@ -47,6 +47,7 @@ import { CustomExerciseSheet } from '@/components/exercises/custom-exercise-shee
 import { useNavHref } from '@/components/tab-layout';
 import { BodyDiagram } from '@/components/body-diagram';
 import { EquipmentIcon } from '@/components/equipment-icon';
+import { ExerciseDemo, hasExerciseDemo } from '@/components/exercise-demo';
 import { ExerciseHero, ExerciseThumb } from '@/components/exercise-media';
 import { ExerciseSteps } from '@/components/exercise-steps';
 import { ChartRangeControl, ExerciseProgressCard } from '@/components/exercises/exercise-progress-card';
@@ -368,7 +369,10 @@ export function ExerciseScreen({ overWorkout = false }: { overWorkout?: boolean 
     <View style={styles.section}>
       {/* No media (a custom exercise, or a catalog row still waiting on its
           GIF): a screen-wide letter tile says nothing, so the name leads. */}
-      {!exercise.gif_url && !exercise.gif_url_sm && !exercise.image_url ? null : (
+      {/* A rendered 3D demo replaces the GIF hero, at the full content width. */}
+      {hasExerciseDemo(exercise.slug) && exercise.slug ? (
+        <ExerciseDemo slug={exercise.slug} name={exercise.name} width={width - spacing.screen * 2} />
+      ) : !exercise.gif_url && !exercise.gif_url_sm && !exercise.image_url ? null : (
         <View style={styles.heroWrap}>
           <ExerciseHero exercise={exercise} size={heroSize} />
         </View>

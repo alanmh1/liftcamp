@@ -1,18 +1,15 @@
-// The rendered 3D demo loops, one per exercise with a motion, from
-// tools/exercise-3d (render.mjs). exercise-demos.json is that render's
-// manifest: a slug listed there has a demo, which is the only test, the same
-// pattern as EXERCISE_ART_SLUGS. The clips live in the public Supabase bucket
-// `exercise-demos` as <slug>-<male|female>-<rev>.mp4 and .webp.
-//
-// The revision tag in the file name is the cache key: a new look renders under
-// a new REV (render.mjs), so new files never share a URL with cached old ones.
-// Upload the files, then copy the new manifest here. An entry without a rev
-// points at the first render's unversioned names.
-import manifest from "./exercise-demos.json";
+// The rendered 3D demo loops: the manifest and file names live in
+// @liftcamp/shared (exercise-demos.ts and .json), shared with the mobile app.
+// This file adds the web's own URLs and the VideoObject and sitemap helpers.
+import {
+  DEMO_BUILDS,
+  DEMO_MANIFEST,
+  demoEntry,
+  demoFileUrl as sharedDemoFileUrl,
+  type DemoBuild,
+} from "@liftcamp/shared";
 
-export type DemoBuild = "male" | "female";
-
-export const DEMO_BUILDS: readonly DemoBuild[] = ["male", "female"];
+export { DEMO_BUILDS, type DemoBuild };
 
 export type ExerciseDemo = {
   /** Loop length in seconds: whole reps over one full turn. */
@@ -22,9 +19,6 @@ export type ExerciseDemo = {
   video: (build: DemoBuild) => string;
   poster: (build: DemoBuild) => string;
 };
-
-type ManifestEntry = { seconds: number; rendered: string; rev?: string };
-const DEMOS = manifest as Record<string, ManifestEntry>;
 
 // Public project URL as the fallback, so a build or test without the env var
 // still gets working links.
@@ -38,12 +32,11 @@ export function demoFileUrl(
   ext: "mp4" | "webp",
   rev?: string,
 ): string {
-  const name = rev ? `${slug}-${build}-${rev}` : `${slug}-${build}`;
-  return `${SUPABASE_URL}/storage/v1/object/public/exercise-demos/${name}.${ext}`;
+  return sharedDemoFileUrl(SUPABASE_URL, slug, build, ext, rev);
 }
 
 export function exerciseDemo(slug: string): ExerciseDemo | null {
-  const entry = Object.prototype.hasOwnProperty.call(DEMOS, slug) ? DEMOS[slug] : undefined;
+  const entry = demoEntry(slug);
   if (!entry) return null;
   return {
     seconds: entry.seconds,
@@ -55,7 +48,7 @@ export function exerciseDemo(slug: string): ExerciseDemo | null {
 
 /** Every slug with a demo, in manifest order. */
 export function demoSlugs(): string[] {
-  return Object.keys(DEMOS);
+  return Object.keys(DEMO_MANIFEST);
 }
 
 /** Name and description shared by the page's VideoObject and the video sitemap. */

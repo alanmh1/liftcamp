@@ -113,3 +113,4 @@ export * from "./import";
 export * from "./progress";
 export * from "./summary-prs";
 export * from "./social-avatars";
+export * from "./exercise-demos";
