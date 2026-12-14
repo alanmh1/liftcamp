@@ -4,9 +4,9 @@ import { peekAllExercises, type ExerciseInfo } from '@/data/workouts';
 import { supabase } from '../../lib/supabase';
 
 /** What ExerciseThumb draws from. */
-export type ExerciseMedia = Pick<ExerciseInfo, 'id' | 'name' | 'gif_url_sm' | 'gif_url' | 'image_url'>;
+export type ExerciseMedia = Pick<ExerciseInfo, 'id' | 'name' | 'slug' | 'gif_url_sm' | 'gif_url' | 'image_url'>;
 
-const MEDIA_FIELDS = 'id, name, gif_url_sm, gif_url, image_url';
+const MEDIA_FIELDS = 'id, name, slug, gif_url_sm, gif_url, image_url';
 /** Ids per request, to keep the `in` filter's URL short. */
 const CHUNK = 100;
 

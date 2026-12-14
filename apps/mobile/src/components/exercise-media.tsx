@@ -4,10 +4,11 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
 import type { ExerciseInfo } from '@/data/workouts';
+import { demoBuildNow, demoUrl, useDemoModel } from '@/lib/demo-model';
 import { useColors } from '@/theme/theme-provider';
 import { radius } from '@/theme/tokens';
 
-type MediaExercise = Pick<ExerciseInfo, 'id' | 'name' | 'gif_url_sm' | 'gif_url' | 'image_url'>;
+type MediaExercise = Pick<ExerciseInfo, 'id' | 'name' | 'slug' | 'gif_url_sm' | 'gif_url' | 'image_url'>;
 
 /**
  * The first available source for an exercise. `animated` prefers the 360px
@@ -23,7 +24,7 @@ function pickSource(ex: MediaExercise, animated: boolean): string | null {
  * the feed and the cards agree on which image an exercise gets.
  */
 export function thumbSource(ex: MediaExercise): string | null {
-  return pickSource(ex, false);
+  return demoUrl(ex.slug, demoBuildNow(), 'webp') ?? pickSource(ex, false);
 }
 
 /** The letter ExerciseThumb's tile shows for an exercise with no image. */
@@ -71,7 +72,14 @@ export function ExerciseThumb({
   const c = useColors();
   const [failed, setFailed] = useState(false);
   const ref = useRef<Image>(null);
-  const uri = pickSource(exercise, false);
+  // Exercises with a 3D demo use its poster, a still of our own model in the body Settings picks; it is
+  // the same file the exercise screen shows first, so a list that drew the thumbnail has cached it there.
+  // Static on purpose: a list of playing loops would not scroll. Null build: storage not read yet.
+  const build = useDemoModel();
+  const poster = exercise.slug && build ? demoUrl(exercise.slug, build, 'webp') : null;
+  const waiting = !!exercise.slug && build == null && demoUrl(exercise.slug, 'male', 'webp') != null;
+  const uri = poster ?? pickSource(exercise, false);
+  const plays = animated && !poster;
 
   // autoplay only applies on mount; runtime changes go through the ref.
   //
@@ -90,12 +98,13 @@ export function ExerciseThumb({
     }
     const view = ref.current;
     if (!view) return;
-    const call = animated ? view.startAnimating() : view.stopAnimating();
+    const call = plays ? view.startAnimating() : view.stopAnimating();
     call.catch(() => {
       /* view unmounted or recycled between the check and the call */
     });
-  }, [animated]);
+  }, [plays]);
 
+  if (waiting) return <View style={[styles.tile, { width: size, height: size, backgroundColor: c.surface2 }]} />;
   if (!uri || failed) return <LetterTile name={exercise.name} size={size} big={false} />;
   return (
     <Image
@@ -103,7 +112,7 @@ export function ExerciseThumb({
       source={{ uri }}
       recyclingKey={exercise.id}
       onError={() => setFailed(true)}
-      autoplay={animated}
+      autoplay={plays}
       contentFit="cover"
       cachePolicy="memory-disk"
       transition={150}

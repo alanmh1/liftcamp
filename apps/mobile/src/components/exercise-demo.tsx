@@ -1,5 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { DEMO_BUILDS, demoEntry, demoFileUrl, type DemoBuild } from '@liftcamp/shared';
+import type { DemoBuild } from '@liftcamp/shared';
 import { useEvent } from 'expo';
 import { Image } from 'expo-image';
 import { useFocusEffect } from 'expo-router';
@@ -10,32 +9,28 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 
-import { Segmented } from '@/components/exercises/segmented';
 import { Text } from '@/components/text';
+import { demoUrl, hasExerciseDemo, useDemoModel } from '@/lib/demo-model';
 import { useColors } from '@/theme/theme-provider';
 import { radius, spacing, type } from '@/theme/tokens';
 
 import { supabase } from '../../lib/supabase';
 
-// The same clips as the website's exercise pages, from the public `exercise-demos` bucket,
-// and the same 3D engine and body for Rotate in 3D, in a WebView on liftcamp.app/3d/viewer.html.
-const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://mnsigwjyskxfuszeegtp.supabase.co';
-// Dev builds load the viewer from the web dev server (pnpm --filter @liftcamp/web dev); set
+export { hasExerciseDemo };
+
+// Rotate in 3D runs the website's own engine and body in a WebView, from liftcamp.app/3d/viewer.html.
+// Dev builds load it from the web dev server (pnpm --filter @liftcamp/web dev); set
 // EXPO_PUBLIC_VIEWER_ORIGIN to point anywhere else.
 const VIEWER_ORIGIN =
   process.env.EXPO_PUBLIC_VIEWER_ORIGIN || (__DEV__ ? 'http://localhost:8080' : 'https://liftcamp.app');
-const BUILD_KEY = 'lc-3d-build';
-const LABEL: Record<DemoBuild, string> = { male: 'Male', female: 'Female' };
+const BODY_BASE = '/3d/';
 /** Portrait, like the gallery: the lifter gets the height of the phone, not the width. */
 const ASPECT = 5 / 4;
+/** How long after the clip shows before the 3D page and body start loading in the background. */
+const WARM_DELAY_MS = 1200;
 
 type Muscles = { primary: string[]; secondary: string[]; sub: string[] };
 type Motion = { motion: unknown; muscles: Muscles };
-
-/** True when this exercise has rendered 3D clips. */
-export function hasExerciseDemo(slug: string | null | undefined): boolean {
-  return demoEntry(slug) != null;
-}
 
 const split = (s: string | null | undefined) =>
   (s ?? '')
@@ -73,57 +68,120 @@ async function fetchMotion(slug: string): Promise<Motion | null> {
 type Mode = 'video' | 'loading' | '3d';
 
 /**
- * The 3D demo for the exercise screen. The clip plays first (poster, then a muted loop that mixes
- * with other audio and pauses off screen). Rotate in 3D swaps in the interactive model in the same
- * box; Back to video returns. The Male / Female choice drives both and is remembered.
+ * The 3D demo for the exercise screen, in the body Settings > Demo model picks. The clip plays first
+ * (poster, then a muted loop that mixes with other audio and pauses off screen). A second after it
+ * shows, a hidden WebView loads the 3D page, that one body and the motion, so Rotate in 3D only has to
+ * build the scene. Back to video hides the scene and keeps it, so a second Rotate is instant.
  */
 export function ExerciseDemo({ slug, name, width }: { slug: string; name: string; width: number }) {
+  const build = useDemoModel();
+  const height = Math.round(width * ASPECT);
+  if (!hasExerciseDemo(slug)) return null;
+  return (
+    <View style={{ width, gap: spacing.sm }}>
+      {build ? (
+        <DemoBox slug={slug} name={name} build={build} width={width} height={height} />
+      ) : (
+        <View style={[styles.box, { width, height }]} />
+      )}
+    </View>
+  );
+}
+
+function DemoBox({
+  slug,
+  name,
+  build,
+  width,
+  height,
+}: {
+  slug: string;
+  name: string;
+  build: DemoBuild;
+  width: number;
+  height: number;
+}) {
   const c = useColors();
-  const entry = demoEntry(slug);
-  const [build, setBuild] = useState<DemoBuild>('male');
   const [mode, setMode] = useState<Mode>('video');
+  const [warm, setWarm] = useState(false);
   const [failed, setFailed] = useState(false);
   const web = useRef<WebView>(null);
   const motion = useRef<Motion | null>(null);
   const pageLoaded = useRef(false);
+  const want3d = useRef(false);
+  /** The body sent to the page, and whether the page has drawn it. */
+  const shown = useRef<DemoBuild | null>(null);
+  const drawn = useRef(false);
   const buildRef = useRef(build);
   buildRef.current = build;
 
+  const js = (code: string) => web.current?.injectJavaScript(`${code}; true;`);
+
+  // Warm up in the background: the page, the body and the motion, but no scene yet.
   useEffect(() => {
-    AsyncStorage.getItem(BUILD_KEY)
-      .then((v) => {
-        if (v === 'male' || v === 'female') setBuild(v);
-      })
-      .catch(() => {});
+    const t = setTimeout(() => setWarm(true), WARM_DELAY_MS);
+    return () => clearTimeout(t);
   }, []);
-
-  // Send the exercise once both the page and the motion are in.
-  const send = useCallback(() => {
-    if (!pageLoaded.current || !motion.current) return;
-    const payload = {
-      motion: motion.current.motion,
-      muscles: motion.current.muscles,
-      build: buildRef.current,
-      meshUrl: '/3d/body.json',
-    };
-    web.current?.injectJavaScript(`window.__lcShow(${JSON.stringify(payload)}); true;`);
-  }, []);
-
-  const open3d = () => {
-    setFailed(false);
-    setMode('loading');
-    pageLoaded.current = false;
-    if (motion.current) return;
+  useEffect(() => {
+    if (!warm || motion.current) return;
     fetchMotion(slug)
       .then((m) => {
         if (!m) throw new Error('no motion');
         motion.current = m;
-        send();
+        show();
       })
       .catch(() => {
-        setFailed(true);
-        setMode('video');
+        if (want3d.current) fail();
       });
+    // show and fail only read refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [warm, slug]);
+
+  const fail = () => {
+    want3d.current = false;
+    setFailed(true);
+    setMode('video');
+  };
+
+  // Build and draw, once the page and the motion are in and the user has asked for it.
+  const show = () => {
+    if (!want3d.current || !pageLoaded.current || !motion.current) return;
+    if (shown.current === buildRef.current) {
+      if (!drawn.current) return; // already sent; 'ready' will reveal it
+      js('window.__lcPlaying(true)');
+      setMode('3d');
+      return;
+    }
+    drawn.current = false;
+    const payload = { ...motion.current, build: buildRef.current, base: BODY_BASE };
+    if (shown.current) js(`window.__lcBuild(${JSON.stringify(buildRef.current)}, ${JSON.stringify(motion.current.muscles)}, ${JSON.stringify(BODY_BASE)})`);
+    else js(`window.__lcShow(${JSON.stringify(payload)})`);
+    shown.current = buildRef.current;
+  };
+
+  // The body changed in Settings while this screen was open: the next Rotate rebuilds with the new one.
+  useEffect(() => {
+    if (mode === '3d' && shown.current && shown.current !== build) show();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [build]);
+
+  const open3d = () => {
+    setFailed(false);
+    want3d.current = true;
+    setWarm(true);
+    if (shown.current === buildRef.current && drawn.current) {
+      js('window.__lcPlaying(true)');
+      setMode('3d');
+      return;
+    }
+    setMode('loading');
+    show();
+  };
+
+  const back = () => {
+    want3d.current = false;
+    js('window.__lcPlaying(false)');
+    setMode('video');
   };
 
   const onMessage = (e: WebViewMessageEvent) => {
@@ -135,52 +193,51 @@ export function ExerciseDemo({ slug, name, width }: { slug: string; name: string
     }
     if (m.type === 'loaded') {
       pageLoaded.current = true;
-      send();
+      js(`window.__lcPreload(${JSON.stringify({ build: buildRef.current, base: BODY_BASE })})`);
+      show();
     } else if (m.type === 'ready') {
-      setMode('3d');
+      drawn.current = true;
+      if (want3d.current) setMode('3d');
+      else js('window.__lcPlaying(false)');
     } else if (m.type === 'error') {
-      setFailed(true);
-      setMode('video');
+      shown.current = null;
+      drawn.current = false;
+      if (want3d.current) fail();
     }
   };
 
-  const pick = (b: DemoBuild) => {
-    setBuild(b);
-    void AsyncStorage.setItem(BUILD_KEY, b).catch(() => {});
-    if (mode !== 'video' && motion.current) {
-      web.current?.injectJavaScript(`window.__lcBuild(${JSON.stringify(b)}, ${JSON.stringify(motion.current.muscles)}); true;`);
-    }
-  };
-
-  if (!entry) return null;
-  const height = Math.round(width * ASPECT);
   const in3d = mode !== 'video';
   return (
-    <View style={{ width, gap: spacing.sm }}>
+    <>
       <View style={[styles.box, { width, height }]}>
         <DemoVideo
-          video={demoFileUrl(SUPABASE_URL, slug, build, 'mp4', entry.rev)}
-          poster={demoFileUrl(SUPABASE_URL, slug, build, 'webp', entry.rev)}
-          label={`${name}, 3D demonstration, ${LABEL[build].toLowerCase()} model`}
+          video={demoUrl(slug, build, 'mp4')!}
+          poster={demoUrl(slug, build, 'webp')!}
+          label={`${name}, 3D demonstration`}
           active={!in3d}
         />
-        {in3d ? (
-          <WebView
-            ref={web}
-            source={{ uri: `${VIEWER_ORIGIN}/3d/viewer.html` }}
-            onMessage={onMessage}
-            onError={() => {
-              setFailed(true);
-              setMode('video');
-            }}
-            originWhitelist={['*']}
-            scrollEnabled={false}
-            bounces={false}
-            overScrollMode="never"
-            style={[StyleSheet.absoluteFill, { backgroundColor: 'transparent', opacity: mode === '3d' ? 1 : 0 }]}
-            containerStyle={StyleSheet.absoluteFill}
-            accessibilityLabel={`${name}, interactive 3D model. Drag to rotate.`}
-          />
+        {warm ? (
+          <View
+            style={[StyleSheet.absoluteFill, { opacity: mode === '3d' ? 1 : 0 }]}
+            pointerEvents={mode === '3d' ? 'auto' : 'none'}>
+            <WebView
+              ref={web}
+              source={{ uri: `${VIEWER_ORIGIN}/3d/viewer.html` }}
+              onMessage={onMessage}
+              onError={() => {
+                pageLoaded.current = false;
+                if (want3d.current) fail();
+              }}
+              originWhitelist={['*']}
+              scrollEnabled={false}
+              bounces={false}
+              overScrollMode="never"
+              style={{ flex: 1, backgroundColor: 'transparent' }}
+              accessibilityElementsHidden={mode !== '3d'}
+              importantForAccessibility={mode === '3d' ? 'auto' : 'no-hide-descendants'}
+              accessibilityLabel={`${name}, interactive 3D model. Drag to rotate.`}
+            />
+          </View>
         ) : null}
         {mode === 'loading' ? (
           <View style={styles.center} pointerEvents="none">
@@ -193,26 +250,17 @@ export function ExerciseDemo({ slug, name, width }: { slug: string; name: string
           </View>
         ) : null}
       </View>
-      <View style={styles.row}>
-        <View style={{ flex: 1 }}>
-          <Segmented
-            segments={DEMO_BUILDS.map((b) => ({ key: b, label: LABEL[b] }))}
-            value={build}
-            onChange={pick}
-          />
-        </View>
-        <Pressable
-          onPress={in3d ? () => setMode('video') : open3d}
-          accessibilityRole="button"
-          style={({ pressed }) => [styles.rotate, { backgroundColor: c.surface2 }, pressed && { opacity: 0.6 }]}>
-          <SymbolView name={in3d ? 'play.rectangle' : 'rotate.3d'} size={18} tintColor={c.text} />
-          <Text style={[type.button, { fontSize: 14, color: c.text }]}>{in3d ? 'Back to video' : 'Rotate in 3D'}</Text>
-        </Pressable>
-      </View>
+      <Pressable
+        onPress={in3d ? back : open3d}
+        accessibilityRole="button"
+        style={({ pressed }) => [styles.rotate, { backgroundColor: c.surface2 }, pressed && { opacity: 0.6 }]}>
+        <SymbolView name={in3d ? 'play.rectangle' : 'rotate.3d'} size={18} tintColor={c.text} />
+        <Text style={[type.button, { fontSize: 14, color: c.text }]}>{in3d ? 'Back to video' : 'Rotate in 3D'}</Text>
+      </Pressable>
       {failed ? (
         <Text style={{ color: c.text2, fontSize: 14 }}>The 3D view isn't available right now.</Text>
       ) : null}
-    </View>
+    </>
   );
 }
 
@@ -229,8 +277,8 @@ function DemoVideo({ video, poster, label, active }: { video: string; poster: st
   const { status } = useEvent(player, 'statusChange', { status: player.status });
   const live = started && active;
 
-  // A different body: load its clip into the same player (a remount released the player before
-  // the focus cleanup could pause it, which threw), and keep playing if it was.
+  // A different body (Settings changed): load its clip into the same player (a remount released the
+  // player before the focus cleanup could pause it, which threw), and keep playing if it was.
   const first = useRef(true);
   useEffect(() => {
     if (first.current) {
@@ -309,7 +357,7 @@ function DemoVideo({ video, poster, label, active }: { video: string; poster: st
 
 const styles = StyleSheet.create({
   box: { borderRadius: radius.input, overflow: 'hidden', backgroundColor: '#3f5f97' },
-  center: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
+  center: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
   hint: {
     position: 'absolute',
     bottom: spacing.sm,
@@ -320,10 +368,10 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.45)',
   },
   hintText: { color: '#FFFFFF', fontSize: 13 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   rotate: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 6,
     paddingHorizontal: spacing.md,
     minHeight: 44,

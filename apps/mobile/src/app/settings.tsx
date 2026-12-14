@@ -67,6 +67,13 @@ import {
 import { getImportedCount, removeImported } from '@/data/import';
 import { chooseOption } from '@/lib/action-sheet';
 import {
+  DEMO_MODEL_LABELS,
+  getDemoModelChoice,
+  rememberSexForDemoModel,
+  setDemoModelChoice,
+  type DemoModelChoice,
+} from '@/lib/demo-model';
+import {
   clearDeviceAfterDeletion,
   deleteAccount,
   hasAppleIdentity,
@@ -262,7 +269,10 @@ export default function SettingsScreen() {
   );
   useEffect(() => {
     if (!userId) return;
-    getBodyProfile(userId).then(setBody);
+    getBodyProfile(userId).then((b) => {
+      setBody(b);
+      rememberSexForDemoModel(b.sex);
+    });
     getWeeklyTarget(userId).then(setTarget);
     getTrainingPrefs(userId).then(setPrefs);
     getTrainingSchedule(userId).then(setSchedule);
@@ -326,8 +336,25 @@ export default function SettingsScreen() {
       (sex: Sex) => {
         if (!userId) return;
         patchBody({ sex });
+        rememberSexForDemoModel(sex);
         void setSex(userId, sex);
       },
+    );
+  }
+
+  // Which body the exercise demos show. Kept on this phone; "Match Sex" follows the Sex row.
+  const [demoModel, setDemoModel] = useState<DemoModelChoice | null>(null);
+  useEffect(() => {
+    void getDemoModelChoice().then(setDemoModel);
+  }, []);
+  function pickDemoModel() {
+    chooseOption(
+      (['auto', 'male', 'female'] as const).map((m) => ({ label: DEMO_MODEL_LABELS[m], value: m })),
+      (m: DemoModelChoice) => {
+        setDemoModel(m);
+        setDemoModelChoice(m);
+      },
+      'Body shown in exercise demos',
     );
   }
 
@@ -666,6 +693,12 @@ export default function SettingsScreen() {
         <ListGroup title="Preferences">
           <ListRow label="Weight unit" value={unitLabel} loading={unitLoading} onPress={pickUnit} />
           <ListRow label="Appearance" value={APPEARANCE_LABELS[setting]} onPress={pickAppearance} />
+          <ListRow
+            label="Demo model"
+            value={demoModel ? DEMO_MODEL_LABELS[demoModel] : null}
+            loading={demoModel == null}
+            onPress={pickDemoModel}
+          />
         </ListGroup>
 
         <ListGroup title="Your data">
