@@ -13,6 +13,8 @@ import { useState } from 'react';
 import { Image, StyleSheet, View, type ImageSourcePropType } from 'react-native';
 
 import bounds from '../../assets/images/muscles/bounds.json';
+import femaleBounds from '../../assets/images/muscles-female/bounds.json';
+import { useDemoModel } from '@/lib/demo-model';
 
 /**
  * The clay figure, front or back, with the worked muscles painted in.
@@ -37,6 +39,10 @@ type Props = {
 const BASES: Record<BodyView, ImageSourcePropType> = {
   anterior: require('../../assets/images/muscles/base_front.png'),
   posterior: require('../../assets/images/muscles/base_back.png'),
+};
+const FEMALE_BASES: Record<BodyView, ImageSourcePropType> = {
+  anterior: require('../../assets/images/muscles-female/base_front.png'),
+  posterior: require('../../assets/images/muscles-female/base_back.png'),
 };
 
 type Level = 'primary' | 'secondary';
@@ -113,23 +119,97 @@ const LAYERS: Record<BodyRegion, Record<Level, ImageSourcePropType>> = {
   },
 };
 
+/** The same regions on the female figure (Settings > Demo model). */
+const FEMALE_LAYERS: Record<BodyRegion, Record<Level, ImageSourcePropType>> = {
+  front_chest: {
+    primary: require('../../assets/images/muscles-female/front_chest_primary.png'),
+    secondary: require('../../assets/images/muscles-female/front_chest_secondary.png'),
+  },
+  front_delts: {
+    primary: require('../../assets/images/muscles-female/front_delts_primary.png'),
+    secondary: require('../../assets/images/muscles-female/front_delts_secondary.png'),
+  },
+  front_biceps: {
+    primary: require('../../assets/images/muscles-female/front_biceps_primary.png'),
+    secondary: require('../../assets/images/muscles-female/front_biceps_secondary.png'),
+  },
+  front_forearms: {
+    primary: require('../../assets/images/muscles-female/front_forearms_primary.png'),
+    secondary: require('../../assets/images/muscles-female/front_forearms_secondary.png'),
+  },
+  front_abs: {
+    primary: require('../../assets/images/muscles-female/front_abs_primary.png'),
+    secondary: require('../../assets/images/muscles-female/front_abs_secondary.png'),
+  },
+  front_quads: {
+    primary: require('../../assets/images/muscles-female/front_quads_primary.png'),
+    secondary: require('../../assets/images/muscles-female/front_quads_secondary.png'),
+  },
+  front_adductors: {
+    primary: require('../../assets/images/muscles-female/front_adductors_primary.png'),
+    secondary: require('../../assets/images/muscles-female/front_adductors_secondary.png'),
+  },
+  back_traps: {
+    primary: require('../../assets/images/muscles-female/back_traps_primary.png'),
+    secondary: require('../../assets/images/muscles-female/back_traps_secondary.png'),
+  },
+  back_rear_delts: {
+    primary: require('../../assets/images/muscles-female/back_rear_delts_primary.png'),
+    secondary: require('../../assets/images/muscles-female/back_rear_delts_secondary.png'),
+  },
+  back_lats: {
+    primary: require('../../assets/images/muscles-female/back_lats_primary.png'),
+    secondary: require('../../assets/images/muscles-female/back_lats_secondary.png'),
+  },
+  back_lower_back: {
+    primary: require('../../assets/images/muscles-female/back_lower_back_primary.png'),
+    secondary: require('../../assets/images/muscles-female/back_lower_back_secondary.png'),
+  },
+  back_triceps: {
+    primary: require('../../assets/images/muscles-female/back_triceps_primary.png'),
+    secondary: require('../../assets/images/muscles-female/back_triceps_secondary.png'),
+  },
+  back_forearms: {
+    primary: require('../../assets/images/muscles-female/back_forearms_primary.png'),
+    secondary: require('../../assets/images/muscles-female/back_forearms_secondary.png'),
+  },
+  back_glutes: {
+    primary: require('../../assets/images/muscles-female/back_glutes_primary.png'),
+    secondary: require('../../assets/images/muscles-female/back_glutes_secondary.png'),
+  },
+  back_abductors: {
+    primary: require('../../assets/images/muscles-female/back_abductors_primary.png'),
+    secondary: require('../../assets/images/muscles-female/back_abductors_secondary.png'),
+  },
+  back_hamstrings: {
+    primary: require('../../assets/images/muscles-female/back_hamstrings_primary.png'),
+    secondary: require('../../assets/images/muscles-female/back_hamstrings_secondary.png'),
+  },
+  back_calves: {
+    primary: require('../../assets/images/muscles-female/back_calves_primary.png'),
+    secondary: require('../../assets/images/muscles-female/back_calves_secondary.png'),
+  },
+};
+
 /** Alpha boxes from bounds.json, keyed by file name without the extension. */
 const BOUNDS: Record<string, number[] | undefined> = bounds.layers;
+const FEMALE_BOUNDS: Record<string, number[] | undefined> = femaleBounds.layers;
 
-function layerBox(region: BodyRegion, level: Level): LayerBox | undefined {
-  return BOUNDS[`${region}_${level}`] as LayerBox | undefined;
+function layerBox(region: BodyRegion, level: Level, female: boolean): LayerBox | undefined {
+  return (female ? FEMALE_BOUNDS : BOUNDS)[`${region}_${level}`] as LayerBox | undefined;
 }
 
 /** The base and the lit layers, each filling the parent, which stands for the 1024 canvas. */
-function Layers({ type, highlights }: Props) {
+function Layers({ type, highlights, female }: Props & { female: boolean }) {
+  const layers = female ? FEMALE_LAYERS : LAYERS;
   return (
     <>
-      <Image source={BASES[type]} style={styles.layer} />
+      <Image source={(female ? FEMALE_BASES : BASES)[type]} style={styles.layer} />
       {highlights.secondary.map((r) => (
-        <Image key={r} source={LAYERS[r].secondary} style={styles.layer} />
+        <Image key={r} source={layers[r].secondary} style={styles.layer} />
       ))}
       {highlights.primary.map((r) => (
-        <Image key={r} source={LAYERS[r].primary} style={styles.layer} />
+        <Image key={r} source={layers[r].primary} style={styles.layer} />
       ))}
     </>
   );
@@ -138,6 +218,8 @@ function Layers({ type, highlights }: Props) {
 /** The whole figure, cropped to BODY_CROP, as wide as its container. */
 export function BodyDiagram({ type, highlights }: Props) {
   const [width, setWidth] = useState(0);
+  // The figure follows Settings > Demo model, like the 3D demo above it.
+  const female = useDemoModel() === 'female';
   const view = highlightsForView(highlights, type);
 
   // The crop box fills the container, so one source pixel is this many
@@ -159,7 +241,7 @@ export function BodyDiagram({ type, highlights }: Props) {
       style={styles.frame}>
       {width > 0 ? (
         <View style={[styles.inner, inner]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <Layers type={type} highlights={view} />
+          <Layers type={type} highlights={view} female={female} />
         </View>
       ) : null}
     </View>
@@ -183,10 +265,11 @@ export function BodyDiagramCircle({
   size,
   background,
 }: Props & { size: number; background: string }) {
+  const female = useDemoModel() === 'female';
   const view = highlightsForView(highlights, type);
   const boxes = [
-    ...view.primary.map((r) => layerBox(r, 'primary')),
-    ...view.secondary.map((r) => layerBox(r, 'secondary')),
+    ...view.primary.map((r) => layerBox(r, 'primary', female)),
+    ...view.secondary.map((r) => layerBox(r, 'secondary', female)),
   ].filter((b) => b != null);
   const crop = circleCrop(boxes, BODY_SOURCE);
   if (!crop) return null;
@@ -206,7 +289,7 @@ export function BodyDiagramCircle({
       accessibilityLabel={bodyHighlightsLabel(view)}
       style={[styles.circle, { width: size, height: size, borderRadius: size / 2, backgroundColor: background }]}>
       <View style={[styles.inner, inner]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Layers type={type} highlights={view} />
+        <Layers type={type} highlights={view} female={female} />
       </View>
     </View>
   );

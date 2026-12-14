@@ -28,6 +28,16 @@ one canvas so every file is registered to its base:
   `python3 apps/mobile/scripts/muscle-layer-bounds.py` (needs Pillow)
   whenever a layer changes.
 
+### Female figure
+
+`apps/mobile/assets/images/muscles-female/` holds the same 36 layers and a
+`bounds.json` for a female figure, on the same canvas and registered to the
+male set (head, hands and feet within 2 px). The diagram shows it when
+Settings > Demo model resolves to female (`useDemoModel`). Made in Gemini
+(base, then one magenta edit per region) and turned into layers by
+`apps/mobile/scripts/female-muscle-layers.py`, which takes the blue from the
+male layers. The web uses the male figure only.
+
 ### Mapping
 
 Canonical muscle (`exercises.primary_muscle`, `secondary_muscles`) to
