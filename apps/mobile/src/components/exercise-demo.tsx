@@ -5,7 +5,7 @@ import { Image } from 'expo-image';
 import { useFocusEffect } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
@@ -50,9 +50,9 @@ export function ExerciseDemo({ slug, name, width }: { slug: string; name: string
   const height = Math.round((width * 9) / 16);
   return (
     <View style={{ width, gap: spacing.sm }}>
-      {/* Keyed by body: a new player per clip, so switching never shows the other body's last frame. */}
+      {/* One player for both bodies: switching swaps the clip in place (a remount released the
+          player before the focus cleanup could pause it, which threw). */}
       <DemoVideo
-        key={build}
         video={demoFileUrl(SUPABASE_URL, slug, build, 'mp4', entry.rev)}
         poster={demoFileUrl(SUPABASE_URL, slug, build, 'webp', entry.rev)}
         label={`${name}, 3D demonstration, ${LABEL[build].toLowerCase()} model`}
@@ -83,18 +83,48 @@ function DemoVideo({
 }) {
   const reduceMotion = useReducedMotion();
   const [started, setStarted] = useState(!reduceMotion);
+  const focused = useRef(false);
   const player = useVideoPlayer(video, (p) => {
     p.loop = true;
     p.muted = true;
     p.audioMixingMode = 'mixWithOthers';
   });
   const { isPlaying } = useEvent(player, 'playingChange', { isPlaying: player.playing });
+  const { status } = useEvent(player, 'statusChange', { status: player.status });
+
+  // A different body: load its clip into the same player, and keep playing if it was.
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    player
+      .replaceAsync(video)
+      .then(() => {
+        if (started && focused.current) player.play();
+      })
+      .catch(() => {
+        /* player released (screen closed) before the clip loaded */
+      });
+    // `started` is read at load time on purpose; only a new clip should trigger this.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [player, video]);
 
   // Play while the screen is in front (and the person has not opted out of motion); pause when it is not.
+  // The player can already be released when the screen closes, so the pause is guarded.
   useFocusEffect(
     useCallback(() => {
+      focused.current = true;
       if (started) player.play();
-      return () => player.pause();
+      return () => {
+        focused.current = false;
+        try {
+          player.pause();
+        } catch {
+          /* already released */
+        }
+      };
     }, [player, started]),
   );
 
@@ -112,7 +142,7 @@ function DemoVideo({
         allowsPictureInPicture={false}
       />
       {/* The poster stays on top until the loop is actually playing, so there is never a black frame. */}
-      {!isPlaying ? (
+      {!isPlaying || status !== 'readyToPlay' ? (
         <Image
           source={{ uri: poster }}
           contentFit="cover"
