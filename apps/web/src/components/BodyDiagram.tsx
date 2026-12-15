@@ -6,6 +6,7 @@ import {
   type BodyHighlights,
   type BodyView,
 } from "@liftcamp/shared";
+import { useDemoBuild } from "@/lib/demo-build";
 
 type Props = {
   type: BodyView;
@@ -16,8 +17,8 @@ type Props = {
 };
 
 const BASE: Record<BodyView, string> = {
-  anterior: "/muscles/base_front.webp",
-  posterior: "/muscles/base_back.webp",
+  anterior: "base_front.webp",
+  posterior: "base_back.webp",
 };
 
 /**
@@ -34,6 +35,8 @@ const BASE: Record<BodyView, string> = {
  */
 export function BodyDiagram({ type, highlights, eager = false }: Props) {
   const view = highlightsForView(highlights, type);
+  // The female figure (public/muscles-female) when the 3D demo toggle is on Female.
+  const dir = useDemoBuild() === "female" ? "/muscles-female" : "/muscles";
   const loading = eager ? "eager" : "lazy";
 
   const inner: React.CSSProperties = {
@@ -45,9 +48,9 @@ export function BodyDiagram({ type, highlights, eager = false }: Props) {
   };
 
   const layers = [
-    BASE[type],
-    ...view.secondary.map((r) => `/muscles/${r}_secondary.webp`),
-    ...view.primary.map((r) => `/muscles/${r}_primary.webp`),
+    `${dir}/${BASE[type]}`,
+    ...view.secondary.map((r) => `${dir}/${r}_secondary.webp`),
+    ...view.primary.map((r) => `${dir}/${r}_primary.webp`),
   ];
 
   return (

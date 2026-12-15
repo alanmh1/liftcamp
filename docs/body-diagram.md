@@ -32,11 +32,14 @@ one canvas so every file is registered to its base:
 
 `apps/mobile/assets/images/muscles-female/` holds the same 36 layers and a
 `bounds.json` for a female figure, on the same canvas and registered to the
-male set (head, hands and feet within 2 px). The diagram shows it when
-Settings > Demo model resolves to female (`useDemoModel`). Made in Gemini
+male set (head, hands and feet within 2 px). The app shows it when
+Settings > Demo model resolves to female (`useDemoModel`). The web shows its
+WebP copies in `apps/web/public/muscles-female/` when the Male / Female toggle
+on a 3D demo is on Female (`useDemoBuild`, localStorage `lc-3d-build`); every
+diagram on the page follows the toggle. Made in Gemini
 (base, then one magenta edit per region) and turned into layers by
 `apps/mobile/scripts/female-muscle-layers.py`, which takes the blue from the
-male layers. The web uses the male figure only.
+male layers. `sync-muscle-layers.ts` writes the web copies of both sets.
 
 ### Mapping
 

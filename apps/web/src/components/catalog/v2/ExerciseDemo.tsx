@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Move3d, Play } from "lucide-react";
 import { DEMO_BUILDS, type DemoBuild, type ExerciseDemo as Demo } from "@/lib/exercise-demos";
+import { readBuild, saveBuild } from "@/lib/demo-build";
 import { getExerciseMotion } from "@/lib/public-catalog.functions";
 import type { Stage } from "./exercise-3d-viewer";
 
-const BUILD_KEY = "lc-3d-build";
 const BUILD_LABEL: Record<DemoBuild, string> = { male: "Male", female: "Female" };
 
 type Mode = "video" | "loading" | "3d";
@@ -15,23 +15,6 @@ const HINT_MS = 4000;
 const HINT_TOUCH = "Press and drag to rotate. Pinch to zoom.";
 const HINT_MOUSE = "Click and drag to rotate. Scroll to zoom.";
 type Muscles = { primary: string[]; secondary: string[]; sub?: string[] };
-
-function readBuild(): DemoBuild | null {
-  try {
-    const v = localStorage.getItem(BUILD_KEY);
-    return v === "male" || v === "female" ? v : null;
-  } catch {
-    return null;
-  }
-}
-
-function saveBuild(build: DemoBuild) {
-  try {
-    localStorage.setItem(BUILD_KEY, build);
-  } catch {
-    // Private mode or storage off: the choice lasts for this page only.
-  }
-}
 
 /**
  * The exercise page hero for the 139 lifts with a rendered 3D loop: the
