@@ -67,6 +67,62 @@ export function resetRateLimit(): void {
 }
 
 // ---------------------------------------------------------------------------
+// Refusals: one log line per 4xx or 5xx, so Vercel's request log explains
+// itself. Vercel keeps no request bodies, and without this a refused MCP
+// request shows only a status code.
+// ---------------------------------------------------------------------------
+
+/** The JSON-RPC method names in a parsed body, for the refusal log. */
+export function rpcMethods(body: unknown): string[] {
+  const items = Array.isArray(body) ? body : [body];
+  return items
+    .map((m) => (m && typeof m === "object" ? (m as { method?: unknown }).method : undefined))
+    .filter((m): m is string => typeof m === "string")
+    .slice(0, 10);
+}
+
+/** What the refusal log records. Headers and method names only, never params. */
+export function refusalRecord(
+  request: Request,
+  status: number,
+  reason: string,
+  body?: unknown,
+): Record<string, unknown> {
+  const h = request.headers;
+  return {
+    mcp_refused: status,
+    method: request.method,
+    reason: reason.slice(0, 300),
+    rpc: rpcMethods(body),
+    ua: (h.get("user-agent") ?? "").slice(0, 120),
+    accept: (h.get("accept") ?? "").slice(0, 120),
+    protocol: h.get("mcp-protocol-version"),
+    session: h.has("mcp-session-id"),
+    contentType: h.get("content-type"),
+    length: h.get("content-length"),
+  };
+}
+
+async function logRefusal(request: Request, res: Response, body?: unknown): Promise<Response> {
+  if (res.status < 400) return res;
+  try {
+    // Read the reason from a copy so the response body still reaches the
+    // caller. Awaited so the line is written before the function is frozen.
+    const text = await res.clone().text();
+    let reason = text;
+    try {
+      reason = JSON.parse(text)?.error?.message ?? text;
+    } catch {
+      // not JSON: log the raw text
+    }
+    console.warn(JSON.stringify(refusalRecord(request, res.status, reason, body)));
+  } catch {
+    // logging must never break a response
+  }
+  return res;
+}
+
+// ---------------------------------------------------------------------------
 // One request
 // ---------------------------------------------------------------------------
 
@@ -89,7 +145,10 @@ export async function handleMcpRequest(
     return withCors(jsonError(429, "Too many requests", { "Retry-After": String(wait) }));
 
   if (request.method === "GET") {
-    return withCors(jsonError(405, "Method not allowed", { Allow: "POST, DELETE, OPTIONS" }));
+    return logRefusal(
+      request,
+      withCors(jsonError(405, "Method not allowed", { Allow: "POST, DELETE, OPTIONS" })),
+    );
   }
 
   let parsedBody: unknown;
@@ -103,17 +162,20 @@ export async function handleMcpRequest(
     try {
       parsedBody = JSON.parse(raw);
     } catch {
-      return withCors(
-        new Response(
-          JSON.stringify({
-            jsonrpc: "2.0",
-            error: { code: -32700, message: "Parse error" },
-            id: null,
-          }),
-          {
-            status: 400,
-            headers: { "Content-Type": "application/json" },
-          },
+      return logRefusal(
+        request,
+        withCors(
+          new Response(
+            JSON.stringify({
+              jsonrpc: "2.0",
+              error: { code: -32700, message: "Parse error" },
+              id: null,
+            }),
+            {
+              status: 400,
+              headers: { "Content-Type": "application/json" },
+            },
+          ),
         ),
       );
     }
@@ -135,7 +197,11 @@ export async function handleMcpRequest(
   });
   await server.connect(transport);
   try {
-    return withCors(await transport.handleRequest(request, { parsedBody }));
+    return logRefusal(
+      request,
+      withCors(await transport.handleRequest(request, { parsedBody })),
+      parsedBody,
+    );
   } finally {
     await server.close();
   }
