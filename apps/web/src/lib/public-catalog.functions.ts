@@ -115,7 +115,7 @@ export const getExerciseMotion = createServerFn({ method: "GET" })
 
 // Legacy-id lookup: only used to 301 the pre-slug UUID URLs onto their slug.
 export const getPublicExerciseSlugById = createServerFn({ method: "GET" })
-  .inputValidator((data) => z.object({ id: z.string().uuid() }).parse(data))
+  .inputValidator((data) => z.object({ id: z.guid() }).parse(data))
   .handler(async ({ data }): Promise<string | null> => {
     const supabase = publicClient();
     const { data: row, error } = await supabase
@@ -371,7 +371,7 @@ export type BeginnerNotes = {
 };
 
 export const getBeginnerNotes = createServerFn({ method: "GET" })
-  .inputValidator((data) => z.object({ exerciseId: z.string().uuid() }).parse(data))
+  .inputValidator((data) => z.object({ exerciseId: z.guid() }).parse(data))
   .handler(async ({ data }): Promise<BeginnerNotes | null> => {
     const supabase = publicClient();
     const { data: note, error } = await supabase
@@ -649,7 +649,7 @@ export const getPublicRoutines = createServerFn({ method: "GET" }).handler(
  *  `limit`. For the "Routines that use this exercise" section on its page. */
 export const getRoutinesForExercise = createServerFn({ method: "GET" })
   .inputValidator((data) =>
-    z.object({ exerciseId: z.string().uuid(), limit: z.number().int().min(1).max(50) }).parse(data),
+    z.object({ exerciseId: z.guid(), limit: z.number().int().min(1).max(50) }).parse(data),
   )
   .handler(async ({ data }): Promise<(PublicRoutineSummary & { tint: string })[]> => {
     const all = await getPublicRoutines();

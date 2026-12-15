@@ -1,4 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import {
   canonMuscleList,
@@ -422,7 +422,7 @@ export function registerTools(server: McpServer, source: McpSource, catalog: Cat
     {
       title: "Find a workout routine",
       description: `Recommends up to three free LiftCamp workout routines for a days-per-week, equipment and experience level, with every day's exercises, sets and reps. The first is the best fit. ${DISCLAIMER}`,
-      inputSchema: {
+      inputSchema: z.object({
         days_per_week: z
           .number()
           .int()
@@ -438,7 +438,7 @@ export function registerTools(server: McpServer, source: McpSource, catalog: Cat
           .enum(TRAINING_LEVELS)
           .optional()
           .describe("Beginner is new or under 6 months of training."),
-      },
+      }),
       annotations: { title: "Find a workout routine", ...ANNOTATIONS },
     },
     (args) => run(async () => findRoutineText(await catalog.routineRows(), args, source)),
@@ -449,13 +449,13 @@ export function registerTools(server: McpServer, source: McpSource, catalog: Cat
     {
       title: "Exercise guide",
       description: `How to do one exercise from LiftCamp's library: muscles, equipment, steps, and for authored exercises a beginner starting weight, form cues and swaps. If several exercises match, it lists them and asks which. ${DISCLAIMER}`,
-      inputSchema: {
+      inputSchema: z.object({
         query: z
           .string()
           .min(2)
           .max(80)
           .describe('Exercise name or slug, such as "Romanian deadlift".'),
-      },
+      }),
       annotations: { title: "Exercise guide", ...ANNOTATIONS },
     },
     ({ query }) => run(() => exerciseGuideText(catalog, query, source)),
@@ -466,13 +466,13 @@ export function registerTools(server: McpServer, source: McpSource, catalog: Cat
     {
       title: "Exercise swaps",
       description: `Alternatives to an exercise that train the same primary muscle, optionally limited to one kind of equipment (for example, no barbell, dumbbells only). Authored swaps come first. ${DISCLAIMER}`,
-      inputSchema: {
+      inputSchema: z.object({
         query: z.string().min(2).max(80).describe("The exercise to replace."),
         equipment: z
           .enum(Object.keys(SWAP_EQUIPMENT) as [SwapEquipment, ...SwapEquipment[]])
           .optional()
           .describe("Only list swaps using this equipment. Gym means any."),
-      },
+      }),
       annotations: { title: "Exercise swaps", ...ANNOTATIONS },
     },
     ({ query, equipment }) => run(() => exerciseSwapsText(catalog, query, equipment, source)),
@@ -483,7 +483,7 @@ export function registerTools(server: McpServer, source: McpSource, catalog: Cat
     {
       title: "Strength level",
       description: `Estimates a one-rep max from a set and places it on LiftCamp's five strength levels (Beginner to Elite) for the lifter's sex, bodyweight and age. Supports squat, bench press, deadlift, overhead press, barbell row, Romanian deadlift and lat pulldown. ${DISCLAIMER}`,
-      inputSchema: {
+      inputSchema: z.object({
         lift: z
           .string()
           .min(2)
@@ -499,7 +499,7 @@ export function registerTools(server: McpServer, source: McpSource, catalog: Cat
           .max(1000)
           .describe("Bodyweight, in the same unit as the weight."),
         age: z.number().int().min(10).max(100).optional(),
-      },
+      }),
       annotations: { title: "Strength level", ...ANNOTATIONS },
     },
     (args) => run(() => strengthLevelText(args, source)),

@@ -1,5 +1,10 @@
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import {
+  createMcpHandler,
+  isLegacyRequest,
+  McpServer,
+  WebStandardStreamableHTTPServerTransport,
+  type McpHttpHandler,
+} from "@modelcontextprotocol/server";
 import { supabaseCatalog, type Catalog } from "./catalog";
 import type { McpSource } from "./links";
 import { registerTools } from "./tools";
@@ -10,7 +15,9 @@ export const MAX_BODY_BYTES = 64 * 1024;
 export const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Accept, Mcp-Session-Id, Mcp-Protocol-Version",
+  // Mcp-Method and Mcp-Name are sent by 2026-07-28 clients.
+  "Access-Control-Allow-Headers":
+    "Content-Type, Accept, Mcp-Session-Id, Mcp-Protocol-Version, Mcp-Method, Mcp-Name",
   "Access-Control-Expose-Headers": "Mcp-Session-Id",
 };
 
@@ -123,14 +130,82 @@ async function logRefusal(request: Request, res: Response, body?: unknown): Prom
 }
 
 // ---------------------------------------------------------------------------
+// The MCP handler
+// ---------------------------------------------------------------------------
+
+function buildServer(source: McpSource, catalog: Catalog): McpServer {
+  const server = new McpServer(
+    {
+      name: "liftcamp",
+      title: "LiftCamp",
+      version: "1.0.0",
+      websiteUrl: "https://liftcamp.app/mcp",
+    },
+    { instructions: INSTRUCTIONS },
+  );
+  registerTools(server, source, catalog);
+  return server;
+}
+
+/**
+ * 2026-07-28 requests: the library's per-request handler, strict (it never
+ * serves the older protocol itself). Built once per source and reused.
+ */
+function createModernHandler(source: McpSource, catalog: Catalog): McpHttpHandler {
+  return createMcpHandler(() => buildServer(source, catalog), {
+    legacy: "reject",
+    maxRequestBodySize: MAX_BODY_BYTES,
+    onerror: (error) => console.warn("mcp handler", error.message),
+  });
+}
+
+const modernHandlers = new Map<McpSource, McpHttpHandler>();
+
+// A caller passing its own catalog (the tests) gets a fresh handler.
+function modernHandlerFor(source: McpSource, catalog: Catalog): McpHttpHandler {
+  if (catalog !== supabaseCatalog) return createModernHandler(source, catalog);
+  let handler = modernHandlers.get(source);
+  if (!handler) {
+    handler = createModernHandler(source, catalog);
+    modernHandlers.set(source, handler);
+  }
+  return handler;
+}
+
+/**
+ * 2025-era requests (the initialize handshake and everything after it):
+ * stateless Streamable HTTP as before, one server and transport per request,
+ * a single JSON response and no session id.
+ */
+async function handleLegacy(
+  request: Request,
+  parsedBody: unknown,
+  source: McpSource,
+  catalog: Catalog,
+): Promise<Response> {
+  const server = buildServer(source, catalog);
+  const transport = new WebStandardStreamableHTTPServerTransport({
+    sessionIdGenerator: undefined,
+    enableJsonResponse: true,
+  });
+  await server.connect(transport);
+  try {
+    return await transport.handleRequest(request, { parsedBody });
+  } finally {
+    await server.close();
+  }
+}
+
+// ---------------------------------------------------------------------------
 // One request
 // ---------------------------------------------------------------------------
 
 /**
- * Stateless Streamable HTTP: one McpServer and transport per request, JSON
- * responses, no session id. GET is refused with 405, which the spec allows
- * for a server that offers no standalone SSE stream; in stateless mode the
- * stream would have nothing to send and would hold the function open.
+ * Serves both protocol eras from the same four tools: 2026-07-28 requests
+ * through the library's per-request handler, and 2025-era clients through the
+ * stateless path above. No session id either way. GET is refused with 405, which the spec allows for a server
+ * that offers no standalone SSE stream; in stateless mode the stream would
+ * have nothing to send and would hold the function open.
  */
 export async function handleMcpRequest(
   request: Request,
@@ -181,28 +256,10 @@ export async function handleMcpRequest(
     }
   }
 
-  const server = new McpServer(
-    {
-      name: "liftcamp",
-      title: "LiftCamp",
-      version: "1.0.0",
-      websiteUrl: "https://liftcamp.app/mcp",
-    },
-    { instructions: INSTRUCTIONS },
-  );
-  registerTools(server, source, catalog);
-  const transport = new WebStandardStreamableHTTPServerTransport({
-    sessionIdGenerator: undefined,
-    enableJsonResponse: true,
-  });
-  await server.connect(transport);
-  try {
-    return logRefusal(
-      request,
-      withCors(await transport.handleRequest(request, { parsedBody })),
-      parsedBody,
-    );
-  } finally {
-    await server.close();
-  }
+  // The library's own classifier decides the era, so this routing can never
+  // disagree with how its handler would have routed the request.
+  const res = (await isLegacyRequest(request, parsedBody))
+    ? await handleLegacy(request, parsedBody, source, catalog)
+    : await modernHandlerFor(source, catalog).fetch(request, { parsedBody });
+  return logRefusal(request, withCors(res), parsedBody);
 }
