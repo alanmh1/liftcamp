@@ -144,6 +144,11 @@ function buildServer(source: McpSource, catalog: Catalog): McpServer {
     { instructions: INSTRUCTIONS },
   );
   registerTools(server, source, catalog);
+  // The tool list is fixed, so say so. Registering a tool advertises
+  // tools.listChanged, and a 2026-07-28 client answers that by opening a
+  // subscriptions/listen stream, which a serverless function holds open
+  // until the platform kills it (300 seconds on Vercel, every connection).
+  server.server.registerCapabilities({ tools: { listChanged: false } });
   return server;
 }
 
@@ -194,6 +199,26 @@ async function handleLegacy(
   } finally {
     await server.close();
   }
+}
+
+const LISTEN_METHOD = "subscriptions/listen";
+
+/** A JSON-RPC "method not found" for a subscriptions/listen request. */
+function listenRefusal(body: unknown): Response {
+  const first = Array.isArray(body) ? body[0] : body;
+  const id = first && typeof first === "object" ? ((first as { id?: unknown }).id ?? null) : null;
+  return new Response(
+    JSON.stringify({
+      jsonrpc: "2.0",
+      id,
+      error: {
+        code: -32601,
+        message:
+          "Method not found: this server's tools never change, so it offers no subscriptions",
+      },
+    }),
+    { status: 200, headers: { "Content-Type": "application/json" } },
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -254,6 +279,17 @@ export async function handleMcpRequest(
         ),
       );
     }
+  }
+
+  // Nothing here ever changes, so there is nothing to subscribe to. Answer a
+  // subscription request at once instead of opening a stream that would run
+  // until the platform's timeout. Logged, since a client should not send one
+  // now that listChanged is off.
+  if (rpcMethods(parsedBody).includes(LISTEN_METHOD)) {
+    console.warn(
+      JSON.stringify(refusalRecord(request, 200, "subscriptions not offered", parsedBody)),
+    );
+    return withCors(listenRefusal(parsedBody));
   }
 
   // The library's own classifier decides the era, so this routing can never

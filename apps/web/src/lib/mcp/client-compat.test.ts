@@ -13,7 +13,7 @@ type Negotiation = "legacy" | "auto" | { pin: string };
 
 const TOOL_NAMES = ["exercise_guide", "exercise_swaps", "find_routine", "strength_level"];
 
-async function session(mode: Negotiation) {
+async function session(mode: Negotiation, opts: { watchTools?: boolean } = {}) {
   const catalog = fakeCatalog([ex("Barbell Squat")], { routines: [] });
   const seen: Seen[] = [];
   const fetchImpl = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
@@ -30,7 +30,11 @@ async function session(mode: Negotiation) {
   };
   const client = new Client(
     { name: "compat-test", version: "1.0.0" },
-    { versionNegotiation: { mode } },
+    {
+      versionNegotiation: { mode },
+      // A client that wants to hear about tool changes, the way Claude's does.
+      ...(opts.watchTools ? { listChanged: { tools: { onChanged: () => {} } } } : {}),
+    },
   );
   await client.connect(
     new StreamableHTTPClientTransport(new URL("http://localhost/mcp/claude"), {
@@ -75,5 +79,50 @@ describe("MCP client compatibility", () => {
     // The one refusal is the optional GET stream, which a stateless server
     // answers with 405 by design. Every POST succeeds.
     expect(seen.filter((s) => s.status >= 400)).toEqual([{ method: "GET", status: 405, rpc: "" }]);
+  });
+  // 16 Dec 2026: the first 2026-07-28 build advertised tools.listChanged, so
+  // Claude's client opened a subscriptions/listen stream on every connection
+  // and each one ran until Vercel's 300 second timeout.
+  it("gives a client watching for tool changes nothing to subscribe to", async () => {
+    const { seen, tools } = await session({ pin: "2026-07-28" }, { watchTools: true });
+    expect(tools.tools).toHaveLength(4);
+    expect(seen.map((s) => s.rpc)).not.toContain("subscriptions/listen");
+    expect(seen.filter((s) => s.status >= 400)).toEqual([]);
+  });
+
+  it("answers an uninvited subscription request at once instead of streaming", async () => {
+    const catalog = fakeCatalog([ex("Barbell Squat")], { routines: [] });
+    const res = await handleMcpRequest(
+      new Request("http://localhost/mcp/claude", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json, text/event-stream",
+          "Mcp-Protocol-Version": "2026-07-28",
+          "Mcp-Method": "subscriptions/listen",
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: "listen:0",
+          method: "subscriptions/listen",
+          params: {
+            _meta: {
+              "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+              "io.modelcontextprotocol/clientInfo": { name: "t", version: "1" },
+              "io.modelcontextprotocol/clientCapabilities": {},
+            },
+            notifications: { toolsListChanged: true },
+          },
+        }),
+      }),
+      "claude",
+      catalog,
+    );
+    expect(res.headers.get("content-type")).toBe("application/json");
+    // res.json() only resolves once the body has ended, so this also proves
+    // the response is not an open stream.
+    const json = (await res.json()) as { id: string; error: { code: number } };
+    expect(json.id).toBe("listen:0");
+    expect(json.error.code).toBe(-32601);
   });
 });
